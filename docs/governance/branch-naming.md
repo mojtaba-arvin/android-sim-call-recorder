@@ -43,12 +43,12 @@ The following open PR heads were present at rollout and are preserved unchanged 
 
 | PR | Existing head | Head SHA | Status |
 |---|---|---|---|
-| [#76](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/76) | `feat/agent-state-machine-ledger` | `2ac22a993254dd7996c0c8b124db9443f2a2a213` | Legacy nonconforming open PR |
-| [#77](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/77) | `test/service-start-strategy-revalidation` | `8d9eb29782a26417a8de8ed3c376b6b768cb762c` | Legacy nonconforming open PR |
-| [#79](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/79) | `docs/issue-78-issue-title-contract` | `f67cca3d0bd17a931182c31c33c331324d6cc009` | Legacy nonconforming open PR |
-| [#81](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/81) | `chore/issue-80-commit-identity-policy` | `e8cec5b7f13c71bbf5e61c68cd68cccddc302fbf` | Legacy nonconforming open PR |
+| [#76](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/76) | `feat/agent-state-machine-ledger` | `2ac22a993254dd7996c0c8b124db9443f2a2a213` | Legacy nonconforming open PR; preserve pending lossless migration |
+| [#77](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/77) | `test/service-start-strategy-revalidation` | `8d9eb29782a26417a8de8ed3c376b6b768cb762c` | Legacy nonconforming open PR; preserve pending lossless migration |
+| [#79](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/79) | `docs/issue-78-issue-title-contract` | `f67cca3d0bd17a931182c31c33c331324d6cc009` | Pre-existing open PR; name conforms to the canonical pattern |
+| [#81](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/81) | `chore/issue-80-commit-identity-policy` | `e8cec5b7f13c71bbf5e61c68cd68cccddc302fbf` | Pre-existing open PR; name conforms to the canonical pattern |
 
-These refs are not exceptions to the new regex. The PR-time workflow will report them as nonconforming when those PRs next trigger it. A future migration must preserve each exact commit history and PR discussion: capture PR metadata/reviews/checks, create a compliant replacement branch/PR from the preserved commits, cross-link old and new PRs, and verify no work is lost. Do not rename an active head casually because GitHub may close the original PR. No active branch is renamed or deleted as part of this rollout.
+Only #76 and #77 are naming violations. The #79 and #81 heads already satisfy the exact regex and link to real Issues #78 and #80; their pre-policy creation dates do not make their names nonconforming. A future migration of #76 or #77 must preserve each exact commit history and PR discussion: capture PR metadata/reviews/checks, create a compliant replacement branch/PR from the preserved commits, cross-link old and new PRs, and verify no work is lost. Do not rename an active head casually because GitHub may close the original PR. No active branch is renamed or deleted as part of this rollout.
 
 Historical branches without open PRs are retained unless a separate audit proves deletion safe or a user-authorized migration is performed.
 
