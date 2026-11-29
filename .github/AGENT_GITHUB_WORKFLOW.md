@@ -62,7 +62,7 @@ Before creating a human-authored task branch, reuse or create a real, relevant I
 - `main` is the only human-authored exception; it must remain the default branch.
 - Use an allowed type prefix, the real Issue number, and a concise lowercase ASCII kebab-case slug.
 - Run `python scripts/validate_branch_name.py --branch <name>` before pushing.
-- The `Branch name policy` workflow validates the actual PR head at PR time; it does not block branch/ref creation.
+- The existing `Android CI / Required checks` workflow validates the actual PR head in its `changes` job and fails closed on invalid names; it does not block branch/ref creation.
 - Bot refs are not validator exceptions. No bot exemption is currently configured.
 - Preserve existing legacy refs and active PR heads. Any open-PR migration must first account for exact commits, metadata, reviews, checks, and possible PR closure; never rename or delete active work casually.
 - Do not introduce agent, command, session, date, release, or arbitrary branch prefixes.
