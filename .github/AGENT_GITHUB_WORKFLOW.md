@@ -51,6 +51,22 @@ During work, keep the issue current: record meaningful discoveries, decisions, b
 - Mark Ready for review only when the PR is genuinely reviewable and its required checks have passed.
 - The implementer may merge its own PR when the exact current head has all required checks successful, acceptance criteria/evidence are complete, material review threads are resolved, the branch is current and mergeable, and repository rules permit the merge. No separate per-PR human approval is required when the ruleset requires zero approvals. Never self-approve, bypass rules, force-push, or merge another contributor's PR without explicit authorization. Keep auto-merge disabled unless separately authorized and all required rules are enforced.
 
+### Canonical branch naming
+
+Before creating a human-authored task branch, reuse or create a real, relevant Issue in this repository. Use the exact contract in `docs/governance/branch-naming.md`:
+
+```regex
+^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$
+```
+
+- `main` is the only human-authored exception; it must remain the default branch.
+- Use an allowed type prefix, the real Issue number, and a concise lowercase ASCII kebab-case slug.
+- Run `python scripts/validate_branch_name.py --branch <name>` before pushing.
+- The `Branch name policy` workflow validates the actual PR head at PR time; it does not block branch/ref creation.
+- Bot refs are not validator exceptions. No bot exemption is currently configured.
+- Preserve existing legacy refs and active PR heads. Any open-PR migration must first account for exact commits, metadata, reviews, checks, and possible PR closure; never rename or delete active work casually.
+- Do not introduce agent, command, session, date, release, or arbitrary branch prefixes.
+
 ## 4. GitHub Actions and CI evidence
 
 For every meaningful change:
