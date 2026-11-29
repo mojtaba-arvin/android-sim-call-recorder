@@ -33,7 +33,7 @@ A valid name exits zero. An invalid name prints the required format and exits no
 
 ## CI enforcement boundary
 
-The `Branch name policy` GitHub Actions workflow runs for every pull request targeting `main` and validates the actual `github.head_ref`. It is a PR-time gate after a ref exists; it does not prevent arbitrary Git ref creation. Do not claim that this workflow enforces names at branch creation. No bot exemption is configured: the repository's current branch inventory does not require one, and bot refs remain invalid in the validator.
+The existing `.github/workflows/android-ci.yml` workflow validates the actual `github.head_ref` in its `changes` job for every pull request targeting a supported base branch. The stable `Android CI / Required checks` aggregator fails closed when branch validation fails, reusing the repository's already-required check context. It is a PR-time gate after a ref exists; it does not prevent arbitrary Git ref creation. Do not claim that this workflow enforces names at branch creation. No bot exemption is configured: the repository's current branch inventory does not require one, and bot refs remain invalid in the validator.
 
 ## Legacy transition
 
