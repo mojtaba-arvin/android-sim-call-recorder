@@ -6,6 +6,34 @@ The product target is reliable two-way recording of cellular SIM calls across as
 
 A strategy being selectable or successfully opening an audio source does not mean that it captured both participants. Keep capability, runtime availability, signal presence, and verified two-way support as separate facts.
 
+## User-facing evidence-backed support status
+
+The canonical machine-readable matrix is [capture-support-matrix.v1.json](capture-support-matrix.v1.json). Validate it together with the accepted physical-device evidence registry using the following commands:
+
+    python3 scripts/validate_capture_support_matrix.py
+    python3 -m unittest discover -s scripts/tests -p 'test_validate_capture_support_matrix.py' -v
+
+| Backend | Android API scope | Call directions | Route scope | Evidence level | Status |
+|---|---:|---|---|---|---|
+| Shizuku VOICE_CALL | 26+ | Incoming and outgoing | Earpiece, speakerphone, wired headset, Bluetooth (each still unverified) | Source audit + CI | implemented_unverified |
+| Speakerphone + MIC | 24+ | Incoming and outgoing | Speakerphone | Source audit + CI | implemented_unverified |
+| Accessibility VOICE_RECOGNITION | 29+ | Incoming and outgoing | Speakerphone | Source audit | implemented_unverified |
+| Platform VOICE_RECOGNITION | 24+ | Incoming and outgoing | Device-selected microphone route | Source audit | implemented_unverified |
+| App/SDK software compatibility | API 24, 26, 35 | Not applicable | Not applicable | Emulator CI | ci_only |
+
+**No backend/route/device combination is currently physical_verified.** The API 24/26/35 CI lanes validate software compatibility only. They do not prove cellular uplink/downlink access, remote-party intelligibility, OEM/HAL behavior, carrier compatibility, or route compatibility. API 37 remains a Robolectric/software-only target in this matrix; it is not physical-device evidence.
+
+Status semantics:
+
+- implemented_unverified: implementation/source audit exists, but physical two-way acceptance is absent.
+- ci_only: exact-head CI/emulator evidence exists for software behavior only; it is not a physical audio-support claim.
+- physical_verified: allowed only when an accepted device_evidence registry record matches the exact backend, API and route and records at least three incoming and three outgoing trials with both near-end and far-end intelligibility passing.
+- unknown: no qualifying implementation or evidence is asserted.
+
+A physical row is deliberately device/build/carrier/SIM/route-specific. The validator rejects missing source provenance, malformed CI references, privacy-sensitive fields, and physical-support claims that do not resolve to an accepted evidence-registry record. It does not infer support from a non-empty WAV, AudioRecord initialization, RMS, an emulator, or a CI pass.
+
+
+
 ## Software API floor experiment — 2026-11-18
 
 The app and SDK now declare **minSdk 24 (Android 7.0)** as a software compatibility experiment. API 24 is the lowest floor shared by the current Shizuku 13.1.5 dependency build and the app's guarded framework APIs. Accept this floor only after Gradle AAR metadata checks, API 24 emulator instrumentation, unit/Robolectric tests, lint, and APK assembly pass on the exact PR head.
