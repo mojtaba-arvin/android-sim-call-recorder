@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:20:00Z
+# Live state refresh — 2026-11-30T08:21:00Z
 
-**Captured at:** `2026-11-30T08:20:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `3d570b1b79b95c274dd4a93b6f80745f229083be`
+**Captured at:** `2026-11-30T08:21:00Z`  
+**Source branch:** `test/issue-2-service-start-strategy-revalidation`  
+**Source HEAD:** `71ff2c5e9912e3dc2b00c17e4b2c8e5c4196a75b`
 
 ## Current governance state
 
@@ -781,3 +781,8 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 ## Issue #2 execution refresh — 2026-11-30
 
 PR #89's service-start adapter takes a fresh capability snapshot immediately before backend invocation, refuses microphone fallback after Shizuku loss, and exposes persisted strategy/source details in the unavailable-recording state. The Compose unavailable state is scrollable. Earlier API 26 Maven Central 429 was transient infrastructure; exact-head CI is pending on this synchronized branch.
+
+
+## Issue #2 execution refresh — 2026-11-30
+
+PR #89 is synchronized with the latest main (including PR #106). The fresh-profile service-start adapter, no-fallback tests, persisted strategy diagnostics, and scrollable unavailable-recording details are in the branch. Previous API 26 Maven Central 429 was a transient dependency-service failure; exact-head CI is now rerunning.
