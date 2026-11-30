@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T13:08:00Z
+# Exact context refresh — 2026-11-30T13:22:00Z
 
-**Captured at:** `2026-11-30T13:08:00Z`  
+**Captured at:** `2026-11-30T13:22:00Z`  
 **Source branch:** `feat/issue-14-a3-5-regression-runner`  
-**Source HEAD:** `511111aa5c4429999df0e0700ec3f1db15dbadad`
+**Source HEAD:** `aa23631735b1528ea00f099777a470cc3cc9a5fd`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -849,3 +849,8 @@ The first exact-head Agent System Contracts run exposed a missing assertion in t
 ## A3.5 CLI end-to-end verification — 2026-11-30T13:08:00Z
 
 Added a subprocess-level test that runs the regression CLI with temporary baseline/candidate records, verifies the report is written, and proves an existing report is not overwritten. The CLI comparison remains fixture-record based and does not invoke a live model. Source implementation SHA: `511111aa5c4429999df0e0700ec3f1db15dbadad`. This context snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.5 provenance retention refinement — 2026-11-30T13:22:00Z
+
+Regression reports now retain both baseline and candidate agent, prompt, toolset, context SHA, target SHA, and timestamps, plus per-case baseline/candidate rationales and evidence references. Tests assert these fields survive report generation. This does not imply live model execution. Source implementation SHA: `aa23631735b1528ea00f099777a470cc3cc9a5fd`; this snapshot and benchmark refresh are the only changes after that commit.
