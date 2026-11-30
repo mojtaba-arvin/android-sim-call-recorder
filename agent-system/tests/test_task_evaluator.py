@@ -1,6 +1,9 @@
+import sys
 import unittest
+from pathlib import Path
 
-from agent_system.evaluation.task_evaluator import evaluate_task
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from evaluation.task_evaluator import evaluate_task
 
 
 SHA = "a" * 40
