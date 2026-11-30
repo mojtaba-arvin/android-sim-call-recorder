@@ -1,17 +1,19 @@
-# Live state refresh — 2026-11-30T09:50:00Z
+# Live state refresh — 2026-11-30T03:30:00Z
 
-**Captured at:** `2026-11-30T09:50:00Z`  
-**Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `960bd7194754decc4b58d398489d521a9219b576`
+**Captured at:** `2026-11-30T03:27:00Z`  
+**Source branch:** `chore/issue-87-commit-message-policy`  
+**Source HEAD:** `d9dfbef9ed02e2b4f7ab4636852d28cbbfa2efc7`
 
-## Current governance state
+## Commit message governance
 
-- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; Issue #87 is closed. The prospective commit-message contract and fail-closed PR title/all-commit validation are now on main.
-- PR #86 implements the canonical issue-linked branch-name policy. Its current head is the source SHA above; the branch-name validator, tests, PR-time gate, and preserved legacy-head inventory are included.
-- Open legacy PR heads #76 (`feat/agent-state-machine-ledger`) and #77 (`test/service-start-strategy-revalidation`) remain unchanged and do not satisfy the new branch pattern. Preserve their refs/review history; migrate their work losslessly to canonical issue-linked branches and rerun exact-head CI before merge.
-- PR #79 (`docs/issue-78-issue-title-contract`) and PR #81 (`chore/issue-80-commit-identity-policy`) use canonical issue-linked branch names. Their context/contract validation must be refreshed against the current mainline before merge.
-- No Android runtime, audio, consent, permission, signing, release, or publication behavior is changed by the branch-name policy.
-- The active required check remains `Android CI / Required checks`; no branch protection or ruleset weakening was performed.
+- Issue #87 and Draft PR #88 establish a prospective commit subject and PR-title contract in `docs/commit-message-policy.md`.
+- The policy uses the repository's existing Conventional Commit vocabulary, lowercase kebab-case optional scopes, a 100-character subject limit, no trailing period, and a required non-empty `BREAKING CHANGE:` footer for subjects marked with `!`.
+- `scripts/validate_commit_message.py` validates individual messages and every PR commit using complete GitHub API pagination. API failures, malformed responses, missing messages, and incomplete pagination fail closed.
+- The existing Android CI workflow has a dedicated PR commit-message job; the already-required `Android CI / Required checks` aggregator fails if that job does not succeed. The active Protect main ruleset continues to require that exact aggregate context.
+- `.githooks/commit-msg` is advisory and installed per clone with `sh scripts/install-commit-hook.sh`. CI tests the hook in a temporary Git repository.
+- The main history audit enumerated 802 commits. 52 legacy subjects do not satisfy the new prospective contract; no history was rewritten. PR title audit covered 56 PRs; the one nonconforming title is already merged PR #65. Open PR #76 has two legacy manual-merge subjects; the other open PR commit sets inspected conform.
+- No author/committer identity, runtime/audio/permission, signing, release, or publication behavior changed. PR #88 remains Draft pending exact-head CI and reviewability.
+- The PR CI workflow and validator tests are new governance controls; they do not prevent arbitrary Git ref creation. Required-at-merge enforcement is via the pre-existing required aggregate check.
 
 ---
 

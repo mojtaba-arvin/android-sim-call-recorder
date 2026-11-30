@@ -54,7 +54,7 @@ For concurrency-sensitive changes, enumerate competing events and their expected
 - Before committing, inspect the complete diff and search for stale imports, duplicate logic, incorrect package names, unsupported APIs, missing test source-set paths, and inconsistent docs.
 - Run the narrowest relevant tests first, then module tests/lint/build. Run the full required CI after a meaningful code/build/workflow batch.
 - Do not stack several unverified changes. If a check fails, stop and classify the failure before adding more work.
-- Keep commits atomic and descriptive. Prefer Conventional Commit scopes; do not create repeated identical subjects for unrelated file edits.
+- Keep commits atomic and descriptive. Follow the canonical subject grammar and local/CI validation in [the commit message policy](commit-message-policy.md); do not duplicate its rules or create repeated identical subjects for unrelated file edits.
 - Batch documentation edits after the underlying contract stabilizes, and make each doc change traceable to implementation or evidence.
 
 ### 5. Diagnose CI failures without masking them

@@ -44,7 +44,7 @@ During work, keep the issue current: record meaningful discoveries, decisions, b
 - Keep one coherent behavior or independently reviewable task per PR. Avoid parallel agents editing the same files/branch without explicit coordination.
 - Open a Draft PR early when the change spans multiple sessions or benefits from CI/review feedback. Keep it Draft while acceptance criteria, tests, or evidence are incomplete.
 - Every PR must link its issue and explain: problem, behavior contract, design, risks, tests, CI evidence, docs, and remaining limitations.
-- Use the repository PR template. Keep commits meaningful and coherent; do not create one commit per file or cosmetic correction.
+- Use the repository PR template. Keep commits meaningful and coherent; do not create one commit per file or cosmetic correction. Follow `docs/commit-message-policy.md`; the Android CI commit-message job validates the PR title and every commit subject, including paginated non-head commits.
 - Before requesting review, inspect the complete base-to-head diff, changed-file list, commit sequence, generated files, permissions, manifests, dependencies, and docs.
 - Resolve every review thread with a code change or a reasoned reply. Do not dismiss or hide review feedback to make a PR appear clean.
 - Request review from configured CODEOWNERS/relevant maintainers where available. Never self-approve or simulate an independent review.
