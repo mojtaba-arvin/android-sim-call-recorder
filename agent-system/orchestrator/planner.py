@@ -31,6 +31,8 @@ class PlanStep:
     def __post_init__(self) -> None:
         if not self.step_id.strip() or not self.description.strip():
             raise PlannerError("Plan steps require a stable ID and description")
+        if any(not isinstance(item, str) or not item.strip() for item in self.depends_on):
+            raise PlannerError("Plan step dependencies must be non-empty IDs")
         if len(set(self.depends_on)) != len(self.depends_on):
             raise PlannerError("Plan step dependencies must be unique")
         if not 5 <= self.estimate_minutes <= 120:
@@ -59,10 +61,12 @@ class IssueCandidate:
     context_snapshot: Mapping[str, Any]
 
     def __post_init__(self) -> None:
-        if self.number < 1 or not self.url.startswith("https://"):
+        if isinstance(self.number, bool) or self.number < 1 or not self.url.startswith("https://"):
             raise PlannerError("Issue candidates require a positive issue number and URL")
         if not self.title.strip() or not self.objective.strip():
             raise PlannerError("Issue candidates require a title and observable objective")
+        if isinstance(self.priority, bool) or not isinstance(self.priority, int):
+            raise PlannerError("Priority must be an integer; lower values are higher priority")
         if self.state not in {"open", "closed"}:
             raise PlannerError(f"Unsupported issue state: {self.state!r}")
         if self.risk not in {"low", "medium", "high", "critical"}:
@@ -71,11 +75,16 @@ class IssueCandidate:
             not isinstance(item, int) or item < 1 for item in self.dependencies
         ):
             raise PlannerError("Issue dependencies must be unique positive issue numbers")
-        if not self.scope or not self.non_goals or any(not item.strip() for item in (*self.scope, *self.non_goals)):
+        if not self.scope or not self.non_goals or any(
+            not isinstance(item, str) or not item.strip() for item in (*self.scope, *self.non_goals)
+        ):
             raise PlannerError("Executable tasks require explicit non-empty scope and non-goals")
         if not self.verification_checks or not self.negative_cases:
             raise PlannerError("Executable tasks require checks and negative cases")
-        if any(not item.strip() for item in (*self.verification_checks, *self.negative_cases)):
+        if any(
+            not isinstance(item, str) or not item.strip()
+            for item in (*self.verification_checks, *self.negative_cases)
+        ):
             raise PlannerError("Verification checks and negative cases cannot be empty strings")
         if len(set(self.tool_grants)) != len(self.tool_grants):
             raise PlannerError("Tool grants must be unique")
@@ -222,10 +231,18 @@ def _validate_context(context: Mapping[str, Any]) -> None:
     for run in context["ci_runs"]:
         if (
             not isinstance(run, Mapping)
+            or isinstance(run.get("run_id"), bool)
             or not isinstance(run.get("run_id"), int)
             or run["run_id"] < 1
             or not re.fullmatch(r"[0-9a-f]{40}", str(run.get("head_sha") or ""))
             or run.get("status") not in {"queued", "in_progress", "completed", "unknown"}
+            or (
+                "conclusion" in run
+                and run.get("conclusion") not in {
+                    "success", "failure", "cancelled", "skipped", "timed_out",
+                    "action_required", "neutral", "unknown", None,
+                }
+            )
         ):
             raise PlannerError("Every CI context entry requires run_id, exact head_sha, and valid status")
 
