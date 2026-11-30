@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:00:00Z
+# Exact context refresh — 2026-11-30T12:24:00Z
 
-**Captured at:** `2026-11-30T12:00:00Z`  
-**Source branch:** `feat/issue-14-a3-2-task-evaluator`  
-**Source HEAD:** `cc0314bbbeeefd5db762f85b5eada5f29243f012`
+**Captured at:** `2026-11-30T12:24:00Z`  
+**Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
+**Source HEAD:** `37540acc2a935007ecde0234fad6f465b061c7a0`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -819,3 +819,8 @@ Added versioned deterministic regression fixtures covering recovery races, fail-
 ## A3.2 task evaluator integration — 2026-11-30T12:00:00Z
 
 A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b0d1e801fb920`. The deterministic task evaluator and tests are integrated in implementation commit `cc0314bbbeeefd5db762f85b5eada5f29243f012`; exact-SHA scoring, mandatory evidence, hard-fail overrides, and blocked/partial outcomes are enforced. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## #80 post-evaluation-wave synchronization — 2026-11-30T12:24:00Z
+
+PR #111 (A3.1 benchmark cases) and PR #112 (A3.2 deterministic evaluator) are merged in main. The commit identity validator, attribution contract, and required Android CI integration are synchronized in implementation commit `37540acc2a935007ecde0234fad6f465b061c7a0`. The physical-device evidence validator gate remains in Android CI. This snapshot and benchmark refresh are the only changes after the source commit.
