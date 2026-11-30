@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T11:43:00Z
+# Exact context refresh — 2026-11-30T11:34:00Z
 
-**Captured at:** `2026-11-30T11:43:00Z`  
-**Source branch:** `feat/issue-14-a3-3-evidence-validator`  
-**Source HEAD:** `862b97e16654ddf47bd35e455f685be349a42f28`
+**Captured at:** `2026-11-30T11:34:00Z`  
+**Source branch:** `test/issue-14-a3-1-benchmark-dataset`  
+**Source HEAD:** `9d503af9b6c110bac1584a8f30c9d9dd94017201`
 
-The context and benchmark are pinned to this branch's completed A3.3 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -811,6 +811,6 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
 
 
-## A3.3 evidence-to-claim provenance validator — 2026-11-30T11:43:00Z
+## A3.1 benchmark case expansion — 2026-11-30T11:34:00Z
 
-Added deterministic validation for repository evidence, official HTTPS sources, exact-SHA successful CI checks, artifact digests, and privacy-reviewed physical-device records. Verified two-way audio claims require at least three incoming and outgoing trials and separately intelligible near/far results. Sensitive identifiers and raw-audio fields are rejected. This validates supplied records; it does not create device evidence. Source implementation SHA: `862b97e16654ddf47bd35e455f685be349a42f28`.
+Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.
