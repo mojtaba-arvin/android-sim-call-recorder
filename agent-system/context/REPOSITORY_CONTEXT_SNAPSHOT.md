@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:36:00Z
+# Exact context refresh — 2026-11-30T12:46:00Z
 
-**Captured at:** `2026-11-30T12:36:00Z`  
-**Source branch:** `test/issue-14-a3-4-adversarial-regressions`  
-**Source HEAD:** `3b75eef05036780dfd27f5515912cede0240aa54`
+**Captured at:** `2026-11-30T12:46:00Z`  
+**Source branch:** `docs/issue-14-a3-6-operational-metrics`  
+**Source HEAD:** `5611daf09376c37d44d3ee85e80306cf81eba512`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -829,3 +829,8 @@ A3.1 benchmark cases and A3.2 deterministic task evaluator are now merged in mai
 ## A3.4 post-evidence-validator synchronization — 2026-11-30T12:36:00Z
 
 A3.1 benchmark cases, A3.2 task evaluator, and A3.3 evidence provenance validator are merged in main at `543493f9f97750abf7e3a47ce2b3137ee6c0be22`. The A3.4 adversarial fixture suite is synchronized in implementation commit `3b75eef05036780dfd27f5515912cede0240aa54`. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.6 post-A3.4 synchronization — 2026-11-30T12:46:00Z
+
+A3.1 benchmark cases, A3.2 task evaluator, A3.3 evidence validator, and A3.4 adversarial regression suite are merged in main at `c5575a3313eb84c84ebfbe044e735bbf1801e970`. The A3.6 operational metrics registry and tests are synchronized in implementation commit `5611daf09376c37d44d3ee85e80306cf81eba512`. This remains a definitions-only artifact with no live measurements or baseline. This snapshot and benchmark refresh are the only changes after the source commit.
