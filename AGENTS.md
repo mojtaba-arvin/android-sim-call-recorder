@@ -113,3 +113,7 @@ Do not report an item as done merely because code or documentation was written.
 - `main` is the only exception; every task branch must use an allowed type and `issue-<number>-<lowercase-kebab-case-slug>`. Do not add agent, command, session, date, release, or arbitrary prefixes.
 - Validate locally with `python scripts/validate_branch_name.py --branch <name>` before pushing. The PR workflow repeats validation against the actual head ref.
 - The PR check runs after branch creation; it does not prevent arbitrary Git ref creation. Do not silently grandfather new nonconforming branches or rename active legacy PR heads without a lossless, explicitly authorized migration.
+
+## Commit identity and attribution
+
+Read `COMMIT_IDENTITY.md` before creating, amending, or reviewing commits. For owner-authorized maintainer-directed AI-assisted implementation, use Git author `Mojtaba Arvin <m.arvin@live.com>` only after confirming that email is associated with the `mojtaba-arvin` GitHub account. Preserve every real human contributor's original author identity; reject AI/agent/bot authors and bot/AI co-author trailers. Permit only genuine GitHub Actions/Dependabot commits with the explicit `allow-automation-commits` PR label, as defined in `COMMIT_IDENTITY.md`. Keep Git author, Git committer, and GitHub account mappings distinct. Never rewrite historical commits or relabel another contributor's work. Repository-specific Git, workflow, review, and merge restrictions in this file remain authoritative.
