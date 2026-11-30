@@ -9,9 +9,16 @@ SHA40 = re.compile(r"^[0-9a-f]{40}$")
 STATUSES = {"pass", "partial", "blocked", "fail"}
 STATUS_RANK = {"fail": 0, "blocked": 1, "partial": 2, "pass": 3}
 SENSITIVE_KEYS = {
-    "phone", "phone_number", "iccid", "subscription_id", "access_token",
-    "pairing_secret", "raw_audio", "audio_url", "recording_path", "secret",
+    "phone", "phonenumber", "iccid", "subscriptionid", "subscriberid",
+    "accesstoken", "pairingsecret", "rawaudio", "audiosample", "audiosamples",
+    "audiourl", "recordingpath", "recordingfile", "callcontent", "callaudio",
+    "secret", "token", "deviceserial", "serialnumber", "imei", "imsi",
 }
+
+
+def _normalize_key(value: Any) -> str:
+    """Normalize snake_case, kebab-case and camelCase privacy field names."""
+    return re.sub(r"[^a-z0-9]", "", str(value).casefold())
 
 
 def _parse_time(value: Any, field: str, errors: list[str]) -> datetime | None:
@@ -34,7 +41,7 @@ def _sensitive_paths(value: Any, prefix: str = "") -> list[str]:
     if isinstance(value, dict):
         for key, child in value.items():
             path = f"{prefix}.{key}" if prefix else str(key)
-            if str(key).lower() in SENSITIVE_KEYS:
+            if _normalize_key(key) in SENSITIVE_KEYS:
                 found.append(path)
             found.extend(_sensitive_paths(child, path))
     elif isinstance(value, list):
@@ -107,6 +114,8 @@ def compare_runs(dataset: dict[str, Any], baseline: dict[str, Any], candidate: d
     expected = {case.get("id") for case in dataset["cases"] if isinstance(case, dict)}
     if len(expected) != len(dataset["cases"]) or not expected:
         raise ValueError("dataset case IDs must be non-empty and unique")
+    if not isinstance(baseline, dict) or not isinstance(candidate, dict):
+        raise ValueError("baseline and candidate run records must be objects")
     errors = validate_run_record(baseline, expected, "baseline")
     errors.extend(validate_run_record(candidate, expected, "candidate"))
     if baseline.get("benchmark_dataset_id") != dataset.get("dataset_id") or candidate.get("benchmark_dataset_id") != dataset.get("dataset_id"):
