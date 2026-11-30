@@ -165,3 +165,9 @@ class EvidenceRegistryTests(unittest.TestCase):
     def test_api_compatibility_interval_must_be_ordered(self):
         item = self.record("api_compatibility", {"component": "framework", "api_min": 37, "api_max": 24, "dependency_version": "n/a", "result": "unknown"})
         self.assertTrue(any("interval is reversed" in error for error in validate_registry_records([item])))
+
+    def test_malformed_enum_values_fail_closed_without_crashing(self):
+        item = self.record(category=["unexpected"], status=["unexpected"])
+        errors = validate_registry_records([item])
+        self.assertTrue(any("category is unknown" in error for error in errors))
+        self.assertTrue(any("status is unknown" in error for error in errors))
