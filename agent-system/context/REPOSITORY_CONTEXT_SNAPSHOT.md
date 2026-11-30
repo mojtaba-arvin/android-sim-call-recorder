@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T09:55:00Z`  
+**Captured at:** `2026-11-30T09:00:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `effa3309b29ab279dcdee9e8e9ef57c82a9accce`
+**Source HEAD:** `f7fe7bdde7aa451fa10eae8de34e1e3ff72f579a`
 
 ## Current governance state
 
@@ -741,3 +741,13 @@ These corrections are on Foundation SHA `0e7f91702b561d2e2fb67e3232b53c4c7d27974
 ### Foundation integration — 2026-11-21 13:49 UTC
 
 A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at `c18c7c6ced9e413abc8c800a3a08642b979bb069` after its exact-head Agent system contracts and Android CI checks both passed. This is an integration into the stacked Foundation branch only; `main` is unchanged. The A0 context/benchmark PR #22 must now validate against this new Foundation head, including the newly merged tool inventory and its AGENTS references.
+
+
+## Issue #12 — A1.2 state machine and A1.5 execution ledger
+
+- PR #91 implements the contract-driven task lifecycle and append-only SHA-256 hash-chain execution ledger with redaction, tamper detection, and interrupted-session handling.
+- Its tests cover valid and invalid state transitions, blocked-task resume rules, evidence-gated completion, ledger integrity, concurrency, and sensitive-field redaction.
+- The branch was synchronized with current main through temporary PR #98 using a normal merge commit. The branch-name validator from PR #86 is now included in the CI workflow.
+- PR #94 contains the dependent A1.3 GitHub synchronization and A1.4 dependency-aware planner work. Do not merge PR #94 before PR #91.
+- Fresh exact-head Android CI and Agent System Contracts are required before merge. No live issue closure, merge, release, or publication was performed by the local runtime.
+
