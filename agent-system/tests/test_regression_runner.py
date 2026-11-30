@@ -79,6 +79,19 @@ class RegressionRunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dataset versions differ"):
             compare_runs(DATASET, run("baseline"), candidate)
 
+    def test_candidate_dataset_version_must_match_selected_fixture_dataset(self):
+        candidate = run("candidate")
+        candidate["dataset_version"] = "0.9.0"
+        baseline = run("baseline")
+        baseline["dataset_version"] = "0.9.0"
+        with self.assertRaisesRegex(ValueError, "does not match the selected dataset version"):
+            compare_runs(DATASET, baseline, candidate)
+
+    def test_pass_status_requires_minimum_score(self):
+        candidate = run("candidate", score=89, status="pass")
+        errors = validate_run_record(candidate, {c["id"] for c in DATASET["cases"]}, "candidate")
+        self.assertTrue(any("score of at least 90" in error for error in errors))
+
     def test_pass_requires_evidence_and_hard_fail_requires_fail_status(self):
         candidate = run("candidate")
         candidate["cases"][0]["evidence_refs"] = []
