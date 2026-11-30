@@ -1,3 +1,18 @@
+# Live state refresh — 2026-11-30T10:15:00Z
+
+**Captured at:** `2026-11-30T10:15:00Z`  
+**Source branch:** `build/issue-38-production-signing-preflight`  
+**Source HEAD:** `df8aa0ff63f9664c0c8c04798bee0e7c78673638`
+
+## Production signing status
+
+- Issue #38 remains open. The manual internal signed-APK workflow is being hardened to require the latest successful `Android CI / Required checks` on the exact dispatch SHA and to fail closed unless the `android-production-signing` Environment has required reviewers and a main-only/protected-branch deployment policy.
+- Signing inputs are standardized to Environment secrets `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`, plus Environment variable `ANDROID_RELEASE_CERT_SHA256`.
+- The internal workflow produces only a verified signed APK and SHA-256 checksum artifact; it has no release/tag/publication permission. Public distribution remains blocked on physical-device acceptance in Issue #3 and explicit owner approval.
+- No Environment, secret, keystore, fingerprint, signed APK, or public release is claimed as configured or produced. Owner configuration and actual signed-artifact verification remain external acceptance gates.
+
+---
+
 # Live state refresh — 2026-11-30T03:30:00Z
 
 **Captured at:** `2026-11-30T03:27:00Z`  
