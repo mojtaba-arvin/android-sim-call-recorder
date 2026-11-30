@@ -29,7 +29,7 @@ class CIFeedbackTests(unittest.TestCase):
         report = analyze_ci_snapshot(**snapshot())
         self.assertEqual("success", report.state)
         self.assertEqual("success", report.required_check_state)
-        self.assertEqual(("10",) if False else (10,), report.workflow_run_ids)
+        self.assertEqual((10,), report.workflow_run_ids)
         self.assertEqual(("10:test-reports",), report.artifact_names)
 
     def test_stale_branch_head_invalidates_all_old_green_evidence(self):
@@ -83,7 +83,7 @@ class CIFeedbackTests(unittest.TestCase):
     def test_workflow_run_on_other_sha_is_not_counted(self):
         report = analyze_ci_snapshot(**snapshot(workflow_runs=[{"id": 11, "head_sha": "b" * 40}]))
         self.assertEqual((), report.workflow_run_ids)
-        self.assertTrue(any("different SHA" in report.stop_reason for _ in [0]))
+        self.assertIn("different SHA", report.stop_reason)
 
     def test_retry_guard_requires_same_exact_sha_and_transient_classification(self):
         self.assertTrue(retry_is_allowed(expected_head_sha=SHA, current_head_sha=SHA, run_head_sha=SHA, job_conclusion="failure", classification="transient_dependency"))
