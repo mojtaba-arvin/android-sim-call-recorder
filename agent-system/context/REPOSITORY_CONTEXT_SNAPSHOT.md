@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:55:00Z
+# Exact context refresh — 2026-11-30T13:02:00Z
 
-**Captured at:** `2026-11-30T12:55:00Z`  
+**Captured at:** `2026-11-30T13:02:00Z`  
 **Source branch:** `feat/issue-14-a3-5-regression-runner`  
-**Source HEAD:** `d43d634a35a3e7681e405638d5693f69ab2c9562`
+**Source HEAD:** `9cc44a2e5f0138fbacabbcd8e01bf5679b4905ae`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -839,3 +839,8 @@ A3.1 benchmark cases, A3.2 task evaluator, A3.3 evidence validator, and A3.4 adv
 ## A3.5 regression runner implementation — 2026-11-30T12:55:00Z
 
 A3.1–A3.4 and A3.6 are integrated in main, including benchmark cases, deterministic scoring, evidence provenance, adversarial fixtures, and operational metrics. A3.5 adds a deterministic before/after run-record comparison engine and CLI, with exact dataset/case coverage, SHA/time/version validation, score/status deltas, hard-fail precedence, privacy-key rejection, and exclusive report creation. It does not invoke a live model or claim live evaluation. Source implementation SHA: `d43d634a35a3e7681e405638d5693f69ab2c9562`.
+
+
+## A3.5 regression runner validation correction — 2026-11-30T13:02:00Z
+
+The first exact-head Agent System Contracts run exposed a missing assertion in the regression-runner implementation: a case labeled `pass` could have a score below 90. The validator now rejects that contradiction, with a regression test. Source implementation SHA: `9cc44a2e5f0138fbacabbcd8e01bf5679b4905ae`. This context snapshot and benchmark refresh are the only changes after the source commit.
