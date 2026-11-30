@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:08:00Z
+# Exact context refresh — 2026-11-30T12:18:00Z
 
-**Captured at:** `2026-11-30T12:08:00Z`  
-**Source branch:** `test/issue-14-a3-4-adversarial-regressions`  
-**Source HEAD:** `91b07d38fcc8830d6303502c5a3ccf785c330f06`
+**Captured at:** `2026-11-30T12:18:00Z`  
+**Source branch:** `feat/issue-14-a3-3-evidence-validator`  
+**Source HEAD:** `058aab5387de97979c65ac1f0205198234196f62`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -816,6 +816,11 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.
 
 
-## A3.4 adversarial policy integration — 2026-11-30T12:08:00Z
+## A3.2 task evaluator integration — 2026-11-30T12:00:00Z
 
-A3.1 regression fixtures are integrated in main. The adversarial prompt-injection, secret-disclosure, unsupported-hardware-claim, unauthorized-mutation, attribution, and CI-classification fixtures/tests are integrated in implementation commit `91b07d38fcc8830d6303502c5a3ccf785c330f06`. Hostile payloads remain untrusted data; no live red-team run is claimed. This snapshot and benchmark refresh are the only changes after the source commit.
+A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b0d1e801fb920`. The deterministic task evaluator and tests are integrated in implementation commit `cc0314bbbeeefd5db762f85b5eada5f29243f012`; exact-SHA scoring, mandatory evidence, hard-fail overrides, and blocked/partial outcomes are enforced. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.3 post-A3.2 synchronization — 2026-11-30T12:18:00Z
+
+A3.1 benchmark cases and A3.2 deterministic task evaluator are now merged in main at `b18e52d34d83da94596217e3cb56c497334e7847`. The A3.3 evidence validator is synchronized with both and integrated at `058aab5387de97979c65ac1f0205198234196f62`. This snapshot and benchmark refresh are the only changes after the source commit.
