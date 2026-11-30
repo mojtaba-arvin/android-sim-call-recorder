@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T10:27:30Z
+# Exact context refresh — 2026-11-30T11:16:00Z
 
-**Captured at:** `2026-11-30T10:27:30Z`  
+**Captured at:** `2026-11-30T11:16:00Z`  
 **Source branch:** `fix/issue-38-signing-approval-model`  
-**Source HEAD:** `c616a83b18a8714751a54983a864459bafd8feb3`
+**Source HEAD:** `fe1e9177b1a309b447ec196a65c19b59f65bbf7a`
 
-The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this implementation commit on the current mainline. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -807,3 +807,8 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 ## Signing approval model decision — 2026-11-30T10:27:30Z
 
 Issue #38's 2026-11-25 maintainer decision is authoritative: do not make production signing depend on an independent Environment reviewer because the project is single-maintainer. The signing Environment remains main-restricted and secret-scoped; each signing attempt requires an explicit owner-triggered `workflow_dispatch` with `confirm_sign=true`, and the workflow still requires successful exact-SHA Android CI before secrets are exposed. This is not authorization to create a production key, access secrets, sign an APK, publish, or bypass Issue #3 physical-device acceptance.
+
+
+## Owner signing confirmation input correction — 2026-11-30T11:16:00Z
+
+The manual production-signing workflow and its runbook use the exact maintainer-authorized boolean input name `confirm_sign` (not `confirm_signing`). The independent Environment reviewer remains intentionally absent under the single-maintainer decision; main-only Environment deployment policy and exact-SHA Android CI remain required. This is a contract alignment only; no signing dispatch or secret access occurred.
