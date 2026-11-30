@@ -451,18 +451,20 @@ class GitHubSyncService:
                 linked_by_issue.setdefault(issue_number, []).append(number)
 
             current_sha: str | None = None
-            stale = True
+            merged = bool(raw.get("merged_at"))
+            stale = not merged
             check_state = "missing"
-            if head_ref and head_sha:
+            if head_ref and head_sha and not merged:
                 self.policy.require("read_repository")
                 current_sha = self.port.get_branch_sha(head_ref)
                 stale = current_sha != head_sha
+            if head_ref and head_sha:
                 self.policy.require("read_actions")
                 raw_checks = _collect(lambda cursor, sha=head_sha: self.port.list_check_runs(sha, cursor))
                 matching = [
                     CheckRecord(
                         name=str(item.get("name") or ""),
-                        head_sha=str(item.get("head_sha") or head_sha),
+                        head_sha=str(item.get("head_sha") or ""),
                         status=str(item.get("status") or "unknown"),
                         conclusion=item.get("conclusion"),
                         started_at=str(item.get("started_at") or ""),
@@ -486,7 +488,7 @@ class GitHubSyncService:
                     head_ref=head_ref,
                     head_sha=head_sha,
                     base_ref=str(base.get("ref") or ""),
-                    merged=bool(raw.get("merged_at")),
+                    merged=merged,
                     mergeable=raw.get("mergeable"),
                     linked_issues=linked,
                     current_branch_sha=current_sha,
@@ -579,10 +581,10 @@ class GitHubSyncService:
     def close_issue_with_evidence(
         self,
         issue_number: int,
-        head_ref: str,
+        head_ref: str | None,
         expected_head_sha: str,
         acceptance_criteria: Sequence[Mapping[str, Any]],
-        evidence: Sequence[Mapping[str, Any]],
+        evidence_by_criterion: Mapping[str, Sequence[Mapping[str, Any]]],
         approval_gate: Mapping[str, str],
     ) -> bool:
         self.policy.require("write_issue_metadata")
@@ -593,23 +595,41 @@ class GitHubSyncService:
             raise UnauthorizedActionError("Issue closure requires an explicit approved close_issue gate")
         if not acceptance_criteria or any(item.get("status") != "met" for item in acceptance_criteria):
             raise EvidenceGateError("Every mandatory acceptance criterion must be marked met")
-        if not evidence:
-            raise EvidenceGateError("Issue closure requires at least one evidence record")
-        for item in evidence:
-            kind = item.get("kind")
-            evidence_sha = item.get("head_sha")
-            if not item.get("reference") or not item.get("claim"):
-                raise EvidenceGateError("Evidence records require a reference and a claim")
-            if evidence_sha != expected_head_sha and not (
-                evidence_sha is None and kind == "physical_device_record"
-            ):
-                raise StaleHeadError("Evidence is not tied to the expected head SHA or a physical-device record")
 
-        current_sha = self.port.get_branch_sha(head_ref)
-        if current_sha != expected_head_sha:
-            raise StaleHeadError(
-                f"Branch {head_ref!r} is at {current_sha!r}, expected {expected_head_sha!r}"
-            )
+        required_ids = {str(item.get("id") or "") for item in acceptance_criteria}
+        if "" in required_ids or set(evidence_by_criterion) != required_ids:
+            raise EvidenceGateError("Evidence must be mapped to every acceptance criterion exactly")
+        evidence_count = 0
+        for criterion in acceptance_criteria:
+            criterion_id = str(criterion["id"])
+            records = tuple(evidence_by_criterion.get(criterion_id, ()))
+            if not records:
+                raise EvidenceGateError(f"Acceptance criterion {criterion_id!r} has no evidence")
+            required_kinds = set(criterion.get("evidence_required") or [])
+            if required_kinds and not any(item.get("kind") in required_kinds for item in records):
+                raise EvidenceGateError(
+                    f"Acceptance criterion {criterion_id!r} lacks required evidence kind {sorted(required_kinds)}"
+                )
+            for item in records:
+                evidence_count += 1
+                kind = item.get("kind")
+                evidence_sha = item.get("head_sha")
+                if not item.get("reference") or not item.get("claim"):
+                    raise EvidenceGateError("Evidence records require a reference and a claim")
+                if evidence_sha != expected_head_sha and not (
+                    evidence_sha is None and kind == "physical_device_record"
+                ):
+                    raise StaleHeadError(
+                        f"Evidence for criterion {criterion_id!r} is not tied to the expected SHA or a physical-device record"
+                    )
+
+        current_sha: str | None = None
+        if head_ref:
+            current_sha = self.port.get_branch_sha(head_ref)
+            if current_sha is not None and current_sha != expected_head_sha:
+                raise StaleHeadError(
+                    f"Branch {head_ref!r} is at {current_sha!r}, expected {expected_head_sha!r}"
+                )
 
         report = self.sync()
         issue = report.issue(issue_number)
@@ -620,11 +640,17 @@ class GitHubSyncService:
         linked_prs = [
             pr for pr in report.pull_requests if issue_number in pr.linked_issues
         ]
+        if current_sha is None and not any(
+            pr.merged and pr.head_sha == expected_head_sha for pr in linked_prs
+        ):
+            raise StaleHeadError(
+                "The branch is absent; closure requires a merged linked PR on the expected SHA"
+            )
         for pr in linked_prs:
             if not pr.merged:
                 raise EvidenceGateError(f"Linked PR #{pr.number} is not merged")
-            if pr.stale or pr.head_sha != expected_head_sha:
-                raise StaleHeadError(f"Linked PR #{pr.number} is not on the expected current SHA")
+            if pr.head_sha != expected_head_sha:
+                raise StaleHeadError(f"Linked PR #{pr.number} does not match the expected SHA")
             if pr.required_check_state != "success":
                 raise EvidenceGateError(
                     f"Linked PR #{pr.number} required check is {pr.required_check_state}"
@@ -635,7 +661,7 @@ class GitHubSyncService:
             "github_issue_closed_with_evidence",
             issue_number=issue_number,
             head_sha=expected_head_sha,
-            evidence_count=len(evidence),
+            evidence_count=evidence_count,
             linked_pr_count=len(linked_prs),
         )
         return True
