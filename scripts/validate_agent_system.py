@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -222,15 +223,17 @@ def validate_benchmark(root: Path) -> list[str]:
     elif isinstance(source_sha, str) and match.group(1) != source_sha:
         errors.append("benchmark source_head_sha differs from context snapshot Source HEAD")
     if isinstance(source_sha, str) and SHA40.fullmatch(source_sha):
+        base_ref = os.environ.get("GITHUB_BASE_REF")
+        comparison_ref = f"origin/{base_ref}" if base_ref else "HEAD"
         ancestor = subprocess.run(
-            ["git", "merge-base", "--is-ancestor", source_sha, "HEAD"],
+            ["git", "merge-base", "--is-ancestor", source_sha, comparison_ref],
             cwd=root, capture_output=True, check=False,
         )
         if ancestor.returncode != 0:
             errors.append("benchmark source_head_sha is not an ancestor of the checked-out commit")
         else:
             changed = subprocess.run(
-                ["git", "diff", "--name-only", "-z", source_sha, "HEAD"],
+                ["git", "diff", "--name-only", "-z", source_sha, comparison_ref],
                 cwd=root, capture_output=True, check=False,
             )
             if changed.returncode != 0:
@@ -417,7 +420,7 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
     if now.tzinfo is None or now.utcoffset() is None:
         return ["registry validation clock must be timezone-aware"]
     ids: list[str] = []
-    parsed_records: dict[str, dict[str, Any]] = {}
+    superseded_records: list[tuple[str, str]] = []
     for index, record in enumerate(records):
         label = f"records[{index}]"
         if not isinstance(record, dict):
@@ -428,7 +431,6 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
             errors.append(f"{label}.record_id must be a stable lowercase identifier")
         else:
             ids.append(record_id)
-            parsed_records[record_id] = record
         sensitive = _registry_sensitive_paths(record)
         if sensitive:
             errors.append(f"{label} contains privacy-sensitive fields: {sorted(sensitive)}")
@@ -488,7 +490,7 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
         category_data = record.get("category_data")
         if not isinstance(category_data, dict):
             errors.append(f"{label}.category_data must be an object")
-        elif category in REGISTRY_CATEGORIES:
+        elif isinstance(category, str) and category in REGISTRY_CATEGORIES:
             missing = REGISTRY_CATEGORIES[category] - set(category_data)
             if missing:
                 errors.append(f"{label}.category_data is missing {sorted(missing)}")
@@ -522,8 +524,11 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
                     errors.append(f"{label} agent evaluation requires HTTPS evidence_refs")
 
         if status == "superseded":
-            if not isinstance(record.get("superseded_by"), str) or not record["superseded_by"]:
+            target = record.get("superseded_by")
+            if not isinstance(target, str) or not target:
                 errors.append(f"{label} superseded record requires superseded_by")
+            elif isinstance(record_id, str):
+                superseded_records.append((record_id, target))
             if not isinstance(record.get("supersession_reason"), str) or not record["supersession_reason"].strip():
                 errors.append(f"{label} superseded record requires supersession_reason")
         elif "superseded_by" in record or "supersession_reason" in record:
@@ -532,11 +537,9 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
     if len(ids) != len(set(ids)):
         errors.append("registry record IDs must be unique")
     known_ids = set(ids)
-    for record_id, record in parsed_records.items():
-        if record.get("status") == "superseded":
-            target = record.get("superseded_by")
-            if not isinstance(target, str) or target == record_id or target not in known_ids:
-                errors.append(f"record {record_id} superseded_by must reference another existing record")
+    for record_id, target in superseded_records:
+        if target == record_id or target not in known_ids:
+            errors.append(f"record {record_id} superseded_by must reference another existing record")
     return errors
 
 
