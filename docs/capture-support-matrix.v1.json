@@ -1,0 +1,153 @@
+{
+  "matrix_version": "1.0.0",
+  "repository": "mojtaba-arvin/android-sim-call-recorder",
+  "source_commit_sha": "ae829bc1d82a32a99b9d41e91fcdac9c946445d7",
+  "rows": [
+    {
+      "id": "shizuku-voice-call-api-26-plus",
+      "backend": "SHIZUKU_VOICE_CALL",
+      "android_api": {"min": 26, "max": null},
+      "prerequisites": [
+        "Shizuku/Sui is already running and the user has explicitly authorized this app",
+        "The live UserService binder reports shell UID 2000 or root UID 0",
+        "Shell audio attribution initialization succeeded",
+        "The helper UID has CALL_AUDIO_INTERCEPTION on current Android or the legacy CAPTURE_AUDIO_OUTPUT permission"
+      ],
+      "call_directions": ["INCOMING", "OUTGOING"],
+      "route_scope": ["earpiece", "speakerphone", "wired_headset", "bluetooth"],
+      "evidence_level": "source_and_ci",
+      "status": "implemented_unverified",
+      "source_refs": [
+        "docs/COMPATIBILITY_MATRIX.md",
+        "docs/DEVICE_TEST_MATRIX.md",
+        "docs/ANDROID_CALL_AUDIO_CONSTRAINTS.md"
+      ],
+      "ci_refs": [
+        {
+          "workflow": "Android CI",
+          "run_url": "https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46432675286",
+          "head_sha": "109739dffb68f74e2b021a2a569104f26f212703",
+          "conclusion": "success"
+        }
+      ],
+      "limitations": "The CI run validates software tests and emulator behavior only. No route/device/carrier combination has accepted physical two-way evidence; do not infer intelligible remote-party audio."
+    },
+    {
+      "id": "speakerphone-mic-api-24-plus",
+      "backend": "SPEAKERPHONE_MIC",
+      "android_api": {"min": 24, "max": null},
+      "prerequisites": [
+        "RECORD_AUDIO is granted",
+        "The user explicitly selects or arms the disclosed acoustic capture mode",
+        "The app starts the foreground service from a visible user action"
+      ],
+      "call_directions": ["INCOMING", "OUTGOING"],
+      "route_scope": ["speakerphone"],
+      "evidence_level": "source_and_ci",
+      "status": "implemented_unverified",
+      "source_refs": [
+        "docs/COMPATIBILITY_MATRIX.md",
+        "docs/ARCHITECTURE.md",
+        "docs/DEVICE_TEST_MATRIX.md"
+      ],
+      "ci_refs": [
+        {
+          "workflow": "Android CI",
+          "run_url": "https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46432675286",
+          "head_sha": "109739dffb68f74e2b021a2a569104f26f212703",
+          "conclusion": "success"
+        }
+      ],
+      "limitations": "This is microphone/acoustic capture, not digital cellular downlink. Echo, noise and remote-party intelligibility remain device- and environment-dependent."
+    },
+    {
+      "id": "accessibility-voice-recognition-api-29-plus",
+      "backend": "ACCESSIBILITY_VOICE_RECOGNITION",
+      "android_api": {"min": 29, "max": null},
+      "prerequisites": [
+        "RECORD_AUDIO is granted",
+        "The user explicitly enables the app Accessibility service",
+        "The user explicitly selects this experimental microphone strategy"
+      ],
+      "call_directions": ["INCOMING", "OUTGOING"],
+      "route_scope": ["speakerphone"],
+      "evidence_level": "source_audit",
+      "status": "implemented_unverified",
+      "source_refs": [
+        "docs/COMPATIBILITY_MATRIX.md",
+        "docs/OEM_INTEGRATION_RESEARCH.md"
+      ],
+      "ci_refs": [],
+      "limitations": "This is a microphone experiment, not digital downlink or a vendor API. Google Play distribution policy constraints apply. No physical two-way evidence is recorded."
+    },
+    {
+      "id": "platform-voice-recognition-api-24-plus",
+      "backend": "PLATFORM_VOICE_RECOGNITION",
+      "android_api": {"min": 24, "max": null},
+      "prerequisites": [
+        "RECORD_AUDIO is granted",
+        "The user explicitly selects this microphone experiment"
+      ],
+      "call_directions": ["INCOMING", "OUTGOING"],
+      "route_scope": ["device-selected microphone route"],
+      "evidence_level": "source_audit",
+      "status": "implemented_unverified",
+      "source_refs": [
+        "docs/COMPATIBILITY_MATRIX.md",
+        "docs/ARCHITECTURE.md"
+      ],
+      "ci_refs": [],
+      "limitations": "Generic public microphone capture only; not a vendor-specific OEM API and not evidence of remote-party audio."
+    }
+  ],
+  "software_compatibility": [
+    {
+      "api_level": 24,
+      "backend": "app-and-sdk-software-floor",
+      "status": "ci_only",
+      "evidence_level": "ci_emulator",
+      "source_refs": ["docs/COMPATIBILITY_MATRIX.md", ".github/workflows/android-ci.yml"],
+      "ci_refs": [
+        {
+          "workflow": "Android CI",
+          "run_url": "https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46432675286",
+          "head_sha": "109739dffb68f74e2b021a2a569104f26f212703",
+          "conclusion": "success"
+        }
+      ],
+      "limitations": "API 24 emulator software checks only; no physical call-audio support claim."
+    },
+    {
+      "api_level": 26,
+      "backend": "app-and-sdk-software-floor",
+      "status": "ci_only",
+      "evidence_level": "ci_emulator",
+      "source_refs": ["docs/COMPATIBILITY_MATRIX.md", ".github/workflows/android-ci.yml"],
+      "ci_refs": [
+        {
+          "workflow": "Android CI",
+          "run_url": "https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46432675286",
+          "head_sha": "109739dffb68f74e2b021a2a569104f26f212703",
+          "conclusion": "success"
+        }
+      ],
+      "limitations": "API 26 emulator software checks only; no physical call-audio support claim."
+    },
+    {
+      "api_level": 35,
+      "backend": "app-and-sdk-software-floor",
+      "status": "ci_only",
+      "evidence_level": "ci_emulator",
+      "source_refs": ["docs/COMPATIBILITY_MATRIX.md", ".github/workflows/android-ci.yml"],
+      "ci_refs": [
+        {
+          "workflow": "Android CI",
+          "run_url": "https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46432675286",
+          "head_sha": "109739dffb68f74e2b021a2a569104f26f212703",
+          "conclusion": "success"
+        }
+      ],
+      "limitations": "API 35 emulator software checks only; no physical call-audio support claim."
+    }
+  ]
+}
