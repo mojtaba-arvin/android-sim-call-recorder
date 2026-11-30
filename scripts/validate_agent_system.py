@@ -482,7 +482,7 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
             expiry = _registry_time(freshness.get("expires_at"), f"{label}.freshness.expires_at", errors)
             if not isinstance(freshness.get("refresh_trigger"), str) or not freshness["refresh_trigger"].strip():
                 errors.append(f"{label}.freshness.refresh_trigger is required")
-            if expiry and expiry < now and status in {"active", "accepted"}:
+            if expiry and expiry < now and status in ("active", "accepted"):
                 errors.append(f"{label} is stale; refresh before relying on it")
 
         category_data = record.get("category_data")
