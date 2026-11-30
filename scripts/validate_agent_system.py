@@ -357,8 +357,197 @@ def validate_specialist_roles(root: Path) -> list[str]:
         return [f"{path}: invalid specialist role contract"]
     return validate_specialist_role_data(data)
 
+
+REGISTRY_CATEGORIES = {
+    "decision": {"decision", "rationale", "alternatives", "consequences"},
+    "experiment": {"hypothesis", "method", "result", "conclusion"},
+    "failure": {"symptom", "classification", "reproduction", "resolution"},
+    "api_compatibility": {"component", "api_min", "api_max", "dependency_version", "result"},
+    "device_evidence": {"device_model", "android_api", "backend", "audio_route", "evidence_level",
+                        "incoming_trials", "outgoing_trials", "near_end", "far_end"},
+    "agent_evaluation": {"benchmark_id", "dataset_version", "agent_version", "run_id", "outcome", "evidence_refs"},
+}
+REGISTRY_SENSITIVE_KEYS = {
+    "phone", "phonenumber", "iccid", "subscriptionid", "subscriberid", "imei", "imsi",
+    "deviceserial", "serialnumber", "accesstoken", "token", "secret", "pairingsecret",
+    "rawaudio", "audiosample", "audiosamples", "recordingpath", "recordingfile",
+    "callcontent", "callaudio",
+}
+
+
+def _registry_key(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(value).casefold())
+
+
+def _registry_sensitive_paths(value: Any, prefix: str = "") -> list[str]:
+    found: list[str] = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            path = f"{prefix}.{key}" if prefix else str(key)
+            if _registry_key(key) in REGISTRY_SENSITIVE_KEYS:
+                found.append(path)
+            found.extend(_registry_sensitive_paths(child, path))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            found.extend(_registry_sensitive_paths(child, f"{prefix}[{index}]"))
+    return found
+
+
+def _registry_time(value: Any, field: str, errors: list[str]) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        errors.append(f"{field} must be a timezone-aware ISO-8601 timestamp")
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        errors.append(f"{field} must be a timezone-aware ISO-8601 timestamp")
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        errors.append(f"{field} must include a timezone")
+        return None
+    return parsed
+
+
+def validate_registry_records(records: Any, now: datetime | None = None) -> list[str]:
+    """Validate append-only evidence records without treating fixtures as project facts."""
+    errors: list[str] = []
+    if not isinstance(records, list):
+        return ["registry records must be an array"]
+    now = now or datetime.now().astimezone()
+    if now.tzinfo is None or now.utcoffset() is None:
+        return ["registry validation clock must be timezone-aware"]
+    ids: list[str] = []
+    parsed_records: dict[str, dict[str, Any]] = {}
+    for index, record in enumerate(records):
+        label = f"records[{index}]"
+        if not isinstance(record, dict):
+            errors.append(f"{label} must be an object")
+            continue
+        record_id = record.get("record_id")
+        if not isinstance(record_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,95}", record_id):
+            errors.append(f"{label}.record_id must be a stable lowercase identifier")
+        else:
+            ids.append(record_id)
+            parsed_records[record_id] = record
+        sensitive = _registry_sensitive_paths(record)
+        if sensitive:
+            errors.append(f"{label} contains privacy-sensitive fields: {sorted(sensitive)}")
+        required = ("schema_version", "record_id", "category", "status", "created_at", "updated_at",
+                    "owner", "summary", "source", "provenance", "freshness", "category_data")
+        for field in required:
+            if field not in record:
+                errors.append(f"{label} is missing {field}")
+        if record.get("schema_version") != "1.0.0":
+            errors.append(f"{label}.schema_version must be 1.0.0")
+        category = record.get("category")
+        if category not in REGISTRY_CATEGORIES:
+            errors.append(f"{label}.category is unknown")
+        status = record.get("status")
+        if status not in {"active", "accepted", "rejected", "unknown", "superseded", "archived"}:
+            errors.append(f"{label}.status is unknown")
+        for field in ("owner", "summary"):
+            if not isinstance(record.get(field), str) or not record[field].strip():
+                errors.append(f"{label}.{field} must be a non-empty string")
+        created = _registry_time(record.get("created_at"), f"{label}.created_at", errors)
+        updated = _registry_time(record.get("updated_at"), f"{label}.updated_at", errors)
+        if created and updated and updated < created:
+            errors.append(f"{label}.updated_at precedes created_at")
+
+        source = record.get("source")
+        if not isinstance(source, dict):
+            errors.append(f"{label}.source must be an object")
+        else:
+            if source.get("kind") not in {"issue", "pull_request", "commit", "workflow_run", "official_source", "physical_device_record"}:
+                errors.append(f"{label}.source.kind is unknown")
+            uri = source.get("uri")
+            if not isinstance(uri, str) or not uri.startswith("https://"):
+                errors.append(f"{label}.source.uri must be an HTTPS URL")
+            _registry_time(source.get("retrieved_at"), f"{label}.source.retrieved_at", errors)
+
+        provenance = record.get("provenance")
+        if not isinstance(provenance, dict):
+            errors.append(f"{label}.provenance must be an object")
+        else:
+            if provenance.get("repository") != "mojtaba-arvin/android-sim-call-recorder":
+                errors.append(f"{label}.provenance.repository must identify this repository")
+            if not isinstance(provenance.get("branch"), str) or not provenance["branch"].strip():
+                errors.append(f"{label}.provenance.branch is required")
+            if not isinstance(provenance.get("commit_sha"), str) or not SHA40.fullmatch(provenance["commit_sha"]):
+                errors.append(f"{label}.provenance.commit_sha must be a full lowercase SHA")
+
+        freshness = record.get("freshness")
+        if not isinstance(freshness, dict):
+            errors.append(f"{label}.freshness must be an object")
+        else:
+            expiry = _registry_time(freshness.get("expires_at"), f"{label}.freshness.expires_at", errors)
+            if not isinstance(freshness.get("refresh_trigger"), str) or not freshness["refresh_trigger"].strip():
+                errors.append(f"{label}.freshness.refresh_trigger is required")
+            if expiry and expiry < now and status in {"active", "accepted"}:
+                errors.append(f"{label} is stale; refresh before relying on it")
+
+        category_data = record.get("category_data")
+        if not isinstance(category_data, dict):
+            errors.append(f"{label}.category_data must be an object")
+        elif category in REGISTRY_CATEGORIES:
+            missing = REGISTRY_CATEGORIES[category] - set(category_data)
+            if missing:
+                errors.append(f"{label}.category_data is missing {sorted(missing)}")
+            if category == "api_compatibility":
+                low, high = category_data.get("api_min"), category_data.get("api_max")
+                if isinstance(low, int) and isinstance(high, int) and low > high:
+                    errors.append(f"{label} API interval is reversed")
+            if category == "device_evidence":
+                if category_data.get("evidence_level") == "physical":
+                    if not isinstance(category_data.get("incoming_trials"), int) or category_data["incoming_trials"] < 3:
+                        errors.append(f"{label} physical evidence requires at least three incoming trials")
+                    if not isinstance(category_data.get("outgoing_trials"), int) or category_data["outgoing_trials"] < 3:
+                        errors.append(f"{label} physical evidence requires at least three outgoing trials")
+                    if category_data.get("near_end") not in {"pass", "fail"} or category_data.get("far_end") not in {"pass", "fail"}:
+                        errors.append(f"{label} physical evidence requires separately assessed near_end and far_end")
+            if category == "agent_evaluation":
+                refs = category_data.get("evidence_refs")
+                if not isinstance(refs, list) or not refs or any(not isinstance(item, str) or not item.startswith("https://") for item in refs):
+                    errors.append(f"{label} agent evaluation requires HTTPS evidence_refs")
+
+        if status == "superseded":
+            if not isinstance(record.get("superseded_by"), str) or not record["superseded_by"]:
+                errors.append(f"{label} superseded record requires superseded_by")
+            if not isinstance(record.get("supersession_reason"), str) or not record["supersession_reason"].strip():
+                errors.append(f"{label} superseded record requires supersession_reason")
+        elif "superseded_by" in record or "supersession_reason" in record:
+            errors.append(f"{label} non-superseded record must not set supersession fields")
+
+    if len(ids) != len(set(ids)):
+        errors.append("registry record IDs must be unique")
+    known_ids = set(ids)
+    for record_id, record in parsed_records.items():
+        if record.get("status") == "superseded":
+            target = record.get("superseded_by")
+            if target == record_id or target not in known_ids:
+                errors.append(f"record {record_id} superseded_by must reference another existing record")
+    return errors
+
+
+def validate_registries(root: Path) -> list[str]:
+    errors: list[str] = []
+    directory = root / "agent-system/registries"
+    schema = load_object(directory / "registry.schema.json", errors)
+    index = load_object(directory / "records.v1.json", errors)
+    if schema is not None and schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+        errors.append("registry schema must declare JSON Schema 2020-12")
+    if schema is not None and schema.get("properties", {}).get("schema_version", {}).get("const") != "1.0.0":
+        errors.append("registry schema must pin schema_version 1.0.0")
+    if index is not None:
+        if index.get("schema_version") != "1.0.0":
+            errors.append("registry index schema_version must be 1.0.0")
+        errors.extend(validate_registry_records(index.get("records"), now=datetime.now().astimezone()))
+    if not (directory / "README.md").is_file():
+        errors.append("registry documentation is missing")
+    return errors
+
+
 def validate_repository(root: Path) -> list[str]:
-    return validate_agent_instructions(root) + validate_tool_inventory(root) + validate_benchmark(root) + validate_specialist_roles(root)
+    return validate_agent_instructions(root) + validate_tool_inventory(root) + validate_benchmark(root) + validate_specialist_roles(root) + validate_registries(root)
 
 
 def main() -> int:
