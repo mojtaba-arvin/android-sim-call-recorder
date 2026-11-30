@@ -1,6 +1,6 @@
 # Exact context refresh — 2026-11-30T10:30:00Z
 
-**Captured at:** `2026-11-30T10:35:00Z`  
+**Captured at:** `2026-11-30T10:26:00Z`  
 **Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
 **Source HEAD:** `ef2ccb84be83dfbe6035bc68c7355007628b9488`
 
@@ -812,6 +812,6 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - Exact-head Agent System Contracts and Android CI are required on the replacement PR. No historical commit identities are rewritten; no bot co-author attribution is introduced.
 
 
-## CI policy preservation — 2026-11-30T10:35:00Z
+## CI policy preservation — 2026-11-30T10:26:00Z
 
 The replacement commit-identity workflow retains the physical-device evidence validator test added by PR #93, in addition to the commit-identity self-test and exact-PR author validation. The physical evidence gate is not removed or weakened. The benchmark and context are pinned to implementation SHA `ef2ccb84be83dfbe6035bc68c7355007628b9488`; only these two snapshot files change afterward.
