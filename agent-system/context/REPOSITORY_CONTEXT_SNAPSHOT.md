@@ -1,3 +1,14 @@
+# Exact context refresh — 2026-11-30T13:22:00Z
+
+**Captured at:** `2026-11-30T13:22:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `dfa58acbf20aaf53f45df7f052cdd787b0f63628`  
+**Integrated main HEAD:** `dfa58acbf20aaf53f45df7f052cdd787b0f63628`
+
+A3.5 regression comparison runner, validation engine, tests, and usage documentation are integrated on main at the pinned source SHA. The runner compares supplied evidence-backed records and does not invoke a live model; no live benchmark result, model quality improvement, or operational baseline is claimed. This snapshot is the base-branch context for subsequent work; pull-request changes are validated against their target base rather than being mistaken for already-integrated source state.
+
+---
+
 # Exact context refresh — 2026-11-30T12:56:00Z
 
 **Captured at:** `2026-11-30T12:56:00Z`  
