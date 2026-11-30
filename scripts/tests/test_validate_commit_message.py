@@ -91,6 +91,31 @@ class CommitMessageValidationTests(unittest.TestCase):
             errors = validate_pull_request(event, "token")
         self.assertTrue(any(error.startswith("PR title:") for error in errors))
 
+    def test_breaking_pr_title_requires_footer_in_any_commit_message(self):
+        event = {
+            "repository": {"full_name": "owner/repo"},
+            "pull_request": {"number": 18, "title": "feat(sdk)!: remove legacy facade"},
+        }
+        without_footer = [
+            {"sha": "a" * 40, "commit": {"message": "feat(sdk)!: remove legacy facade"}}
+        ]
+        with patch("validate_commit_message.fetch_pr_commits", return_value=without_footer):
+            errors = validate_pull_request(event, "token")
+        self.assertTrue(any("BREAKING CHANGE" in error for error in errors))
+
+        with_footer = [
+            {
+                "sha": "b" * 40,
+                "commit": {
+                    "message": "feat(sdk)!: remove legacy facade\n\n"
+                    "BREAKING CHANGE: clients must use the replacement facade"
+                },
+            }
+        ]
+        with patch("validate_commit_message.fetch_pr_commits", return_value=with_footer):
+            errors = validate_pull_request(event, "token")
+        self.assertFalse(any("BREAKING CHANGE" in error for error in errors))
+
     def test_pagination_fetches_every_page_and_requires_terminal_page(self):
         class Headers(dict):
             def get(self, key, default=""):
