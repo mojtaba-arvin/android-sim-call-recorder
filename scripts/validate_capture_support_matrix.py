@@ -99,8 +99,9 @@ def _registry_record(
     if record.get("category") != "device_evidence" or record.get("status") != "accepted":
         errors.append(f"{label}.physical_evidence_ref: record must be accepted device_evidence")
         return
-    if record.get("source", {}).get("kind") != "physical_device_record":
-        errors.append(f"{label}.physical_evidence_ref: source must be a physical_device_record")
+    source = record.get("source")
+    if not isinstance(source, dict) or source.get("kind") != "physical_device_record" or not str(source.get("uri", "")).startswith("https://"):
+        errors.append(f"{label}.physical_evidence_ref: an HTTPS physical_device_record source is required")
     provenance = record.get("provenance")
     if not isinstance(provenance, dict) or not SHA40.fullmatch(str(provenance.get("commit_sha", ""))):
         errors.append(f"{label}.physical_evidence_ref: full commit provenance is required")
@@ -115,12 +116,13 @@ def _registry_record(
         errors.append(f"{label}.physical_evidence_ref: at least three outgoing trials are required")
     if data.get("near_end") != "pass" or data.get("far_end") != "pass":
         errors.append(f"{label}.physical_evidence_ref: separate near-end and far-end intelligibility must both pass")
-    api = row.get("android_api", {})
-    if api.get("min") != data.get("android_api") or api.get("max") != data.get("android_api"):
+    api = row.get("android_api")
+    if not isinstance(api, dict) or api.get("min") != data.get("android_api") or api.get("max") != data.get("android_api"):
         errors.append(f"{label}.physical_evidence_ref: row API scope must match the exact tested device API")
     if row.get("backend") != data.get("backend"):
         errors.append(f"{label}.physical_evidence_ref: backend does not match the accepted device record")
-    if data.get("audio_route") not in row.get("route_scope", []):
+    routes = row.get("route_scope")
+    if not isinstance(routes, list) or data.get("audio_route") not in routes:
         errors.append(f"{label}.physical_evidence_ref: tested route is outside this row's route scope")
 
 
@@ -185,16 +187,16 @@ def validate_matrix(root: Path) -> list[str]:
         if not isinstance(prerequisites, list) or not prerequisites or any(not isinstance(x, str) or not x.strip() for x in prerequisites):
             errors.append(f"{label}.prerequisites: non-empty descriptions are required")
         directions = row.get("call_directions")
-        if not isinstance(directions, list) or not directions or any(x not in DIRECTIONS for x in directions):
+        if not isinstance(directions, list) or not directions or any(not isinstance(x, str) or x not in DIRECTIONS for x in directions):
             errors.append(f"{label}.call_directions: use INCOMING and/or OUTGOING")
         routes = row.get("route_scope")
         if not isinstance(routes, list) or not routes or any(not isinstance(x, str) or not x.strip() for x in routes):
             errors.append(f"{label}.route_scope: explicit route scope is required")
         status = row.get("status")
         evidence = row.get("evidence_level")
-        if status not in STATUSES:
+        if not isinstance(status, str) or status not in STATUSES:
             errors.append(f"{label}.status: unsupported status")
-        if evidence not in EVIDENCE_LEVELS:
+        if not isinstance(evidence, str) or evidence not in EVIDENCE_LEVELS:
             errors.append(f"{label}.evidence_level: unsupported evidence level")
         _source_refs(root, row, label, errors)
         _ci_refs(row, label, errors)
@@ -218,7 +220,8 @@ def validate_matrix(root: Path) -> list[str]:
                 errors.append(f"{label}: physical_verified requires physical_evidence_ref")
             else:
                 _registry_record(records, record_id, row, label, errors)
-            if not any(ref.startswith("https://github.com/") for ref in row.get("source_refs", []) if isinstance(ref, str)):
+            source_refs = row.get("source_refs")
+            if not isinstance(source_refs, list) or not any(ref.startswith("https://github.com/") for ref in source_refs if isinstance(ref, str)):
                 errors.append(f"{label}: physical verification must link its GitHub evidence record")
 
     software = matrix.get("software_compatibility")
