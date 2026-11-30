@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T10:30:00Z
+# Exact context refresh — 2026-11-30T11:20:00Z
 
-**Captured at:** `2026-11-30T10:26:00Z`  
-**Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
-**Source HEAD:** `ef2ccb84be83dfbe6035bc68c7355007628b9488`
+**Captured at:** `2026-11-30T11:20:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `f23c882aafccb22e78930f6f6aec53f2df939230`
 
 The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -804,14 +804,13 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - PR #92 commit identity policy, PR #93 physical evidence validator, and PR #107 specialist contracts remain in active validation. Do not claim physical audio acceptance or release signing.
 
 
-## Live state refresh — 2026-11-30T10:30:00Z
+## Live state refresh — 2026-11-30T10:27:00Z
 
-- PR #93 is merged at `116401d66e6489a7d6836769884f69d4db15f511`; issue #3 remains open for physical handset evidence.
-- PR #107 was superseded and closed without merge because the GitHub commit-message validator correctly rejected a non-Conventional-Commit merge subject created during branch synchronization. Its original branch and history are retained. Replacement PR #108 is based directly on current main.
-- Issue #80 commit identity policy changes are now on `chore/issue-80-commit-identity-enforcement-refresh` at implementation commit `82fe7acc3151a735b26a9f90664d3f2b174662aa`, based directly on current main. The prior #92 CI failure included a confirmed Maven Central HTTP 429; the superseded branch also contained an invalid merge commit subject, so its CI evidence is not reusable.
-- Exact-head Agent System Contracts and Android CI are required on the replacement PR. No historical commit identities are rewritten; no bot co-author attribution is introduced.
+- PR #93 was merged into main at `116401d66e6489a7d6836769884f69d4db15f511`; issue #3 remains open for physical handset evidence.
+- The specialist role registry and validator changes are on `feat/issue-13-specialist-role-contracts-refresh` at implementation commit `d0907f7072ba15cdb85b0f511602c9cee9513d96`. This replacement branch is based directly on current main and avoids the invalid merge-subject history from the superseded Draft PR #107.
+- Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
 
 
-## CI policy preservation — 2026-11-30T10:26:00Z
+## Commit identity policy integration — 2026-11-30T11:20:00Z
 
-The replacement commit-identity workflow retains the physical-device evidence validator test added by PR #93, in addition to the commit-identity self-test and exact-PR author validation. The physical evidence gate is not removed or weakened. The benchmark and context are pinned to implementation SHA `ef2ccb84be83dfbe6035bc68c7355007628b9488`; only these two snapshot files change afterward.
+PR #108 merged at `f23c882aafccb22e78930f6f6aec53f2df939230`; issue #13 is closed. PR #109's commit identity policy and validator are synchronized onto this mainline. The Android CI workflow retains the physical-device evidence validator test and adds commit-identity self-tests plus exact-PR commit metadata validation in the existing required-check path. This does not rewrite historical commits or substitute for owner-side ruleset configuration.
