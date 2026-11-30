@@ -106,20 +106,10 @@ A task is complete only when the final report states:
 
 Do not report an item as done merely because code or documentation was written.
 
-## GitHub Issue title convention
+## 8. Human-authored branch naming
 
-Use this repository-local convention for every GitHub Issue title:
-
-```text
-<type>(<scope>): <short, clear description>
-```
-
-- Choose one lowercase Conventional Commit type: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, or `revert`.
-- Use a concise lowercase kebab-case scope naming the affected repository area or component (for example, `recording`, `shizuku`, `device-tests`, or `release`). Do not use uppercase, spaces, underscores, or nested path-like scopes.
-- Write a short, specific description of the outcome. Keep it readable and avoid trailing metadata or redundant prefixes.
-- Keep priority, milestones, feature/command IDs, phase identifiers, agent identity, dates, and agent/run metadata out of the title. Put prioritization in labels or milestones and explanatory/tracking details in the Issue body.
-- Do not use bracketed prefixes, standalone priority codes, `Recover:`, or agent/supervisor identity prefixes.
-- Examples: `docs(agents): adopt canonical issue title convention`, `fix(recording): preserve finalized audio after process death`, and `test(device): document two-way audio acceptance`.
-- When correcting an existing title, preserve its body, labels, milestone, assignees, dependencies, and other relationships; change only the title unless the issue explicitly requires more.
-
-This section is the complete title-format guidance for this repository. It is intentionally self-contained and does not depend on another repository or a private shared document.
+- Before creating a human task branch, find or create a real, relevant Issue in this repository and use its actual number in the branch name.
+- Follow the exact canonical contract in `docs/governance/branch-naming.md`: `^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$`.
+- `main` is the only exception; every task branch must use an allowed type and `issue-<number>-<lowercase-kebab-case-slug>`. Do not add agent, command, session, date, release, or arbitrary prefixes.
+- Validate locally with `python scripts/validate_branch_name.py --branch <name>` before pushing. The PR workflow repeats validation against the actual head ref.
+- The PR check runs after branch creation; it does not prevent arbitrary Git ref creation. Do not silently grandfather new nonconforming branches or rename active legacy PR heads without a lossless, explicitly authorized migration.
