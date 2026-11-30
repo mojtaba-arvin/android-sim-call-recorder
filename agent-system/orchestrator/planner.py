@@ -35,6 +35,8 @@ class PlanStep:
             raise PlannerError("Plan step dependencies must be non-empty IDs")
         if len(set(self.depends_on)) != len(self.depends_on):
             raise PlannerError("Plan step dependencies must be unique")
+        if isinstance(self.estimate_minutes, bool) or not isinstance(self.estimate_minutes, int):
+            raise PlannerError("Plan step estimate must be an integer")
         if not 5 <= self.estimate_minutes <= 120:
             raise PlannerError("Each plan step must fit a 5–120 minute session")
 
@@ -61,7 +63,12 @@ class IssueCandidate:
     context_snapshot: Mapping[str, Any]
 
     def __post_init__(self) -> None:
-        if isinstance(self.number, bool) or self.number < 1 or not self.url.startswith("https://"):
+        if (
+            isinstance(self.number, bool)
+            or not isinstance(self.number, int)
+            or self.number < 1
+            or not self.url.startswith("https://")
+        ):
             raise PlannerError("Issue candidates require a positive issue number and URL")
         if not self.title.strip() or not self.objective.strip():
             raise PlannerError("Issue candidates require a title and observable objective")
@@ -72,7 +79,8 @@ class IssueCandidate:
         if self.risk not in {"low", "medium", "high", "critical"}:
             raise PlannerError(f"Unsupported risk level: {self.risk!r}")
         if len(set(self.dependencies)) != len(self.dependencies) or any(
-            not isinstance(item, int) or item < 1 for item in self.dependencies
+            isinstance(item, bool) or not isinstance(item, int) or item < 1
+            for item in self.dependencies
         ):
             raise PlannerError("Issue dependencies must be unique positive issue numbers")
         if not self.scope or not self.non_goals or any(
@@ -224,7 +232,9 @@ def _validate_context(context: Mapping[str, Any]) -> None:
         raise PlannerError("Context snapshot base_sha must be an exact 40-character SHA")
     if not str(context.get("captured_at") or "").strip() or not str(context.get("branch") or "").strip():
         raise PlannerError("Context snapshot requires capture time and branch")
-    if context.get("active_pr") is not None and not isinstance(context.get("active_pr"), int):
+    if context.get("active_pr") is not None and (
+        isinstance(context.get("active_pr"), bool) or not isinstance(context.get("active_pr"), int)
+    ):
         raise PlannerError("Context snapshot active_pr must be an integer or null")
     if not isinstance(context.get("ci_runs"), list):
         raise PlannerError("Context snapshot ci_runs must be a list")
