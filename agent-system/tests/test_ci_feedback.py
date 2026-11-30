@@ -173,3 +173,51 @@ class CIFeedbackServiceTests(unittest.TestCase):
         self.assertNotIn("user@example.com", excerpt)
         self.assertNotIn("ghp_123456789012345678901234", excerpt)
         self.assertIn("[REDACTED]", excerpt)
+
+
+class GitHubActionsAdapterTests(unittest.TestCase):
+    class FakeTransport:
+        def __init__(self, response):
+            self.response = response
+            self.calls = []
+        def request(self, method, url, headers, body=None):
+            self.calls.append((method, url, headers, body))
+            return self.response
+
+    def test_workflow_run_lookup_requires_read_actions_and_uses_full_sha(self):
+        import json
+        from orchestrator.github_sync import GitHubRESTPort, HttpResponse, UnauthorizedActionError
+        transport = self.FakeTransport(HttpResponse(200, {}, json.dumps({"workflow_runs": [{"id": 9}]}).encode()))
+        port = GitHubRESTPort("mojtaba-arvin", "android-sim-call-recorder", "token", grants=["read_actions"], transport=transport)
+        page = port.list_workflow_runs_for_commit(SHA)
+        self.assertEqual(9, page.items[0]["id"])
+        self.assertIn(f"head_sha={SHA}", transport.calls[0][1])
+        denied = GitHubRESTPort("mojtaba-arvin", "android-sim-call-recorder", "token", transport=transport)
+        with self.assertRaises(UnauthorizedActionError):
+            denied.list_workflow_runs_for_commit(SHA)
+
+    def test_job_log_download_is_bounded_zip_and_requires_read_logs(self):
+        import io
+        import zipfile
+        from orchestrator.github_sync import GitHubRESTPort, HttpResponse, UnauthorizedActionError
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+            bundle.writestr("step.txt", "dependency request failed with HTTP 503")
+        transport = self.FakeTransport(HttpResponse(200, {}, archive.getvalue()))
+        port = GitHubRESTPort("mojtaba-arvin", "android-sim-call-recorder", "token", grants=["read_logs"], transport=transport)
+        self.assertIn("HTTP 503", port.get_workflow_job_logs(55))
+        denied = GitHubRESTPort("mojtaba-arvin", "android-sim-call-recorder", "token", transport=transport)
+        with self.assertRaises(UnauthorizedActionError):
+            denied.get_workflow_job_logs(55)
+
+    def test_failed_job_retry_requires_transient_classification_exact_sha_and_run_tests_grant(self):
+        from orchestrator.github_sync import GitHubRESTPort, HttpResponse, UnauthorizedActionError
+        transport = self.FakeTransport(HttpResponse(201, {}, b""))
+        port = GitHubRESTPort("mojtaba-arvin", "android-sim-call-recorder", "token", grants=["run_tests"], transport=transport)
+        port.rerun_failed_job(55, expected_head_sha=SHA, current_head_sha=SHA, run_head_sha=SHA, job_conclusion="failure", classification="transient_dependency")
+        self.assertEqual("POST", transport.calls[0][0])
+        self.assertTrue(transport.calls[0][1].endswith("/actions/jobs/55/rerun"))
+        with self.assertRaises(UnauthorizedActionError):
+            port.rerun_failed_job(56, expected_head_sha=SHA, current_head_sha="b" * 40, run_head_sha=SHA, job_conclusion="failure", classification="transient_dependency")
+        with self.assertRaises(UnauthorizedActionError):
+            port.rerun_failed_job(57, expected_head_sha=SHA, current_head_sha=SHA, run_head_sha=SHA, job_conclusion="failure", classification="source_or_test")
