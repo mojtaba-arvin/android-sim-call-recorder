@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T09:55:00Z`  
+**Captured at:** `2026-11-30T09:10:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `effa3309b29ab279dcdee9e8e9ef57c82a9accce`
+**Source HEAD:** `fd6a27adbcf5c95c37dfd88ad261cf572fcc10b0`
 
 ## Current governance state
 
@@ -741,3 +741,12 @@ These corrections are on Foundation SHA `0e7f91702b561d2e2fb67e3232b53c4c7d27974
 ### Foundation integration — 2026-11-21 13:49 UTC
 
 A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at `c18c7c6ced9e413abc8c800a3a08642b979bb069` after its exact-head Agent system contracts and Android CI checks both passed. This is an integration into the stacked Foundation branch only; `main` is unchanged. The A0 context/benchmark PR #22 must now validate against this new Foundation head, including the newly merged tool inventory and its AGENTS references.
+
+
+## Issue #3 — physical-device evidence validation
+
+- PR #93 hardens the evidence validator and adds negative/positive fixture tests for device-trial records and source provenance.
+- Android CI runs the dedicated evidence-validator test suite in the `changes` job, alongside branch-name validation.
+- The branch was synchronized with current main through temporary PR #99 using a normal merge commit `fd6a27adbcf5c95c37dfd88ad261cf572fcc10b0`; no history rewrite or force-push was used.
+- This is validator/test readiness only. No handset, SIM, carrier, call-recording, or physical-device trial is claimed. Issue #3 remains open until real device evidence is supplied.
+
