@@ -6,7 +6,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from orchestrator.github_sync import UnauthorizedActionError
 from orchestrator.planner import (
     AcceptanceCriterion,
     DependencyAwarePlanner,
@@ -52,7 +51,7 @@ def candidate(
             )
         ),
         steps=tuple(
-            steps or (
+            steps if steps is not None else (
                 PlanStep("inspect", "Inspect current implementation and constraints", 20),
                 PlanStep("implement", "Implement and test the scoped change", 90, ("inspect",)),
             )
