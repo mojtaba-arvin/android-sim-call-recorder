@@ -1,3 +1,18 @@
+# Exact context refresh — 2026-11-30T14:01:00Z
+
+**Captured at:** `2026-11-30T14:01:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `ae829bc1d82a32a99b9d41e91fcdac9c946445d7`  
+**Integrated main HEAD:** `ae829bc1d82a32a99b9d41e91fcdac9c946445d7`
+
+A4 Wave A is integrated on main: provenance-aware registries (#122 / PR #125), exact-SHA CI feedback (#123 / PR #127), and structured owner approval handoffs (#124 / PR #126). Each PR passed exact-head Agent System Contracts and required Android CI before merge. The registry is intentionally empty; no physical handset evidence or accepted two-way call support is recorded.
+
+A4.5 is executing a documentation-only dry run on #117. The selected deliverable is an evidence-backed backend/API/route support matrix with exact source and CI provenance and a validator that rejects unsupported physical_verified claims. The dry run must stop before merge or release. Current independent gates remain #3 physical-device trials, #38 owner-provisioned signing configuration, and #121 a genuine authorized before/after agent regression run.
+
+No emulator/CI result is evidence of cellular two-way audio. No production signing, release, tag, or public APK publication is authorized or claimed.
+
+---
+
 # Exact context refresh — 2026-11-30T13:22:00Z
 
 **Captured at:** `2026-11-30T13:22:00Z`  
