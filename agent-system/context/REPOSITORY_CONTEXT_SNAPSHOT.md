@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:22:00Z
+# Live state refresh — 2026-11-30T08:23:00Z
 
-**Captured at:** `2026-11-30T08:22:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `3d570b1b79b95c274dd4a93b6f80745f229083be`
+**Captured at:** `2026-11-30T08:23:00Z`  
+**Source branch:** `fix/issue-3-physical-evidence-source-validation`  
+**Source HEAD:** `0f64d3fdef23c8f6d5cfb1425f8bfb45d7fed22e`
 
 ## Current governance state
 
@@ -781,3 +781,8 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 ## Issue #3 execution refresh — 2026-11-30
 
 PR #93 adds exact AudioRecord source-token validation, rejects lookalike labels, and covers backend-prefixed diagnostic labels such as `Shizuku VOICE_CALL`. This is evidence-validator hardening only; no physical handset trials are represented.
+
+
+## Issue #3 execution refresh — 2026-11-30
+
+PR #93 is synchronized with the latest main (including PR #106). It validates the first complete recognized AudioRecord source token and rejects lookalikes; prefixed Shizuku labels are covered. This is validator hardening only; physical-device evidence remains outstanding.
