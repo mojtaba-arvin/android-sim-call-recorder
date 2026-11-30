@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T10:10:00Z`  
+**Captured at:** `2026-11-30T10:20:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `c101caaaaad74a8f6aec0eaed2ffca3ec869c60a`
+**Source HEAD:** `d227a83fab523c9d57349e74b13800cac9bc5617`
 
 ## Current governance state
 
