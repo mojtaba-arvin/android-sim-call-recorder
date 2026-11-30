@@ -45,6 +45,14 @@ class RegressionRunnerTests(unittest.TestCase):
         self.assertEqual("unchanged", report["overall"])
         self.assertEqual([], report["regressions"])
 
+    def test_report_retains_prompt_tool_context_and_rationale_provenance(self):
+        report = compare_runs(DATASET, run("baseline"), run("candidate"))
+        self.assertEqual("prompt-1", report["baseline"]["prompt_version"])
+        self.assertEqual("tools-1", report["candidate"]["toolset_version"])
+        self.assertEqual(SHA_A, report["baseline"]["context_sha"])
+        self.assertTrue(report["cases"][0]["baseline_rationale"])
+        self.assertTrue(report["cases"][0]["candidate_rationale"])
+
     def test_candidate_improvement_is_reported(self):
         before = run("baseline", score=80, status="partial")
         after = run("candidate", score=95, status="pass")
