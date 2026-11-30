@@ -171,6 +171,21 @@ def _validate_wav(root: Path, evidence: Any, label: str, errors: list[str]) -> N
         errors.append(f"{label}.wav: invalid or unreadable WAV ({type(exception).__name__})")
 
 
+
+def _audio_source_matches_backend(audio_source: object, backend: object) -> bool:
+    """Match the exact active AudioRecord source token, not a substring."""
+    if not isinstance(audio_source, str) or not audio_source.strip():
+        return False
+    if not isinstance(backend, str):
+        return False
+    source_token = audio_source.strip().split(maxsplit=1)[0].upper()
+    if backend == "VOICE_CALL":
+        return source_token == "VOICE_CALL"
+    if backend == "SPEAKERPHONE_MIC":
+        return source_token in {"MIC", "VOICE_COMMUNICATION", "VOICE_RECOGNITION"}
+    return False
+
+
 def validate_manifest(manifest_path: Path, allow_test_fixture: bool = False) -> list[str]:
     errors: list[str] = []
     try:
@@ -338,10 +353,8 @@ def validate_manifest(manifest_path: Path, allow_test_fixture: bool = False) -> 
                 errors.append(f"{label}.capture.recording_mode: must match the configured backend exactly")
             audio_source = capture.get("audio_source")
             _text(audio_source, f"{label}.capture.audio_source", errors)
-            if isinstance(audio_source, str) and isinstance(backend, str):
-                expected_source = "VOICE_CALL" if backend == "VOICE_CALL" else "MIC"
-                if expected_source not in audio_source.upper():
-                    errors.append(f"{label}.capture.audio_source: does not match the selected backend")
+            if not _audio_source_matches_backend(audio_source, backend):
+                errors.append(f"{label}.capture.audio_source: active source token does not match the selected backend")
             if capture.get("fallback_reason") not in (None, ""):
                 errors.append(f"{label}.capture.fallback_reason: fallback/substitution disqualifies PASS_TWO_WAY")
             _record_unique_evidence_path(root, capture, f"{label}.capture", evidence_paths, errors)
