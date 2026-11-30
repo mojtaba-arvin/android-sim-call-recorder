@@ -18,6 +18,9 @@ NON_ANDROID_PATTERNS = (
     "scripts/tests/test_validate_physical_device_report.py",
     "scripts/tests/test_classify_android_ci_changes.py",
     "scripts/classify_android_ci_changes.py",
+    "scripts/validate_branch_name.py",
+    "scripts/tests/test_validate_branch_name.py",
+    ".github/workflows/branch-name-policy.yml",
 )
 
 SHIZUKU_AUDIO_PREFIXES = (
