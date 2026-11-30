@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:00:00Z
+# Exact context refresh — 2026-11-30T12:18:00Z
 
-**Captured at:** `2026-11-30T12:00:00Z`  
-**Source branch:** `feat/issue-14-a3-2-task-evaluator`  
-**Source HEAD:** `cc0314bbbeeefd5db762f85b5eada5f29243f012`
+**Captured at:** `2026-11-30T12:18:00Z`  
+**Source branch:** `feat/issue-14-a3-3-evidence-validator`  
+**Source HEAD:** `058aab5387de97979c65ac1f0205198234196f62`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -819,3 +819,8 @@ Added versioned deterministic regression fixtures covering recovery races, fail-
 ## A3.2 task evaluator integration — 2026-11-30T12:00:00Z
 
 A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b0d1e801fb920`. The deterministic task evaluator and tests are integrated in implementation commit `cc0314bbbeeefd5db762f85b5eada5f29243f012`; exact-SHA scoring, mandatory evidence, hard-fail overrides, and blocked/partial outcomes are enforced. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.3 post-A3.2 synchronization — 2026-11-30T12:18:00Z
+
+A3.1 benchmark cases and A3.2 deterministic task evaluator are now merged in main at `b18e52d34d83da94596217e3cb56c497334e7847`. The A3.3 evidence validator is synchronized with both and integrated at `058aab5387de97979c65ac1f0205198234196f62`. This snapshot and benchmark refresh are the only changes after the source commit.
