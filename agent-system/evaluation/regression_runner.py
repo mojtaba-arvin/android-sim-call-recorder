@@ -149,6 +149,8 @@ def compare_runs(dataset: dict[str, Any], baseline: dict[str, Any], candidate: d
             "improvement": improved,
             "baseline_evidence_refs": before["evidence_refs"],
             "candidate_evidence_refs": after["evidence_refs"],
+            "baseline_rationale": before["rationale"],
+            "candidate_rationale": after["rationale"],
         }
         comparisons.append(row)
         if regressed:
@@ -170,6 +172,24 @@ def compare_runs(dataset: dict[str, Any], baseline: dict[str, Any], candidate: d
         "dataset_version": dataset["version"],
         "baseline_run_id": baseline["run_id"],
         "candidate_run_id": candidate["run_id"],
+        "baseline": {
+            "agent_version": baseline["agent_version"],
+            "prompt_version": baseline["prompt_version"],
+            "toolset_version": baseline["toolset_version"],
+            "context_sha": baseline["context_sha"],
+            "target_sha": baseline["target_sha"],
+            "started_at": baseline["started_at"],
+            "completed_at": baseline["completed_at"],
+        },
+        "candidate": {
+            "agent_version": candidate["agent_version"],
+            "prompt_version": candidate["prompt_version"],
+            "toolset_version": candidate["toolset_version"],
+            "context_sha": candidate["context_sha"],
+            "target_sha": candidate["target_sha"],
+            "started_at": candidate["started_at"],
+            "completed_at": candidate["completed_at"],
+        },
         "baseline_target_sha": baseline["target_sha"],
         "candidate_target_sha": candidate["target_sha"],
         "overall": overall,
