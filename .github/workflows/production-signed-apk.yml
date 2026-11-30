@@ -12,7 +12,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: production-signed-apk-\${{ github.ref }}
+  group: production-signed-apk-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -28,9 +28,9 @@ jobs:
     steps:
       - name: Require the latest exact-SHA Android CI required check
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
-          TARGET_SHA: \${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -62,8 +62,8 @@ jobs:
 
       - name: Require protected signing Environment and main-only deployment policy
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
@@ -125,16 +125,16 @@ jobs:
     permissions:
       contents: read
     env:
-      ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
-      EXPECTED_SIGNING_CERT_SHA256: \${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+      EXPECTED_SIGNING_CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
     steps:
       - name: Check out exact main SHA without persisting credentials
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Set up JDK 21
@@ -159,7 +159,7 @@ jobs:
         run: |
           set -euo pipefail
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD EXPECTED_SIGNING_CERT_SHA256; do
-            if [[ -z "\${!name:-}" ]]; then
+            if [[ -z "${!name:-}" ]]; then
               echo "APP_RELEASE_SIGNING_INPUTS_MISSING: required Environment secret/variable $name is not configured." >&2
               exit 1
             fi
@@ -194,7 +194,7 @@ jobs:
       - name: Upload signed internal APK and checksum (no GitHub Release)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: production-signed-app-apk-\${{ github.run_number }}-\${{ github.sha }}
+          name: production-signed-app-apk-${{ github.run_number }}-${{ github.sha }}
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release.apk.sha256
