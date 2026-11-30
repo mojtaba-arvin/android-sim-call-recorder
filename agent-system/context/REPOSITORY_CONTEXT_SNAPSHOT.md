@@ -1,3 +1,21 @@
+# Live state refresh — 2026-11-30T10:45:00Z
+
+**Captured at:** `2026-11-30T10:45:00Z`  
+**Source branch:** `chore/issue-80-commit-identity-enforcement`  
+**Source HEAD:** `a2432055a94774d49500e3e4b5be68a223e17f78`
+
+## Commit identity policy state
+
+- Legacy PR #81 / branch `chore/issue-80-commit-identity-policy` is preserved. Its policy, validator, and guidance are ported to this canonical Issue #80 branch without rewriting the legacy ref.
+- The validator checks paginated PR commit author/committer metadata, maintainer account identity, external human attribution, prohibited bot/agent authors, co-author trailers, and the narrowly labeled GitHub Actions/Dependabot exception.
+- The validator self-tests and exact PR commit check now run in the existing Android CI `changes` job. Because the required aggregator fails when `changes` fails, this is a hard gate under the already-required `Android CI / Required checks` context; no ruleset mutation or separate optional check is required.
+- The check uses read-only `contents` and `pull-requests` permissions and a normal `pull_request` event, never `pull_request_target`.
+- Git metadata is attribution evidence, not proof of who physically typed code. The maintainer email's verified status is not independently exposed by the profile endpoint; the policy therefore documents the account association condition and does not claim cryptographic authorship.
+- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`. PR #86 (Issue #85) remains open while exact-head Android CI completes; this branch will be synchronized again if that governance PR merges.
+- No historical commit was rewritten. No Android runtime, audio, consent, permission, signing, release, or publication behavior changed.
+
+---
+
 # Live state refresh — 2026-11-30T03:30:00Z
 
 **Captured at:** `2026-11-30T03:27:00Z`  
