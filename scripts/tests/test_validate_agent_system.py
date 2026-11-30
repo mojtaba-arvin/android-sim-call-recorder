@@ -147,7 +147,6 @@ class EvidenceRegistryTests(unittest.TestCase):
     def test_rejects_duplicate_ids_and_broken_supersession(self):
         first = self.record(status="superseded", superseded_by="missing-record", supersession_reason="Decision changed")
         second = self.record()
-        second["record_id"] = "decision-002"
         errors = validate_registry_records([first, second])
         self.assertTrue(any("IDs must be unique" in error for error in errors))
         self.assertTrue(any("superseded_by must reference another existing record" in error for error in errors))
