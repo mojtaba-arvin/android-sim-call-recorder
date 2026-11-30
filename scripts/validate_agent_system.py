@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -222,15 +223,17 @@ def validate_benchmark(root: Path) -> list[str]:
     elif isinstance(source_sha, str) and match.group(1) != source_sha:
         errors.append("benchmark source_head_sha differs from context snapshot Source HEAD")
     if isinstance(source_sha, str) and SHA40.fullmatch(source_sha):
+        base_ref = os.environ.get("GITHUB_BASE_REF")
+        comparison_ref = f"origin/{base_ref}" if base_ref else "HEAD"
         ancestor = subprocess.run(
-            ["git", "merge-base", "--is-ancestor", source_sha, "HEAD"],
+            ["git", "merge-base", "--is-ancestor", source_sha, comparison_ref],
             cwd=root, capture_output=True, check=False,
         )
         if ancestor.returncode != 0:
             errors.append("benchmark source_head_sha is not an ancestor of the checked-out commit")
         else:
             changed = subprocess.run(
-                ["git", "diff", "--name-only", "-z", source_sha, "HEAD"],
+                ["git", "diff", "--name-only", "-z", source_sha, comparison_ref],
                 cwd=root, capture_output=True, check=False,
             )
             if changed.returncode != 0:
