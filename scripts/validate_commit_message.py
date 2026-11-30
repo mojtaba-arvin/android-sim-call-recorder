@@ -154,9 +154,17 @@ def validate_pull_request(
     except ValidationError as exc:
         errors.append(f"PR title: {exc}")
     commits = fetch_pr_commits(f"{api_url.rstrip('/')}/repos/{full_name}/pulls/{number}", token, opener)
-    if HEADER.fullmatch(title) and HEADER.fullmatch(title).group("breaking"):
-        if not any(re.search(r"(?m)^BREAKING CHANGE: \S.*$", item["commit"]["message"]) for item in commits):
-            errors.append("PR title: a '!' breaking marker requires a non-empty BREAKING CHANGE: footer in a PR commit message")
+    title_match = HEADER.fullmatch(title)
+    if title_match and title_match.group("breaking"):
+        has_breaking_footer = any(
+            re.search(r"(?m)^BREAKING CHANGE: \S.*$", item["commit"]["message"])
+            for item in commits
+        )
+        if not has_breaking_footer:
+            errors.append(
+                "PR title: a '!' breaking marker requires a non-empty "
+                "BREAKING CHANGE: footer in a PR commit message"
+            )
     for index, item in enumerate(commits, start=1):
         message = item["commit"]["message"]
         sha = item.get("sha", "unknown")
