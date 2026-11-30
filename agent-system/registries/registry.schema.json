@@ -180,7 +180,8 @@
                   "type": "string"
                 }
               }
-            }
+            },
+            "additionalProperties": false
           }
         }
       }
@@ -221,7 +222,8 @@
               "conclusion": {
                 "type": "string"
               }
-            }
+            },
+            "additionalProperties": false
           }
         }
       }
@@ -265,7 +267,8 @@
               "resolution": {
                 "type": "string"
               }
-            }
+            },
+            "additionalProperties": false
           }
         }
       }
@@ -312,7 +315,8 @@
                   "unknown"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         }
       }
@@ -383,7 +387,8 @@
                   "not_assessed"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           }
         }
       }
@@ -437,7 +442,8 @@
                   "format": "uri"
                 }
               }
-            }
+            },
+            "additionalProperties": false
           }
         }
       }
