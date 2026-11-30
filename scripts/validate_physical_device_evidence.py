@@ -173,12 +173,21 @@ def _validate_wav(root: Path, evidence: Any, label: str, errors: list[str]) -> N
 
 
 def _audio_source_matches_backend(audio_source: object, backend: object) -> bool:
-    """Match the exact active AudioRecord source token, not a substring."""
+    """Match the first exact AudioRecord source token, not a substring."""
     if not isinstance(audio_source, str) or not audio_source.strip():
         return False
     if not isinstance(backend, str):
         return False
-    source_token = audio_source.strip().split(maxsplit=1)[0].upper()
+
+    # Capture diagnostics may prefix the source with the backend label (for
+    # example, "Shizuku VOICE_CALL"). Find the first complete source token;
+    # underscores remain part of a token so lookalikes cannot match.
+    supported_sources = ("VOICE_CALL", "VOICE_COMMUNICATION", "VOICE_RECOGNITION", "MIC")
+    source_token = None
+    for match in re.finditer(r"(?<![A-Z0-9_])(?:VOICE_CALL|VOICE_COMMUNICATION|VOICE_RECOGNITION|MIC)(?![A-Z0-9_])", audio_source.upper()):
+        source_token = match.group(0)
+        break
+
     if backend == "VOICE_CALL":
         return source_token == "VOICE_CALL"
     if backend == "SPEAKERPHONE_MIC":
