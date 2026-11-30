@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T09:55:00Z
+# Live state refresh — 2026-11-30T08:08:00Z
 
-**Captured at:** `2026-11-30T10:00:00Z`  
-**Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `e49578842c5c1935d972160f80f5bfc03d8ef2ab`
+**Captured at:** `2026-11-30T08:08:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `6f82b1b507aecd665c096bc94f321414d6041d1e`
 
 ## Current governance state
 
@@ -750,21 +750,16 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - PR #90 still requires fresh exact-head Android CI and Agent System Contracts before feature merge. Owner configuration of signing Environment/secrets remains external and is not simulated.
 
 
-## Issue #12 — A1.2 state machine and A1.5 execution ledger
+## Issue #2 — service-start strategy and persisted capture evidence
 
-- PR #91 implements the contract-driven task lifecycle and append-only SHA-256 hash-chain execution ledger with redaction, tamper detection, and interrupted-session handling.
-- Its tests cover valid and invalid state transitions, blocked-task resume rules, evidence-gated completion, ledger integrity, concurrency, and sensitive-field redaction.
-- The branch was synchronized with current main through temporary PR #98, then re-synchronized after PR #90 through temporary PR #100, both using normal merge commits. No history rewrite or force-push was used.
-- PR #94 contains the dependent A1.3 GitHub synchronization and A1.4 dependency-aware planner work. Do not merge PR #94 before PR #91.
-- Fresh exact-head Android CI and Agent System Contracts are required before merge. No live issue closure, merge, release, or publication was performed by the local runtime.
+- PR #89 adds Compose instrumentation coverage for the persisted Shizuku strategy, actual `VOICE_CALL` audio source, and channel count.
+- The recording-details UI now shows the same persisted mode/source/channel summary and diagnostics in both normal playback and missing-WAV states; missing files no longer hide the capture evidence.
+- The test scrolls the vertical details surface before asserting. Earlier API 35 reports exposed the missing-file UI gap; previous API 24/26/35 runs also had ADB device-offline infrastructure failures.
+- The branch was synchronized with current main through temporary PR #96 and again after PR #90 through temporary PR #103, both using normal merge commits. Fresh exact-head CI is pending.
+- Physical two-way capture still requires real handset/SIM/carrier evidence tracked separately in #3.
 
 
-## Issue #12 — A1.3 GitHub synchronization and A1.4 dependency planning
 
-- PR #91 merged A1.2 task state machine and A1.5 execution ledger in commit `bb17194dbfd87686ebc4c259d1942406e871ef85`.
-- PR #94 implements the remaining A1.3/A1.4 components: paginated GitHub issue/PR/branch/check synchronization, duplicate/dependency/stale-SHA detection, idempotent progress comments, evidence-gated issue closure, and dependency-aware session-sized planning waves.
-- The local GitHub REST adapter is default-deny; every read/write requires an explicit grant. Closure additionally requires a reasoned approved gate, every acceptance criterion met, all declared evidence kinds, exact SHA or physical-device evidence, merged linked PRs, successful required checks, and an unchanged issue snapshot.
-- The planner orders unblocked work by numeric priority, separates overlapping file scopes, blocks missing dependencies/cycles, and emits contract-shaped tasks with 5–120 minute steps.
-- The branch was synchronized after PR #91 merged through temporary PR #104 using a normal merge commit. Fresh exact-head Android CI and Agent System Contracts are pending.
-- No live issue was closed, no PR merged by the local runtime, and no release/tag/publication was performed.
+## Issue #2 execution refresh — 2026-11-30
 
+PR #89's fresh-profile service-start adapter, no-fallback tests, persisted strategy diagnostics, and scrollable unavailable-recording details are in this branch. The previous API 26 failure was traced to the test's missing scroll container; exact-head CI must now rerun.
