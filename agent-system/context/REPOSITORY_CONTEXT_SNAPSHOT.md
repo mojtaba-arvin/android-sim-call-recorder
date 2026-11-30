@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T11:24:00Z
+# Exact context refresh — 2026-11-30T11:30:00Z
 
-**Captured at:** `2026-11-30T11:24:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `f23c882aafccb22e78930f6f6aec53f2df939230`
+**Captured at:** `2026-11-30T11:30:00Z`  
+**Source branch:** `fix/issue-38-signing-approval-model`  
+**Source HEAD:** `9659e1a100f975153a567b966921df78c34732b6`
 
 The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -814,3 +814,8 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 ## Production signing approval model — 2026-11-30T11:24:00Z
 
 Issue #38 uses the single-maintainer approval decision: the manual signing workflow requires explicit `workflow_dispatch` input `confirm_sign=true`, exact-SHA Android CI success, and a main-restricted `android-production-signing` Environment. No independent Environment reviewer is required. Signing secrets remain owner-provisioned and were not accessed; no signed APK or public release is claimed. Public app distribution remains blocked on physical-device acceptance under #3.
+
+
+## Exact PR #110 synchronization snapshot — 2026-11-30T11:30:00Z
+
+The specialist role contracts from PR #108 are integrated in main. The single-maintainer signing workflow, documentation, and exact `confirm_sign=true` dispatch input are present in implementation commit `9659e1a100f975153a567b966921df78c34732b6`. This snapshot and benchmark refresh are the only changes after that source commit. The signing Environment remains main-restricted; no secrets were accessed and no signing run was dispatched.
