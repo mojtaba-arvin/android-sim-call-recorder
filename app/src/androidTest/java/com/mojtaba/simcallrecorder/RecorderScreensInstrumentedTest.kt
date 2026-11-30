@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
@@ -59,6 +60,30 @@ class RecorderScreensInstrumentedTest {
 
         composeRule.onNodeWithText("Fallback reason").assertIsDisplayed()
         composeRule.onNodeWithText("Shizuku unavailable: user service is not connected.").assertIsDisplayed()
+    }
+
+    @Test
+    fun recordingDetailsDisplayPersistedShizukuStrategyAndActualAudioSource() {
+        val shizukuRecord = record(4L, "shizuku-call.wav", 0, 4_000L).copy(
+            captureProfile = "api=35; device=Reference Pixel; shizukuAuthorized=true",
+            captureDiagnostics = "strategy=SHIZUKU_VOICE_CALL; source=VOICE_CALL",
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingPlayerScreen(shizukuRecord, onBack = {}, onDelete = {})
+            }
+        }
+
+        composeRule.onNodeWithText("SHIZUKU_VOICE_CALL · VOICE_CALL · 2 channel(s)")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Capture strategy and diagnostics")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("strategy=SHIZUKU_VOICE_CALL; source=VOICE_CALL")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText("Fallback reason").assertCountEquals(0)
     }
 
     @Test
