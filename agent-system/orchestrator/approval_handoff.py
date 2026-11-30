@@ -15,7 +15,7 @@ ALLOWED_ACTIONS = {
     "publish_apk", "accept_physical_device_evidence",
 }
 SENSITIVE_KEYS = {
-    "password", "secret", "token", "accesstoken", "privatekey", "keystore",
+    "password", "secret", "token", "accesstoken", "apitoken", "privatekey", "keystore",
     "keystorepassword", "phone", "phonenumber", "iccid", "subscriptionid",
     "subscriberid", "imei", "imsi", "rawaudio", "recordingpath", "callcontent",
 }
@@ -102,6 +102,8 @@ def validate_handoff(
     if not isinstance(action, dict):
         errors.append("action must be an object")
     else:
+        if set(action) != {"name", "target", "arguments_sha256"}:
+            errors.append("action must contain only name, target, and arguments_sha256")
         if not isinstance(action.get("name"), str) or action.get("name") not in ALLOWED_ACTIONS:
             errors.append("action.name is not an allowlisted owner-gated operation")
         if not isinstance(action.get("target"), str) or not action["target"].strip():
