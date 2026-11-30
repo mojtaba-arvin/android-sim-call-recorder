@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from orchestrator.github_sync import UnauthorizedActionError
 from orchestrator.planner import (
     AcceptanceCriterion,
     DependencyAwarePlanner,
@@ -41,7 +42,7 @@ def candidate(
         scope=tuple(scope),
         non_goals=("No merge, release, or permission changes",),
         acceptance_criteria=tuple(
-            criteria or (
+            (criteria if criteria is not None else (
                 AcceptanceCriterion(
                     "AC-1",
                     "Required behavior is verified",
