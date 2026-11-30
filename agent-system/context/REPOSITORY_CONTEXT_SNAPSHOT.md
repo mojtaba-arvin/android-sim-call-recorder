@@ -1,3 +1,20 @@
+# Live state refresh — 2026-11-30T09:50:00Z
+
+**Captured at:** `2026-11-30T09:50:00Z`  
+**Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
+**Source HEAD:** `960bd7194754decc4b58d398489d521a9219b576`
+
+## Current governance state
+
+- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; Issue #87 is closed. The prospective commit-message contract and fail-closed PR title/all-commit validation are now on main.
+- PR #86 implements the canonical issue-linked branch-name policy. Its current head is the source SHA above; the branch-name validator, tests, PR-time gate, and preserved legacy-head inventory are included.
+- Open legacy PR heads #76 (`feat/agent-state-machine-ledger`) and #77 (`test/service-start-strategy-revalidation`) remain unchanged and do not satisfy the new branch pattern. Preserve their refs/review history; migrate their work losslessly to canonical issue-linked branches and rerun exact-head CI before merge.
+- PR #79 (`docs/issue-78-issue-title-contract`) and PR #81 (`chore/issue-80-commit-identity-policy`) use canonical issue-linked branch names. Their context/contract validation must be refreshed against the current mainline before merge.
+- No Android runtime, audio, consent, permission, signing, release, or publication behavior is changed by the branch-name policy.
+- The active required check remains `Android CI / Required checks`; no branch protection or ruleset weakening was performed.
+
+---
+
 # Live state refresh — 2026-11-28T08:33:00.485Z
 
 **Captured at:** `2026-11-28T08:33:00.485Z`  
