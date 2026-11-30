@@ -31,6 +31,8 @@ class PlanStep:
     def __post_init__(self) -> None:
         if not self.step_id.strip() or not self.description.strip():
             raise PlannerError("Plan steps require a stable ID and description")
+        if len(set(self.depends_on)) != len(self.depends_on):
+            raise PlannerError("Plan step dependencies must be unique")
         if not 5 <= self.estimate_minutes <= 120:
             raise PlannerError("Each plan step must fit a 5–120 minute session")
 
@@ -65,19 +67,34 @@ class IssueCandidate:
             raise PlannerError(f"Unsupported issue state: {self.state!r}")
         if self.risk not in {"low", "medium", "high", "critical"}:
             raise PlannerError(f"Unsupported risk level: {self.risk!r}")
-        if len(set(self.dependencies)) != len(self.dependencies) or any(item < 1 for item in self.dependencies):
+        if len(set(self.dependencies)) != len(self.dependencies) or any(
+            not isinstance(item, int) or item < 1 for item in self.dependencies
+        ):
             raise PlannerError("Issue dependencies must be unique positive issue numbers")
-        if not self.scope or not self.non_goals:
-            raise PlannerError("Executable tasks require explicit scope and non-goals")
+        if not self.scope or not self.non_goals or any(not item.strip() for item in (*self.scope, *self.non_goals)):
+            raise PlannerError("Executable tasks require explicit non-empty scope and non-goals")
         if not self.verification_checks or not self.negative_cases:
             raise PlannerError("Executable tasks require checks and negative cases")
+        if any(not item.strip() for item in (*self.verification_checks, *self.negative_cases)):
+            raise PlannerError("Verification checks and negative cases cannot be empty strings")
+        if len(set(self.tool_grants)) != len(self.tool_grants):
+            raise PlannerError("Tool grants must be unique")
         if not self.acceptance_criteria:
             raise PlannerError("An executable issue requires acceptance criteria")
         criterion_ids = [item.criterion_id for item in self.acceptance_criteria]
         if len(set(criterion_ids)) != len(criterion_ids):
             raise PlannerError("Acceptance criterion IDs must be unique")
-        if any(not item.criterion_id.strip() or not item.description.strip() for item in self.acceptance_criteria):
-            raise PlannerError("Acceptance criteria require stable IDs and descriptions")
+        verification_methods = {
+            "automated_test", "ci_check", "manual_review", "official_source",
+            "physical_device", "owner_approval",
+        }
+        if any(
+            not re.fullmatch(r"[A-Z0-9][A-Z0-9._-]+", item.criterion_id)
+            or not item.description.strip()
+            or item.verification not in verification_methods
+            for item in self.acceptance_criteria
+        ):
+            raise PlannerError("Acceptance criteria require schema-valid IDs, descriptions, and verification methods")
         if not self.steps:
             raise PlannerError("An executable issue requires at least one session-sized plan step")
         step_ids = {step.step_id for step in self.steps}
@@ -92,6 +109,14 @@ class IssueCandidate:
             ToolGrantPolicy(self.tool_grants)
         except UnauthorizedActionError as error:
             raise PlannerError(str(error)) from error
+        approval_statuses = {"not_required", "requested", "approved", "denied", "blocked"}
+        for gate in self.approval_gates:
+            if (
+                not gate.get("action")
+                or not gate.get("reason")
+                or gate.get("status") not in approval_statuses
+            ):
+                raise PlannerError("Approval gates require action, reason, and a schema-valid status")
         _validate_context(self.context_snapshot)
 
 
@@ -194,6 +219,15 @@ def _validate_context(context: Mapping[str, Any]) -> None:
         raise PlannerError("Context snapshot active_pr must be an integer or null")
     if not isinstance(context.get("ci_runs"), list):
         raise PlannerError("Context snapshot ci_runs must be a list")
+    for run in context["ci_runs"]:
+        if (
+            not isinstance(run, Mapping)
+            or not isinstance(run.get("run_id"), int)
+            or run["run_id"] < 1
+            or not re.fullmatch(r"[0-9a-f]{40}", str(run.get("head_sha") or ""))
+            or run.get("status") not in {"queued", "in_progress", "completed", "unknown"}
+        ):
+            raise PlannerError("Every CI context entry requires run_id, exact head_sha, and valid status")
 
 
 def _validate_step_graph(steps: Sequence[PlanStep]) -> None:
