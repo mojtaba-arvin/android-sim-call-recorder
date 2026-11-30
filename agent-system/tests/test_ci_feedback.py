@@ -20,7 +20,7 @@ def snapshot(**overrides):
         "expected_head_sha": SHA,
         "current_head_sha": SHA,
         "check_runs": [{"name": REQUIRED_CHECK, "head_sha": SHA, "status": "completed", "conclusion": "success"}],
-        "workflow_runs": [{"id": 10, "head_sha": SHA}],
+        "workflow_runs": [{"id": 10, "head_sha": SHA, "status": "completed", "conclusion": "success"}],
         "jobs_by_run": {10: [{"id": 20, "name": "Unit tests", "status": "completed", "conclusion": "success"}]},
         "logs_by_job": {},
         "artifacts_by_run": {10: [{"name": "test-reports"}]},
@@ -50,29 +50,33 @@ class CIFeedbackTests(unittest.TestCase):
 
     def test_transient_dependency_failure_is_retry_eligible(self):
         jobs = {10: [{"id": 21, "name": "Resolve dependencies", "status": "completed", "conclusion": "failure"}]}
+        runs = [{"id": 10, "head_sha": SHA, "status": "completed", "conclusion": "failure"}]
         logs = {21: "Could not GET Maven Central: HTTP 429 Too Many Requests"}
-        report = analyze_ci_snapshot(**snapshot(jobs_by_run=jobs, logs_by_job=logs))
+        report = analyze_ci_snapshot(**snapshot(workflow_runs=runs, jobs_by_run=jobs, logs_by_job=logs))
         self.assertEqual("retry_eligible", report.state)
         self.assertEqual((21,), report.retry_job_ids)
         self.assertEqual("transient_dependency", report.jobs[0].classification)
 
     def test_runner_infrastructure_failure_is_retry_eligible(self):
         jobs = {10: [{"id": 22, "name": "Emulator", "status": "completed", "conclusion": "failure"}]}
+        runs = [{"id": 10, "head_sha": SHA, "status": "completed", "conclusion": "failure"}]
         logs = {22: "The hosted runner lost communication with the server."}
-        report = analyze_ci_snapshot(**snapshot(jobs_by_run=jobs, logs_by_job=logs))
+        report = analyze_ci_snapshot(**snapshot(workflow_runs=runs, jobs_by_run=jobs, logs_by_job=logs))
         self.assertEqual((22,), report.retry_job_ids)
         self.assertEqual("runner_infrastructure", report.jobs[0].classification)
 
     def test_assertion_failure_is_never_retry_eligible(self):
         jobs = {10: [{"id": 23, "name": "Tests", "status": "completed", "conclusion": "failure"}]}
+        runs = [{"id": 10, "head_sha": SHA, "status": "completed", "conclusion": "failure"}]
         logs = {23: "AssertionError: expected 2 but was 1"}
-        report = analyze_ci_snapshot(**snapshot(jobs_by_run=jobs, logs_by_job=logs))
+        report = analyze_ci_snapshot(**snapshot(workflow_runs=runs, jobs_by_run=jobs, logs_by_job=logs))
         self.assertEqual((), report.retry_job_ids)
         self.assertEqual("source_or_test", report.jobs[0].classification)
 
     def test_missing_logs_are_unknown_and_not_retried(self):
         jobs = {10: [{"id": 24, "name": "Build", "status": "completed", "conclusion": "failure"}]}
-        report = analyze_ci_snapshot(**snapshot(jobs_by_run=jobs, logs_by_job={}))
+        runs = [{"id": 10, "head_sha": SHA, "status": "completed", "conclusion": "failure"}]
+        report = analyze_ci_snapshot(**snapshot(workflow_runs=runs, jobs_by_run=jobs, logs_by_job={}))
         self.assertEqual("unknown", report.jobs[0].classification)
         self.assertEqual((), report.retry_job_ids)
 
@@ -120,7 +124,7 @@ class CIFeedbackServiceTests(unittest.TestCase):
         def list_check_runs(self, sha, cursor=None):
             return CIFeedbackServiceTests.FakePage([{"name": REQUIRED_CHECK, "head_sha": sha, "status": "completed", "conclusion": "failure"}])
         def list_workflow_runs_for_commit(self, sha, cursor=None):
-            return CIFeedbackServiceTests.FakePage([{"id": 40, "head_sha": sha}])
+            return CIFeedbackServiceTests.FakePage([{"id": 40, "head_sha": sha, "status": "completed", "conclusion": "failure"}])
         def list_workflow_jobs(self, run_id, cursor=None):
             return CIFeedbackServiceTests.FakePage([{"id": 31, "name": "Dependencies", "status": "completed", "conclusion": "failure"}])
         def list_workflow_artifacts(self, run_id, cursor=None):
@@ -146,3 +150,17 @@ class CIFeedbackServiceTests(unittest.TestCase):
         port.head = "b" * 40
         with self.assertRaisesRegex(ValueError, "changed"):
             service.retry_transient_failures("feature", report)
+
+    def test_old_failed_workflow_attempt_is_ignored_when_latest_attempt_passed(self):
+        runs = [
+            {"id": 10, "workflow_id": 7, "run_attempt": 1, "created_at": "2026-11-30T12:00:00Z", "head_sha": SHA, "status": "completed", "conclusion": "failure"},
+            {"id": 11, "workflow_id": 7, "run_attempt": 2, "created_at": "2026-11-30T12:30:00Z", "head_sha": SHA, "status": "completed", "conclusion": "success"},
+        ]
+        jobs = {
+            10: [{"id": 31, "name": "Dependencies", "status": "completed", "conclusion": "failure"}],
+            11: [{"id": 32, "name": "Dependencies", "status": "completed", "conclusion": "success"}],
+        }
+        report = analyze_ci_snapshot(**snapshot(workflow_runs=runs, jobs_by_run=jobs, logs_by_job={31: "Could not GET Maven Central: HTTP 429"}))
+        self.assertEqual((11,), report.workflow_run_ids)
+        self.assertEqual((), report.retry_job_ids)
+        self.assertEqual("success", report.state)
