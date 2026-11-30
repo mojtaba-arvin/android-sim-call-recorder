@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from .github_sync import ToolGrantPolicy
+from .github_sync import ToolGrantPolicy, UnauthorizedActionError
 
 
 class PlannerError(ValueError):
@@ -65,8 +65,12 @@ class IssueCandidate:
             raise PlannerError(f"Unsupported issue state: {self.state!r}")
         if self.risk not in {"low", "medium", "high", "critical"}:
             raise PlannerError(f"Unsupported risk level: {self.risk!r}")
-        if len(set(self.dependencies)) != len(self.dependencies):
-            raise PlannerError("Duplicate issue dependencies are not allowed")
+        if len(set(self.dependencies)) != len(self.dependencies) or any(item < 1 for item in self.dependencies):
+            raise PlannerError("Issue dependencies must be unique positive issue numbers")
+        if not self.scope or not self.non_goals:
+            raise PlannerError("Executable tasks require explicit scope and non-goals")
+        if not self.verification_checks or not self.negative_cases:
+            raise PlannerError("Executable tasks require checks and negative cases")
         if not self.acceptance_criteria:
             raise PlannerError("An executable issue requires acceptance criteria")
         criterion_ids = [item.criterion_id for item in self.acceptance_criteria]
@@ -84,7 +88,10 @@ class IssueCandidate:
             if unknown:
                 raise PlannerError(f"Step {step.step_id!r} depends on unknown steps: {sorted(unknown)}")
         _validate_step_graph(self.steps)
-        ToolGrantPolicy(self.tool_grants)
+        try:
+            ToolGrantPolicy(self.tool_grants)
+        except UnauthorizedActionError as error:
+            raise PlannerError(str(error)) from error
         _validate_context(self.context_snapshot)
 
 
@@ -183,6 +190,10 @@ def _validate_context(context: Mapping[str, Any]) -> None:
         raise PlannerError("Context snapshot base_sha must be an exact 40-character SHA")
     if not str(context.get("captured_at") or "").strip() or not str(context.get("branch") or "").strip():
         raise PlannerError("Context snapshot requires capture time and branch")
+    if context.get("active_pr") is not None and not isinstance(context.get("active_pr"), int):
+        raise PlannerError("Context snapshot active_pr must be an integer or null")
+    if not isinstance(context.get("ci_runs"), list):
+        raise PlannerError("Context snapshot ci_runs must be a list")
 
 
 def _validate_step_graph(steps: Sequence[PlanStep]) -> None:
