@@ -1,8 +1,10 @@
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from validate_capture_support_matrix import validate_matrix
 
 
@@ -156,6 +158,7 @@ class CaptureSupportMatrixTests(unittest.TestCase):
         row["evidence_level"] = "physical_device"
         row["android_api"] = {"min": 26, "max": 26}
         row["physical_evidence_ref"] = "device-evidence-001"
+        row["source_refs"].append("https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/3")
         self.write_matrix(matrix)
         self.write_registry([accepted_device_record()])
         self.assertEqual([], validate_matrix(self.root))
