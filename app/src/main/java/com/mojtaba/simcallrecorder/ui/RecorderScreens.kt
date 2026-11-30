@@ -303,6 +303,7 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
                     "This session is ${record.status.lowercase(Locale.ROOT)} or its private WAV file is missing."
                 },
             )
+            Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
             record.failureReason?.takeIf { it.isNotBlank() }?.let { reason ->
                 Text("Failure reason", style = MaterialTheme.typography.titleSmall)
                 Text(reason, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -319,7 +320,7 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }
                 record.captureDiagnostics?.let {
-                    Text("Audio input history", style = MaterialTheme.typography.labelLarge)
+                    Text("Capture strategy and diagnostics", style = MaterialTheme.typography.labelLarge)
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
