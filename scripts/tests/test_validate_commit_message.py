@@ -152,6 +152,32 @@ class CommitMessageValidationTests(unittest.TestCase):
         self.assertEqual(2, len(requested))
         self.assertIn("page=2", requested[1])
 
+    def test_missing_commit_sha_fails_closed(self):
+        class Headers(dict):
+            def get(self, key, default=""):
+                return super().get(key, default)
+
+        class Response:
+            headers = Headers()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return json.dumps([
+                    {"commit": {"message": "test: message without SHA"}}
+                ]).encode()
+
+        with self.assertRaisesRegex(ValidationError, "valid full SHA"):
+            fetch_pr_commits(
+                "https://api.github.test/pulls/1",
+                "token",
+                lambda *_a, **_k: Response(),
+            )
+
     def test_full_page_without_next_link_probes_terminal_page(self):
         class Headers(dict):
             def get(self, key, default=""):
