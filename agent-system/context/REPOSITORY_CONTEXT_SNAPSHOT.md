@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T09:25:00Z`  
+**Captured at:** `2026-11-30T10:00:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `d60f96048b1000e8837cee28cd50476da7978dd4`
+**Source HEAD:** `e49578842c5c1935d972160f80f5bfc03d8ef2ab`
 
 ## Current governance state
 
@@ -757,4 +757,14 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - The branch was synchronized with current main through temporary PR #98, then re-synchronized after PR #90 through temporary PR #100, both using normal merge commits. No history rewrite or force-push was used.
 - PR #94 contains the dependent A1.3 GitHub synchronization and A1.4 dependency-aware planner work. Do not merge PR #94 before PR #91.
 - Fresh exact-head Android CI and Agent System Contracts are required before merge. No live issue closure, merge, release, or publication was performed by the local runtime.
+
+
+## Issue #12 — A1.3 GitHub synchronization and A1.4 dependency planning
+
+- PR #91 merged A1.2 task state machine and A1.5 execution ledger in commit `bb17194dbfd87686ebc4c259d1942406e871ef85`.
+- PR #94 implements the remaining A1.3/A1.4 components: paginated GitHub issue/PR/branch/check synchronization, duplicate/dependency/stale-SHA detection, idempotent progress comments, evidence-gated issue closure, and dependency-aware session-sized planning waves.
+- The local GitHub REST adapter is default-deny; every read/write requires an explicit grant. Closure additionally requires a reasoned approved gate, every acceptance criterion met, all declared evidence kinds, exact SHA or physical-device evidence, merged linked PRs, successful required checks, and an unchanged issue snapshot.
+- The planner orders unblocked work by numeric priority, separates overlapping file scopes, blocks missing dependencies/cycles, and emits contract-shaped tasks with 5–120 minute steps.
+- The branch was synchronized after PR #91 merged through temporary PR #104 using a normal merge commit. Fresh exact-head Android CI and Agent System Contracts are pending.
+- No live issue was closed, no PR merged by the local runtime, and no release/tag/publication was performed.
 
