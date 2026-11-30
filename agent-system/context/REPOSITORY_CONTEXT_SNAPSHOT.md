@@ -1,16 +1,17 @@
-# Live state refresh — 2026-11-30T10:00:00Z
+# Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T08:25:00Z`  
-**Source branch:** `test/issue-2-service-start-strategy-revalidation`  
-**Source HEAD:** `0d02f826ee2d917bcb5c229b5052b475fdedade8`
+**Captured at:** `2026-11-30T09:55:00Z`  
+**Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
+**Source HEAD:** `effa3309b29ab279dcdee9e8e9ef57c82a9accce`
 
-## Current execution state
+## Current governance state
 
-- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; the commit-message contract and complete PR title/commit validation are integrated.
-- Issue #2 service-start revalidation is migrated from legacy PR #77 / branch `test/service-start-strategy-revalidation` to this canonical branch. The old branch and PR are retained until the replacement PR is opened and its exact-head checks are observed; no history is rewritten.
-- This branch extracts `CaptureRuntimeStarter` as the production service seam, calls it from the foreground service immediately before coordinator/backend startup, and adds two tests proving fresh profile capture, exact Shizuku backend invocation, and no microphone fallback when Shizuku readiness disappears.
-- Existing PR #73 already covers coordinator-level arm-to-OFFHOOK revalidation. The remaining Issue #2 acceptance review must verify persisted actual-mode/source metadata and UI behavior against the merged main implementation. Physical near/far cellular speech evidence remains a separate Issue #3 gate.
-- No physical-device support claim, signing, release, or publication is made.
+- PR #88 merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; Issue #87 is closed. The commit-message contract and complete PR title/commit validation are integrated.
+- This branch contains the canonical issue-linked branch-name policy, validator, tests, and PR-time enforcement. It also includes the current mainline via a normal two-parent merge commit `effa3309b29ab279dcdee9e8e9ef57c82a9accce`; no force-push or history rewrite was used.
+- Open legacy PR heads #76 (`feat/agent-state-machine-ledger`) and #77 (`test/service-start-strategy-revalidation`) remain unchanged and do not satisfy the new branch pattern. Preserve their refs and review histories; migrate their work losslessly to canonical issue-linked branches and rerun exact-head CI before merge.
+- PR #79 (`docs/issue-78-issue-title-contract`) and PR #81 (`chore/issue-80-commit-identity-policy`) have canonical issue-linked branch names but require current-main synchronization and fresh exact-head checks before merge.
+- No Android runtime, audio, consent, permission, signing, release, or publication behavior is changed by this policy.
+- Existing `Android CI / Required checks` remains the required context; no ruleset or protection weakening was performed.
 
 ---
 
