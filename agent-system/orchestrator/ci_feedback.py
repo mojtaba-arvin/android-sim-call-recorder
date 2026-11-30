@@ -78,6 +78,21 @@ def classify_failure(log_text: str) -> tuple[str, str]:
     return "unknown", "The failure signature is not on the conservative transient allowlist."
 
 
+def _latest_workflow_runs(runs: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """Keep only the latest attempt for each workflow so old failures cannot trigger retries."""
+    latest: dict[str, Mapping[str, Any]] = {}
+    for run in runs:
+        workflow_key = str(run.get("workflow_id") or run.get("name") or run.get("id") or "")
+        if not workflow_key:
+            continue
+        current = latest.get(workflow_key)
+        candidate_key = (int(run.get("run_attempt") or 0), str(run.get("created_at") or ""))
+        current_key = (int(current.get("run_attempt") or 0), str(current.get("created_at") or "")) if current else (-1, "")
+        if current is None or candidate_key > current_key:
+            latest[workflow_key] = run
+    return list(latest.values())
+
+
 def analyze_ci_snapshot(
     *,
     expected_head_sha: str,
@@ -107,6 +122,7 @@ def analyze_ci_snapshot(
         item for item in check_runs
         if item.get("name") == required_check and item.get("head_sha") == expected_head_sha
     ]
+    required_matches.sort(key=lambda item: str(item.get("completed_at") or item.get("started_at") or item.get("created_at") or ""))
     if not required_matches:
         required_state = "missing"
     else:
@@ -120,7 +136,7 @@ def analyze_ci_snapshot(
         else:
             required_state = "non_success"
 
-    for run in workflow_runs:
+    for run in _latest_workflow_runs(workflow_runs):
         run_sha = run.get("head_sha")
         if run_sha != expected_head_sha:
             stop_reasons.append(f"Workflow run {run.get('id')} is attached to a different SHA.")
@@ -134,6 +150,7 @@ def analyze_ci_snapshot(
             name = artifact.get("name")
             if isinstance(name, str) and name:
                 artifact_names.append(f"{run_id}:{name}")
+        run_is_failed = run.get("status") == "completed" and run.get("conclusion") == "failure"
         for job in jobs_by_run.get(run_id, ()):
             job_id = job.get("id")
             if not isinstance(job_id, int) or isinstance(job_id, bool):
@@ -141,9 +158,9 @@ def analyze_ci_snapshot(
             name = str(job.get("name") or f"job-{job_id}")
             status = str(job.get("status") or "unknown")
             conclusion = str(job.get("conclusion") or "")
-            if status != "completed" or conclusion in ("success", "skipped"):
-                classification = "pending" if status != "completed" else "not_failed"
-                rationale = "Job is not a completed failure; no retry is indicated."
+            if not run_is_failed or status != "completed" or conclusion in ("success", "skipped"):
+                classification = "pending" if status != "completed" or run.get("status") != "completed" else "not_failed"
+                rationale = "The latest workflow attempt is not a failed run/job; no retry is indicated."
                 excerpt = ""
                 retry = False
             elif conclusion == "cancelled":
