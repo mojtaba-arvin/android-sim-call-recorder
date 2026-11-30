@@ -657,6 +657,12 @@ class GitHubSyncService:
                     f"Linked PR #{pr.number} required check is {pr.required_check_state}"
                 )
 
+        current_issue = self.port.get_issue(issue_number)
+        if str(current_issue.get("state") or "open") != "open":
+            return False
+        if str(current_issue.get("updated_at") or "") != issue.updated_at:
+            raise StaleHeadError(f"Issue #{issue_number} changed during closure preflight")
+
         self.port.close_issue(issue_number, approval_gate)
         self._record(
             "github_issue_closed_with_evidence",
