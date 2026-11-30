@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30
+# Exact context refresh — 2026-11-30T10:22:00Z
 
-**Captured at:** `2026-11-30`  
+**Captured at:** `2026-11-30T10:22:00Z`  
 **Source branch:** `chore/issue-80-commit-identity-enforcement`  
-**Source HEAD:** `651da928e418529926f5cd31a1d41120752ed60d`
+**Source HEAD:** `b33797f52eeda0dee910be1170027577725866ee`
 
-The context and benchmark are pinned to this exact branch head. All foundation changes for PR #92 are included in the source head; subsequent changes in this refresh are restricted to the context and benchmark files. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this merge commit, which includes the latest mainline and all commit-identity implementation changes. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -802,3 +802,11 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 
 - PR #89 merged at `6a656eb27c5444bfb79c0186dfba75c162f6314d`; issue #2 closed after exact-head Agent System Contracts and complete Android CI/API 24/26/35 required checks passed.
 - PR #92 commit identity policy, PR #93 physical evidence validator, and PR #107 specialist contracts remain in active validation. Do not claim physical audio acceptance or release signing.
+
+
+## Live state refresh — 2026-11-30T10:22:00Z
+
+- PR #93 was merged into main at `116401d66e6489a7d6836769884f69d4db15f511`; issue #3 remains open for real physical handset evidence.
+- PR #107 specialist contracts have been synchronized with that merge; exact-head CI is running on its refreshed head.
+- PR #92 implements commit identity enforcement without rewriting historical authorship. Its previous exact-head Android CI failure was an HTTP 429 from Maven Central while resolving the JUnit Platform BOM in API 26/API 35 emulator jobs; SDK/app tests, lint, APK/AAR and other CI stages passed. This is a confirmed external dependency-service rate limit, not a source/test assertion failure.
+- PR #92 has now been synchronized with the latest main using a normal two-parent merge commit `b33797f52eeda0dee910be1170027577725866ee`. A fresh exact-head Android CI and Agent System Contracts run is required; the earlier green Agent System Contracts result is not reused for this new SHA.
