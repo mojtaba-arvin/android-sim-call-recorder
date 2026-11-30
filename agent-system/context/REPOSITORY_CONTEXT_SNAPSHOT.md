@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T09:25:00Z`  
+**Captured at:** `2026-11-30T10:10:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `d60f96048b1000e8837cee28cd50476da7978dd4`
+**Source HEAD:** `c101caaaaad74a8f6aec0eaed2ffca3ec869c60a`
 
 ## Current governance state
 
@@ -757,4 +757,11 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - The branch was synchronized with current main through temporary PR #98, then re-synchronized after PR #90 through temporary PR #100, both using normal merge commits. No history rewrite or force-push was used.
 - PR #94 contains the dependent A1.3 GitHub synchronization and A1.4 dependency-aware planner work. Do not merge PR #94 before PR #91.
 - Fresh exact-head Android CI and Agent System Contracts are required before merge. No live issue closure, merge, release, or publication was performed by the local runtime.
+
+
+## Issue #78 — Conventional issue title contract
+
+- PR #79 documents the required issue-title prefixes: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, and `revert`.
+- Titles use concise imperative summaries, no trailing period, and no embedded issue number. The policy is in `AGENTS.md` and applies to newly created issues; historical titles are not rewritten.
+- The branch was synchronized after PR #90 and PR #91 through temporary PR #105 using a normal merge commit. Fresh exact-head CI is pending.
 
