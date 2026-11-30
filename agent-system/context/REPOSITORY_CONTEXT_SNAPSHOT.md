@@ -1,31 +1,17 @@
-# Live state refresh — 2026-11-30T10:18:00Z
+# Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T10:18:00Z`  
-**Source branch:** `build/issue-38-production-signing-preflight`  
-**Source HEAD:** `b8c1d5f077937be67bc73513c5c1cb74140dd96e`
+**Captured at:** `2026-11-30T09:55:00Z`  
+**Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
+**Source HEAD:** `effa3309b29ab279dcdee9e8e9ef57c82a9accce`
 
-## Production signing status
+## Current governance state
 
-- Issue #38 remains open. The manual internal signed-APK workflow requires the latest successful `Android CI / Required checks` on the exact dispatch SHA and fails closed unless the `android-production-signing` Environment has required reviewers and a main-only/protected-branch deployment policy.
-- Signing inputs are standardized to Environment secrets `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`, plus Environment variable `ANDROID_RELEASE_CERT_SHA256`.
-- The internal workflow produces only a verified signed APK and SHA-256 checksum artifact; it has no release/tag/publication permission. Pull requests trigger workflow syntax validation only; the signing jobs are restricted to manual dispatch on main with explicit confirmation.
-- Public distribution remains blocked on physical-device acceptance in Issue #3 and explicit owner approval.
-- No Environment, secret, keystore, fingerprint, signed APK, or public release is claimed as configured or produced. Owner configuration and actual signed-artifact verification remain external acceptance gates.
-
----
-
-# Live state refresh — 2026-11-30T10:15:00Z
-
-**Captured at:** `2026-11-30T10:15:00Z`  
-**Source branch:** `build/issue-38-production-signing-preflight`  
-**Source HEAD:** `df8aa0ff63f9664c0c8c04798bee0e7c78673638`
-
-## Production signing status
-
-- Issue #38 remains open. The manual internal signed-APK workflow is being hardened to require the latest successful `Android CI / Required checks` on the exact dispatch SHA and to fail closed unless the `android-production-signing` Environment has required reviewers and a main-only/protected-branch deployment policy.
-- Signing inputs are standardized to Environment secrets `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`, plus Environment variable `ANDROID_RELEASE_CERT_SHA256`.
-- The internal workflow produces only a verified signed APK and SHA-256 checksum artifact; it has no release/tag/publication permission. Public distribution remains blocked on physical-device acceptance in Issue #3 and explicit owner approval.
-- No Environment, secret, keystore, fingerprint, signed APK, or public release is claimed as configured or produced. Owner configuration and actual signed-artifact verification remain external acceptance gates.
+- PR #88 merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; Issue #87 is closed. The commit-message contract and complete PR title/commit validation are integrated.
+- This branch contains the canonical issue-linked branch-name policy, validator, tests, and PR-time enforcement. It also includes the current mainline via a normal two-parent merge commit `effa3309b29ab279dcdee9e8e9ef57c82a9accce`; no force-push or history rewrite was used.
+- Open legacy PR heads #76 (`feat/agent-state-machine-ledger`) and #77 (`test/service-start-strategy-revalidation`) remain unchanged and do not satisfy the new branch pattern. Preserve their refs and review histories; migrate their work losslessly to canonical issue-linked branches and rerun exact-head CI before merge.
+- PR #79 (`docs/issue-78-issue-title-contract`) and PR #81 (`chore/issue-80-commit-identity-policy`) have canonical issue-linked branch names but require current-main synchronization and fresh exact-head checks before merge.
+- No Android runtime, audio, consent, permission, signing, release, or publication behavior is changed by this policy.
+- Existing `Android CI / Required checks` remains the required context; no ruleset or protection weakening was performed.
 
 ---
 
