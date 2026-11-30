@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:24:00Z
+# Exact context refresh — 2026-11-30T12:46:00Z
 
-**Captured at:** `2026-11-30T12:24:00Z`  
-**Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
-**Source HEAD:** `37540acc2a935007ecde0234fad6f465b061c7a0`
+**Captured at:** `2026-11-30T12:46:00Z`  
+**Source branch:** `docs/issue-14-a3-6-operational-metrics`  
+**Source HEAD:** `5611daf09376c37d44d3ee85e80306cf81eba512`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -821,6 +821,16 @@ Added versioned deterministic regression fixtures covering recovery races, fail-
 A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b0d1e801fb920`. The deterministic task evaluator and tests are integrated in implementation commit `cc0314bbbeeefd5db762f85b5eada5f29243f012`; exact-SHA scoring, mandatory evidence, hard-fail overrides, and blocked/partial outcomes are enforced. This snapshot and benchmark refresh are the only changes after the source commit.
 
 
-## #80 post-evaluation-wave synchronization — 2026-11-30T12:24:00Z
+## A3.3 post-A3.2 synchronization — 2026-11-30T12:18:00Z
 
-PR #111 (A3.1 benchmark cases) and PR #112 (A3.2 deterministic evaluator) are merged in main. The commit identity validator, attribution contract, and required Android CI integration are synchronized in implementation commit `37540acc2a935007ecde0234fad6f465b061c7a0`. The physical-device evidence validator gate remains in Android CI. This snapshot and benchmark refresh are the only changes after the source commit.
+A3.1 benchmark cases and A3.2 deterministic task evaluator are now merged in main at `b18e52d34d83da94596217e3cb56c497334e7847`. The A3.3 evidence validator is synchronized with both and integrated at `058aab5387de97979c65ac1f0205198234196f62`. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.4 post-evidence-validator synchronization — 2026-11-30T12:36:00Z
+
+A3.1 benchmark cases, A3.2 task evaluator, and A3.3 evidence provenance validator are merged in main at `543493f9f97750abf7e3a47ce2b3137ee6c0be22`. The A3.4 adversarial fixture suite is synchronized in implementation commit `3b75eef05036780dfd27f5515912cede0240aa54`. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.6 post-A3.4 synchronization — 2026-11-30T12:46:00Z
+
+A3.1 benchmark cases, A3.2 task evaluator, A3.3 evidence validator, and A3.4 adversarial regression suite are merged in main at `c5575a3313eb84c84ebfbe044e735bbf1801e970`. The A3.6 operational metrics registry and tests are synchronized in implementation commit `5611daf09376c37d44d3ee85e80306cf81eba512`. This remains a definitions-only artifact with no live measurements or baseline. This snapshot and benchmark refresh are the only changes after the source commit.
