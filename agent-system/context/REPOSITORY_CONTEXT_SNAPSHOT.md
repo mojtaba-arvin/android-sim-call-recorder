@@ -1,3 +1,14 @@
+# Exact context refresh — 2026-11-30T12:48:00Z
+
+**Captured at:** `2026-11-30T12:48:00Z`  
+**Source branch:** `fix/issue-38-signing-approval-model-refresh`  
+**Source HEAD:** `a336d2b24a21a9e70e07d327138868c2c85c6eb7`  
+**Integrated main HEAD:** `88aae55f86c827c12871fdd6d9a203deb70c04c3`
+
+Production signing workflow hardening is based on the implementation commit above. The workflow requires explicit owner confirmation for each manual signing attempt, checks the exact main SHA against Android CI / Required checks before the signing job can access secrets, scopes secrets to that job, and creates only a short-lived internal artifact. No Environment, keystore, secret, certificate fingerprint, signing run, release, or publication is provisioned or claimed by this change. Public APK distribution remains gated by physical-device acceptance under #3.
+
+---
+
 # Exact context refresh — 2026-11-30T13:14:00Z
 
 **Captured at:** `2026-11-30T13:14:00Z`  
