@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T11:28:00Z
+# Exact context refresh — 2026-11-30T12:00:00Z
 
-**Captured at:** `2026-11-30T11:28:00Z`  
-**Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
-**Source HEAD:** `2c7dac64a7e81561c54b1f0a3aa3ee624d6cf866`
+**Captured at:** `2026-11-30T12:00:00Z`  
+**Source branch:** `feat/issue-14-a3-2-task-evaluator`  
+**Source HEAD:** `cc0314bbbeeefd5db762f85b5eada5f29243f012`
 
-The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -811,11 +811,11 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
 
 
-## Commit identity policy integration — 2026-11-30T11:20:00Z
+## A3.1 benchmark case expansion — 2026-11-30T11:34:00Z
 
-PR #108 merged at `f23c882aafccb22e78930f6f6aec53f2df939230`; issue #13 is closed. PR #109's commit identity policy and validator are synchronized onto this mainline. The Android CI workflow retains the physical-device evidence validator test and adds commit-identity self-tests plus exact-PR commit metadata validation in the existing required-check path. This does not rewrite historical commits or substitute for owner-side ruleset configuration.
+Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.
 
 
-## Exact PR #109 synchronization snapshot — 2026-11-30T11:28:00Z
+## A3.2 task evaluator integration — 2026-11-30T12:00:00Z
 
-PR #108 is integrated at `f23c882aafccb22e78930f6f6aec53f2df939230`. The #80 commit identity validator and workflow integration are present in implementation commit `2c7dac64a7e81561c54b1f0a3aa3ee624d6cf866`. This snapshot and benchmark refresh are the only changes after that source commit. The physical-device evidence validator remains in the Android CI path; no historical identities were rewritten.
+A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b0d1e801fb920`. The deterministic task evaluator and tests are integrated in implementation commit `cc0314bbbeeefd5db762f85b5eada5f29243f012`; exact-SHA scoring, mandatory evidence, hard-fail overrides, and blocked/partial outcomes are enforced. This snapshot and benchmark refresh are the only changes after the source commit.
