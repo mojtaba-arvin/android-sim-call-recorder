@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T03:27:00Z
+# Live state refresh — 2026-11-30T03:30:00Z
 
 **Captured at:** `2026-11-30T03:27:00Z`  
 **Source branch:** `chore/issue-87-commit-message-policy`  
-**Source HEAD:** `c04390d7a9f58fa5d834e08b689c37cc83348620`
+**Source HEAD:** `d9dfbef9ed02e2b4f7ab4636852d28cbbfa2efc7`
 
 ## Commit message governance
 
