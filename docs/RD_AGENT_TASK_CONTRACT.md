@@ -104,3 +104,19 @@ See [AGENTS.md](../AGENTS.md) for repository workflow rules and [the GitHub agen
 - The planner orders unblocked issues by numeric priority (lower values first), forms independent waves, separates overlapping file scopes, detects missing dependencies/cycles, and emits task-contract-shaped envelopes. Each plan step is constrained to 5–120 minutes and includes explicit acceptance criteria, verification, tool grants, and forbidden actions.
 
 The GitHub tool inventory was revalidated on 2026-11-30 with exact 89/89 name parity. Current repository metadata reports admin permission and the active `Protect main` ruleset (ID `27531148`); the only required check context is `Android CI / Required checks`. This is an observation, not permission for the local orchestrator to mutate repository protection.
+
+
+### Exact GitHub REST grant mapping
+
+The local adapter maps semantic task grants to only these endpoints:
+
+| Grant | Allowed operation |
+|---|---|
+| `read_issues` | `GET /issues`, `GET /pulls`, `GET /issues/{number}`, `GET /issues/{number}/comments` |
+| `read_repository` | `GET /git/ref/heads/{branch}` |
+| `read_actions` | `GET /commits/{sha}/check-runs` |
+| `write_issue_progress` | `POST /issues/{number}/comments`, only after exact-head validation and idempotency lookup |
+| `write_issue_metadata` | `PATCH /issues/{number}` with only `state=closed`, only after the explicit approved `close_issue` gate and evidence checks |
+
+The adapter has no endpoint for PR merge, branch deletion, force-push, release/tag, publication, workflow dispatch/cancel, repository permission changes, or ruleset changes. It requires the caller to inject a token and an explicit grant list; it never reads a token implicitly from the environment. The default grant list is empty (deny all). The GitHub connector inventory is separately revalidated by exact 89/89 name parity; the REST mapping above is a local adapter contract, not an expansion of connector permissions.
+
