@@ -1,10 +1,36 @@
-# Live state refresh — 2026-11-26T15:02:00Z
+# Live state refresh — 2026-11-30T03:30:00Z
 
-**Captured at:** `2026-11-26T15:02:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `5f409bcc6e769c9264edece22b34b704d4bf4482`
+**Captured at:** `2026-11-30T03:27:00Z`  
+**Source branch:** `chore/issue-87-commit-message-policy`  
+**Source HEAD:** `d9dfbef9ed02e2b4f7ab4636852d28cbbfa2efc7`
+
+## Commit message governance
+
+- Issue #87 and Draft PR #88 establish a prospective commit subject and PR-title contract in `docs/commit-message-policy.md`.
+- The policy uses the repository's existing Conventional Commit vocabulary, lowercase kebab-case optional scopes, a 100-character subject limit, no trailing period, and a required non-empty `BREAKING CHANGE:` footer for subjects marked with `!`.
+- `scripts/validate_commit_message.py` validates individual messages and every PR commit using complete GitHub API pagination. API failures, malformed responses, missing messages, and incomplete pagination fail closed.
+- The existing Android CI workflow has a dedicated PR commit-message job; the already-required `Android CI / Required checks` aggregator fails if that job does not succeed. The active Protect main ruleset continues to require that exact aggregate context.
+- `.githooks/commit-msg` is advisory and installed per clone with `sh scripts/install-commit-hook.sh`. CI tests the hook in a temporary Git repository.
+- The main history audit enumerated 802 commits. 52 legacy subjects do not satisfy the new prospective contract; no history was rewritten. PR title audit covered 56 PRs; the one nonconforming title is already merged PR #65. Open PR #76 has two legacy manual-merge subjects; the other open PR commit sets inspected conform.
+- No author/committer identity, runtime/audio/permission, signing, release, or publication behavior changed. PR #88 remains Draft pending exact-head CI and reviewability.
+- The PR CI workflow and validator tests are new governance controls; they do not prevent arbitrary Git ref creation. Required-at-merge enforcement is via the pre-existing required aggregate check.
+
+---
+
+# Live state refresh — 2026-11-28T08:33:00.485Z
+
+**Captured at:** `2026-11-28T08:33:00.485Z`  
+**Source branch:** `fix/evidence-gated-self-merge`  
+**Source HEAD:** `ed9b68dd9fa36640d27dfcc8b3a547e7bc234ba9`
 
 ## Integration and CI
+
+## Merge and review policy — 2026-11-28
+
+- Live `protect main` ruleset #27591151 requires zero approving reviews and does not require approval of the latest push. It still requires exact status checks, resolved review threads, strict freshness, deletion/non-fast-forward protection, and linear history; no bypass actors exist.
+- Routine low/medium-risk PRs may be self-reviewed by the authorized implementer and merged after exact-head required checks, complete acceptance evidence, resolved material review threads, and branch freshness/mergeability.
+- High/critical-risk changes involving credentials, privacy, consent, data loss, security boundaries, or P0/P1 risks require actual independent human review. Automated self-review must never be represented as human approval.
+- Production deployment, release, signing, external actions, and governance changes remain separately owner-authorized.
 
 - PR #65 remains merged with merge commit `458c46f926667a8cce61998149f700ee8940d0e3`.
 - PRs #66, #67, #69, #70, #68, and #72 are merged. PR #68 exact-head Android CI retry passed all required jobs (run #45822463332, attempt 2). PR #72 AGP 9.5.3 passed exact-head Android CI on retry attempt 3 (run #45822620656) and merged with commit `5f409bcc6e769c9264edece22b34b704d4bf4482`.

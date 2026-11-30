@@ -12,10 +12,12 @@ on:
       - main
       - bootstrap/native-android-foundation
       - ci/parallel-emulator-gradle-cache
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 # Serialize runs per PR/branch without killing an in-progress emulator job.
 # GitHub keeps the newest pending run for the group; the active run finishes first.
@@ -41,6 +43,14 @@ jobs:
 
       - name: Test Android CI path classifier
         run: python -m unittest discover -s scripts/tests -p 'test_classify_android_ci_changes.py' -v
+
+      - name: Test commit message validator
+        run: python3 -m unittest discover -s scripts/tests -p 'test_validate_commit_message.py' -v
+
+      - name: Test installed commit-msg hook
+        run: |
+          bash -n scripts/tests/test_commit_msg_hook.sh
+          bash scripts/tests/test_commit_msg_hook.sh
 
       - name: Verify multi-path classifier stdin handoff
         shell: bash
@@ -150,111 +160,10 @@ jobs:
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
 
-      - name: Run focused multi-SIM snapshot regression
-        run: timeout 180s gradle --console=plain :callrecorder-sdk:testDebugUnitTest --tests 'com.mojtaba.simcallrecorder.data.telephony.AndroidTelephonyCallStateDataSourceRobolectricTest.multipleSubscriptions_keepTheirOwnSlotAssociation'
-
-      # The full SDK suite previously stopped after the DAO tests with no completed
-      # report for stale-recovery or repository tests. Isolate these high-risk classes
-      # first so the CI log identifies the exact test if a worker blocks again.
-      - name: Isolate stale-recording recovery Robolectric tests
-        run: timeout 120s gradle --info --console=plain :callrecorder-sdk:testDebugUnitTest --tests 'com.mojtaba.simcallrecorder.data.local.StaleRecordingRecoveryCallbackRobolectricTest'
-
-      - name: Isolate recording repository Robolectric tests
-        run: timeout 120s gradle --info --console=plain :callrecorder-sdk:testDebugUnitTest --tests 'com.mojtaba.simcallrecorder.data.repository.DefaultCallRecordRepositoryRobolectricTest'
-
-      - name: Isolate Room DAO and migration Robolectric tests
-        run: timeout 180s gradle --info --console=plain :callrecorder-sdk:testDebugUnitTest --tests 'com.mojtaba.simcallrecorder.data.local.CallRecordDaoRobolectricTest'
-
-      - name: Isolate AudioRecord HAL reliability tests
-        run: timeout 120s gradle --info --console=plain :callrecorder-sdk:testDebugUnitTest --tests 'com.mojtaba.simcallrecorder.recording.shizuku.AndroidVoiceCallCaptureEngineTest'
-
-      # The package-wide telephony shard exceeded six minutes without JUnit events.
-      # Keep every test, but isolate each method and capture worker stacks on stalls.
-      - name: Isolate remaining SDK unit-test packages
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          run_shard() {
-            local name="$1"
-            local timeout_seconds="$2"
-            shift 2
-            local dump_path="$RUNNER_TEMP/sdk-shard-${name}-thread-dump.txt"
-            echo "::group::SDK unit-test shard: $name"
-
-            timeout --signal=TERM --kill-after=15s "${timeout_seconds}s" gradle --info --console=plain :callrecorder-sdk:testDebugUnitTest "$@" &
-            local gradle_pid="$!"
-            (
-              sleep 60
-              worker_pid="$(ps -eo pid=,comm=,args= | awk '$2 == "java" && /GradleWorkerMain/ && /Gradle Test Executor/ { print $1; exit }')"
-              if [[ -n "$worker_pid" ]]; then
-                echo "Capturing SDK shard thread dump: shard=$name pid=$worker_pid"
-                "$JAVA_HOME/bin/jstack" "$worker_pid" > "$dump_path" || true
-              else
-                echo "No live Gradle test worker at shard diagnostic checkpoint: $name"
-              fi
-            ) &
-            local watchdog_pid="$!"
-
-            if wait "$gradle_pid"; then
-              status=0
-            else
-              status="$?"
-            fi
-            kill "$watchdog_pid" 2>/dev/null || true
-            wait "$watchdog_pid" 2>/dev/null || true
-
-            if [[ "$status" -ne 0 ]]; then
-              echo "::error::SDK_TEST_SHARD_FAIL=$name exit=$status"
-              exit "$status"
-            fi
-            echo "SDK_TEST_SHARD_PASS=$name"
-            echo "::endgroup::"
-          }
-
-          run_shard "core-and-audio" 120 \
-            --tests 'com.mojtaba.simcallrecorder.core.permissions.CallPermissionManagerRobolectricTest' \
-            --tests 'com.mojtaba.simcallrecorder.data.audio.AndroidAudioRouteDataSourceRobolectricTest'
-
-          run_shard "telephony-api31-35" 180 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.AndroidTelephonyCallStateDataSourceRobolectricTest.api31To35_emitsRingingOffhookAndIdleForTheCorrectSubscription'
-
-          run_shard "telephony-api36-37" 120 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.AndroidTelephonyCallStateDataSourceRobolectricTest.api36Plus_emitsInitialSnapshotForCallAlreadyInProgress'
-
-          run_shard "telephony-legacy-api24-30" 240 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.AndroidTelephonyCallStateDataSourceRobolectricTest.api26To30_legacyPhoneStateListener_emitsAllCallTransitions'
-
-          run_shard "telephony-multi-sim" 240 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.AndroidTelephonyCallStateDataSourceRobolectricTest.multipleSubscriptions_keepTheirOwnSlotAssociation'
-
-          run_shard "telephony-active-slots" 120 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.AndroidTelephonyCallStateDataSourceRobolectricTest.activeSimSlots_exposeSlotLabelsButNotSubscriptionIdentifiers'
-
-          run_shard "telephony-permission-denied" 120 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.AndroidTelephonyCallStateDataSourceRobolectricTest.observer_withoutReadPhoneStatePermission_failsClosed'
-
-          run_shard "telephony-mapper" 120 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.CallStateMapperTest'
-
-          run_shard "telephony-subscription-plan" 120 \
-            --tests 'com.mojtaba.simcallrecorder.data.telephony.SubscriptionObserverReconciliationTest'
-
-          run_shard "recording" 240 \
-            --tests 'com.mojtaba.simcallrecorder.recording.AutomaticCallRecordingPolicyTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.CallCaptureManagerTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.CaptureStartupBarrierTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.MicrophoneDiagnosticsPolicyTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.NonCancellableCleanupTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.RecordingCoordinatorTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.RecordingFileFactoryTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.RecordingServiceStateMachineTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.WavPcmFileWriterTest'
-
-          run_shard "shizuku-controller-and-abort" 180 \
-            --tests 'com.mojtaba.simcallrecorder.recording.shizuku.RecorderServiceControllerTest' \
-            --tests 'com.mojtaba.simcallrecorder.recording.shizuku.ShizukuCaptureAbortTest'
-
+      # Run the complete SDK suite once. The previous filtered class/method invocations
+      # repeated tests that the complete task runs again, adding Gradle configuration
+      # and task scheduling overhead. Test-level STARTED/PASSED/FAILED logging plus
+      # the watchdog thread dump below retain actionable diagnostics without duplicate runs.
       - name: Run SDK unit tests with bounded execution
         shell: bash
         run: |
@@ -443,10 +352,34 @@ jobs:
           script: |
             bash -c 'set -euo pipefail; shell_uid="$(adb shell id -u | tr -d "\\r")"; echo "adb shell uid=$shell_uid"; test "$shell_uid" = "2000"; package_dump="$(adb shell dumpsys package com.android.shell | tr -d "\\r")"; echo "$package_dump" | grep -F "android.permission.CALL_AUDIO_INTERCEPTION: granted=true"; echo "$package_dump" | grep -F "android.permission.CAPTURE_AUDIO_OUTPUT: granted=true"'
 
+  commit-message:
+    name: Validate PR title and all commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Test commit message validator
+        run: python3 -m unittest discover -s scripts/tests -p 'test_validate_commit_message.py' -v
+
+      - name: Validate PR title and every paginated commit subject
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_EVENT_PATH: ${{ github.event_path }}
+        run: python3 scripts/validate_commit_message.py --pull-request-event "$PR_EVENT_PATH"
+
   required:
     name: Android CI / Required checks
     if: always()
-    needs: [changes, verify, instrumented, android16-permission-probe]
+    needs: [changes, verify, instrumented, android16-permission-probe, commit-message]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -458,6 +391,8 @@ jobs:
           INSTRUMENTED_RESULT: ${{ needs.instrumented.result }}
           AUDIO_CHANGED: ${{ needs.changes.outputs.audio }}
           ANDROID16_RESULT: ${{ needs.android16-permission-probe.result }}
+          COMMIT_MESSAGE_RESULT: ${{ needs.commit-message.result }}
+          EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -465,6 +400,11 @@ jobs:
             echo "Change detection failed."
             exit 1
           }
+
+          if [[ "$EVENT_NAME" == "pull_request" && "$COMMIT_MESSAGE_RESULT" != "success" ]]; then
+            echo "PR title or commit-message validation did not succeed: $COMMIT_MESSAGE_RESULT"
+            exit 1
+          fi
 
           if [[ "$CODE_CHANGED" != "true" ]]; then
             echo "Documentation-only change: expensive Android jobs were intentionally skipped."
