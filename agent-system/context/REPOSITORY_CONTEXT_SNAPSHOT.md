@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:00:00Z
+# Live state refresh — 2026-11-30T08:10:00Z
 
 **Captured at:** `2026-11-30T07:50:00Z`  
 **Source branch:** `feat/issue-12-github-sync-planner`  
-**Source HEAD:** `bc1c6a64725c55a7664f349fe919e5ae7447c614`
+**Source HEAD:** `5849777daa6fb8372514844ba0b38a5a9dffacf0`
 
 ## Foundation and live capability revalidation
 
@@ -15,7 +15,7 @@
 ## A1.3 GitHub synchronization
 
 - `github_sync.py` adds a standard-library GitHub REST port with an empty grant set by default, paginated issue/PR/branch/check/comment reads, exact required-check evaluation, dependency and duplicate detection, and stale-head reporting.
-- Progress comments require `write_issue_progress`, verify the exact branch SHA, and include deterministic idempotency markers so interrupted sessions do not duplicate comments. Dependency parsing accepts Markdown bullets and colon forms. Closure requires every declared evidence kind per criterion and rechecks the issue `updated_at` immediately before the write.
+- Progress comments require `write_issue_progress`, verify the exact branch SHA, and include deterministic idempotency markers so interrupted sessions do not duplicate comments. Dependency parsing accepts Markdown bullets and colon forms. Closure requires every declared evidence kind per criterion, a reasoned approved `close_issue` gate, exact SHA/physical-device evidence, and rechecks the issue `updated_at` immediately before the write.
 - Issue closure requires `write_issue_metadata`, an explicit approved `close_issue` gate, evidence mapped to every acceptance criterion, current SHA or a physical-device record, no unresolved dependencies, merged linked PRs, successful exact-head required checks, and an unchanged issue `updated_at`.
 - Merge, auto-merge, branch deletion, force-push, release, tag, publish, workflow dispatch/cancel, permission changes, and ruleset changes are not implemented and remain denied.
 
