@@ -9,7 +9,7 @@
 The workflow uses the GitHub Actions Environment **`android-production-signing`**. Configure it with:
 
 - Deployment restriction to **`main` only** (either protected branches where `main` is protected, or a custom deployment policy containing exactly `main`).
-- Do not require an independent Environment reviewer. This repository is operated by a single maintainer; each signing attempt must be explicitly initiated by the owner through `workflow_dispatch` with `confirm_signing=true`. The Environment remains restricted to `main`.
+- Do not require an independent Environment reviewer. This repository is operated by a single maintainer; each signing attempt must be explicitly initiated by the owner through `workflow_dispatch` with `confirm_sign=true`. The Environment remains restricted to `main`.
 
 Configure these Environment secrets:
 
@@ -34,9 +34,9 @@ Never put key material in repository files, committed Gradle properties, workflo
 
 The manual workflow `.github/workflows/production-signed-apk.yml` is deliberately separate from public release publication:
 
-1. It runs only for `workflow_dispatch` on `main` with `confirm_signing=true`.
+1. It runs only for `workflow_dispatch` on `main` with `confirm_sign=true`.
 2. A preflight job checks the **latest** `Android CI / Required checks` result for the exact dispatch SHA. Missing, queued, in-progress, cancelled, failed, or stale results fail closed.
-3. The preflight also verifies that `android-production-signing` exists and restricts deployment to protected branches or a custom policy containing only `main`. The explicit owner-triggered `confirm_signing=true` dispatch is the approval gate; no independent Environment reviewer is required.
+3. The preflight also verifies that `android-production-signing` exists and restricts deployment to protected branches or a custom policy containing only `main`. The explicit owner-triggered `confirm_sign=true` dispatch is the approval gate; no independent Environment reviewer is required.
 4. Only after preflight succeeds does the signing job enter the main-restricted Environment and receive its secrets. No separate reviewer pause is expected.
 5. The signing job checks out the exact validated `github.sha`, decodes the keystore into a unique `$RUNNER_TEMP` file with mode `0600`, and builds `:app:assembleRelease`.
 6. `scripts/verify-apk-signature.sh` requires valid APK Signature Scheme v2 and v3 signatures and an exact match to `ANDROID_RELEASE_CERT_SHA256`.
@@ -62,12 +62,12 @@ The internal artifact workflow is not a public beta or release. **Do not distrib
 
 ## Owner activation checklist
 
-- [ ] Create/configure `android-production-signing` with a main-only deployment policy; do not require an independent reviewer. Each signing attempt must be explicitly owner-triggered with `confirm_signing=true`.
+- [ ] Create/configure `android-production-signing` with a main-only deployment policy; do not require an independent reviewer. Each signing attempt must be explicitly owner-triggered with `confirm_sign=true`.
 - [ ] Generate and back up the production key outside CI using the approved key-custody process.
 - [ ] Independently verify the certificate SHA-256 fingerprint.
 - [ ] Configure the four Environment secrets and `ANDROID_RELEASE_CERT_SHA256` Environment variable.
 - [ ] Verify Environment protection and secret names without exposing secret values.
-- [ ] After the required CI check is green on the exact main SHA, manually dispatch the workflow with `confirm_signing=true`.
+- [ ] After the required CI check is green on the exact main SHA, manually dispatch the workflow with `confirm_sign=true`.
 - [ ] Inspect the signed artifact and checksum; do not publish or distribute without the separate physical-device and owner approval gates.
 
 No signing secret, keystore, Environment protection, or fingerprint is claimed as configured by this repository change. No signed APK was built, downloaded, tagged, published, or distributed during this work.
