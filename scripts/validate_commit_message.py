@@ -67,7 +67,7 @@ def validate_message(
     if summary != summary.strip():
         raise ValidationError("summary has leading or trailing whitespace")
 
-    if match.group("breaking"):
+    if match.group("breaking") and require_breaking_footer:
         footer = re.search(r"(?m)^BREAKING CHANGE: \S.*$", message)
         if footer is None:
             raise ValidationError("a '!' breaking marker requires a non-empty BREAKING CHANGE: footer")
