@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T10:35:00Z
 
-**Captured at:** `2026-11-30T10:35:00Z`  
+**Captured at:** `2026-11-30T10:50:00Z`  
 **Source branch:** `feat/issue-12-orchestrator-state-machine-ledger`  
-**Source HEAD:** `fa3f12bb7d0682c616eb340174a9aa5d2538549b`
+**Source HEAD:** `36061ecdd0b21cdf4b3d89e9651063bcd1aa663a`
 
 ## A1.2/A1.5 implementation status
 
