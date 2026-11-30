@@ -28,7 +28,7 @@ def base_row():
         "evidence_level": "source_and_ci",
         "status": "implemented_unverified",
         "source_refs": ["docs/COMPATIBILITY_MATRIX.md"],
-        "ci_refs": [RUN],
+        "ci_refs": [dict(RUN)],
         "limitations": "No physical two-way evidence.",
     }
 
@@ -45,7 +45,7 @@ def base_matrix():
             "status": "ci_only",
             "evidence_level": "ci_emulator",
             "source_refs": ["docs/COMPATIBILITY_MATRIX.md"],
-            "ci_refs": [RUN],
+            "ci_refs": [dict(RUN)],
         }],
     }
 
