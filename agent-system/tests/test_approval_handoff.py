@@ -109,3 +109,15 @@ class ApprovalHandoffTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_approval_is_also_bound_to_risk_impact_and_rollback_context(self):
+        request = pending_request()
+        request["status"] = "approved"
+        request["approval"] = {
+            "approved_by": "verified-owner-login",
+            "approved_at": "2026-11-30T12:30:00Z",
+            "source_sha": SHA,
+            "binding_sha256": approval_binding(request),
+        }
+        request["rollback_plan"] = "Different rollback plan after approval."
+        self.assertTrue(any("scope" in error for error in validate_handoff(request, current_source_sha=SHA, now=NOW)))
