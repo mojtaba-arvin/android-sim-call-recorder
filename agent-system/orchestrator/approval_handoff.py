@@ -102,7 +102,7 @@ def validate_handoff(
     if not isinstance(action, dict):
         errors.append("action must be an object")
     else:
-        if action.get("name") not in ALLOWED_ACTIONS:
+        if not isinstance(action.get("name"), str) or action.get("name") not in ALLOWED_ACTIONS:
             errors.append("action.name is not an allowlisted owner-gated operation")
         if not isinstance(action.get("target"), str) or not action["target"].strip():
             errors.append("action.target is required")
@@ -112,10 +112,10 @@ def validate_handoff(
     for field in ("required_permission", "reason", "expected_impact", "rollback_plan", "safe_resume_state"):
         if not isinstance(request.get(field), str) or not request[field].strip():
             errors.append(f"{field} is required")
-    if request.get("risk_class") not in {
+    if not isinstance(request.get("risk_class"), str) or request.get("risk_class") not in (
         "security", "privacy", "licensing", "production_signing", "release_publication",
         "repository_governance", "physical_device_acceptance",
-    }:
+    ):
         errors.append("risk_class is unknown")
     preconditions = request.get("preconditions")
     if not isinstance(preconditions, list) or not preconditions or any(not isinstance(item, str) or not item.strip() for item in preconditions):
@@ -130,18 +130,18 @@ def validate_handoff(
     approval = request.get("approval")
     rejection = request.get("rejection")
     execution = request.get("execution")
-    if status in {"pending", "rejected", "expired"} and approval is not None:
+    if status in ("pending", "rejected", "expired") and approval is not None:
         errors.append(f"{status} request must not contain approval")
     if status != "rejected" and rejection is not None:
         errors.append("only rejected requests may contain rejection")
     if status != "executed" and execution is not None:
         errors.append("only executed requests may contain execution")
-    if status in {"pending", "approved"} and expires and expires <= now:
+    if status in ("pending", "approved") and expires and expires <= now:
         errors.append("approval request has expired; transition it to expired before use")
     if status == "expired" and (not expires or expires > now):
         errors.append("expired status requires an elapsed expiry timestamp")
 
-    if status in {"approved", "executed"}:
+    if status in ("approved", "executed"):
         if not isinstance(approval, dict):
             errors.append("approved/executed request requires an approval record")
         else:
@@ -151,7 +151,7 @@ def validate_handoff(
             approved_at = _parse_time(approval.get("approved_at"), "approval.approved_at", errors)
             if approval.get("source_sha") != source_sha:
                 errors.append("approval source SHA must match the request source SHA")
-            if isinstance(request_id, str) and isinstance(source_sha, str) and isinstance(action, dict):
+            if isinstance(request_id, str) and isinstance(source_sha, str) and isinstance(action, dict) and isinstance(request.get("required_permission"), str):
                 if approval.get("binding_sha256") != approval_binding(request):
                     errors.append("approval binding does not match the exact action scope; possible replay or scope expansion")
             if requested and approved_at and approved_at < requested:
