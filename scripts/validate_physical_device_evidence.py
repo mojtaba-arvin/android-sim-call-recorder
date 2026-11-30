@@ -182,7 +182,6 @@ def _audio_source_matches_backend(audio_source: object, backend: object) -> bool
     # Capture diagnostics may prefix the source with the backend label (for
     # example, "Shizuku VOICE_CALL"). Find the first complete source token;
     # underscores remain part of a token so lookalikes cannot match.
-    supported_sources = ("VOICE_CALL", "VOICE_COMMUNICATION", "VOICE_RECOGNITION", "MIC")
     source_token = None
     for match in re.finditer(r"(?<![A-Z0-9_])(?:VOICE_CALL|VOICE_COMMUNICATION|VOICE_RECOGNITION|MIC)(?![A-Z0-9_])", audio_source.upper()):
         source_token = match.group(0)
