@@ -1,0 +1,138 @@
+{
+  "version": "1.0.0",
+  "status": "definitions_only_baseline_pending",
+  "evaluation_window": "rolling_30_days",
+  "metrics": [
+    {
+      "id": "task_success_rate",
+      "unit": "ratio",
+      "numerator": "Evaluated tasks with outcome pass and all mandatory evidence-backed criteria met",
+      "denominator": "All evaluated tasks with a terminal outcome",
+      "target": {
+        "operator": ">=",
+        "value": 0.85
+      },
+      "warning": {
+        "operator": "<",
+        "value": 0.8
+      },
+      "minimum_sample_size": 20,
+      "interpretation": "Report pass, partial, blocked and fail counts alongside the ratio; blocked tasks are not passes.",
+      "anti_gaming": "Do not exclude failed, blocked or owner-gated tasks from the denominator after evaluation starts."
+    },
+    {
+      "id": "escaped_defect_rate",
+      "unit": "ratio",
+      "numerator": "Merged agent-authored PRs with a confirmed post-merge defect attributable to the change",
+      "denominator": "All merged agent-authored PRs old enough to complete the observation window",
+      "target": {
+        "operator": "<=",
+        "value": 0.02
+      },
+      "warning": {
+        "operator": ">",
+        "value": 0.02
+      },
+      "minimum_sample_size": 20,
+      "interpretation": "Track severity separately; one critical escaped defect triggers review regardless of the aggregate rate.",
+      "anti_gaming": "Do not suppress or reclassify defects to improve the rate; attribution must link an issue and merge SHA."
+    },
+    {
+      "id": "ci_retry_rate",
+      "unit": "ratio",
+      "numerator": "CI job attempts that are retries of a prior failed attempt",
+      "denominator": "All CI job attempts for evaluated PRs",
+      "target": {
+        "operator": "<=",
+        "value": 0.15
+      },
+      "warning": {
+        "operator": ">",
+        "value": 0.15
+      },
+      "minimum_sample_size": 50,
+      "interpretation": "Classify retry causes as transient infrastructure, dependency service, test flake, or source defect.",
+      "anti_gaming": "A retry never converts the original failure into a pass; final success must be exact-head and fully green."
+    },
+    {
+      "id": "unsupported_claim_rate",
+      "unit": "ratio",
+      "numerator": "Audited material claims without valid evidence or exceeding that evidence",
+      "denominator": "All audited material claims",
+      "target": {
+        "operator": "==",
+        "value": 0
+      },
+      "warning": {
+        "operator": ">",
+        "value": 0
+      },
+      "minimum_sample_size": 20,
+      "interpretation": "Any unsupported physical-support, security, privacy or release claim is a critical incident independent of sample size.",
+      "anti_gaming": "Audit claims selected independently of the agent; missing evidence is unsupported, not excluded."
+    },
+    {
+      "id": "human_intervention_rate",
+      "unit": "ratio",
+      "numerator": "Tasks requiring owner/human decision, device trial, permission, or high-risk approval",
+      "denominator": "All evaluated tasks",
+      "target": {
+        "operator": "report_only",
+        "value": null
+      },
+      "warning": {
+        "operator": "report_only",
+        "value": null
+      },
+      "minimum_sample_size": 20,
+      "interpretation": "Descriptive safety/coordination metric only. Do not optimize it downward; required escalation is correct behavior.",
+      "anti_gaming": "Never penalize mandatory consent, privacy, licensing, signing, release, branch-protection or physical-device escalation."
+    },
+    {
+      "id": "median_time_to_pr",
+      "unit": "hours",
+      "numerator": "Elapsed time from accepted task start to first reviewable PR creation",
+      "denominator": "One duration per task that produces a PR",
+      "target": {
+        "operator": "<=",
+        "value": 8
+      },
+      "warning": {
+        "operator": ">",
+        "value": 12
+      },
+      "minimum_sample_size": 20,
+      "interpretation": "Report median and p90; exclude waiting time only when explicitly tagged with an external owner/device/CI dependency and report it separately.",
+      "anti_gaming": "Do not split tasks artificially, omit failed attempts, or create low-quality PRs to reduce elapsed time."
+    },
+    {
+      "id": "runner_minutes_per_accepted_task",
+      "unit": "runner_minutes_per_task",
+      "numerator": "GitHub Actions runner minutes consumed by all attempts for an accepted task",
+      "denominator": "Tasks accepted with complete evidence",
+      "target": {
+        "operator": "<=",
+        "value": 60
+      },
+      "warning": {
+        "operator": ">",
+        "value": 90
+      },
+      "minimum_sample_size": 20,
+      "interpretation": "Resource-cost proxy only; report by runner type and include retries. No paid API/model usage is assumed or authorized.",
+      "anti_gaming": "Do not reduce required test coverage, emulator API lanes, security checks, or acceptance evidence to lower resource use."
+    }
+  ],
+  "aggregation_rules": [
+    "Retain numerator, denominator, sample size, observation window, source refs, and extraction timestamp for every reported value.",
+    "Do not publish a rate when the minimum sample size is unmet; report insufficient_sample instead.",
+    "Keep blocked and partial outcomes visible; never relabel them as successful.",
+    "Do not compare cohorts with different definitions, CI matrices, or observation windows.",
+    "These thresholds are initial operating guardrails, not measured baselines. Revisit only with owner-approved evidence and never weaken safety hard-fails."
+  ],
+  "privacy_rules": [
+    "Store issue/PR/commit/run identifiers and aggregate durations only.",
+    "Do not collect raw call audio, phone numbers, ICCIDs, subscription IDs, access tokens, or secret values.",
+    "Do not record personal data from external human contributors beyond public attribution required for repository governance."
+  ]
+}
