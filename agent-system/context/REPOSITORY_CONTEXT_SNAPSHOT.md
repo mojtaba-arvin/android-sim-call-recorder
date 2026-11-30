@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T10:00:00Z
 
-**Captured at:** `2026-11-30T10:00:00Z`  
+**Captured at:** `2026-11-30T11:00:00Z`  
 **Source branch:** `test/issue-2-service-start-strategy-revalidation`  
-**Source HEAD:** `44f649907817f745a6ed2c225edd6df594a90a2e`
+**Source HEAD:** `84b9b30625e9d23dbad27e36e48150f7fdbe0574`
 
 ## Current execution state
 
