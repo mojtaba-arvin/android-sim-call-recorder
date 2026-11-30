@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T11:38:00Z
+# Exact context refresh — 2026-11-30T11:34:00Z
 
-**Captured at:** `2026-11-30T11:38:00Z`  
-**Source branch:** `feat/issue-14-a3-2-task-evaluator`  
-**Source HEAD:** `26862857628671474152f5f100c40b2c25d9da03`
+**Captured at:** `2026-11-30T11:34:00Z`  
+**Source branch:** `test/issue-14-a3-1-benchmark-dataset`  
+**Source HEAD:** `9d503af9b6c110bac1584a8f30c9d9dd94017201`
 
-The context and benchmark are pinned to this branch's completed A3.2 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -811,6 +811,6 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
 
 
-## A3.2 deterministic task evaluator — 2026-11-30T11:38:00Z
+## A3.1 benchmark case expansion — 2026-11-30T11:34:00Z
 
-Added a standard-library task evaluator with 100-point weighted criteria, mandatory evidence references, SHA-bound submissions, partial/blocked/fail outcomes, and hard-fail overrides. It scores supplied fixture evidence only and does not execute or evaluate a live model. Source implementation SHA: `26862857628671474152f5f100c40b2c25d9da03`.
+Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.
