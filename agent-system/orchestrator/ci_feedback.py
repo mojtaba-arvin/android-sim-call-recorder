@@ -58,7 +58,12 @@ class CIFeedbackReport:
 
 def _excerpt(value: str, limit: int = 1200) -> str:
     lines = [line.strip() for line in value.splitlines() if line.strip()]
-    return "\n".join(lines[-12:])[-limit:]
+    excerpt = "\n".join(lines[-12:])[-limit:]
+    excerpt = re.sub(r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)[^\\s]+", r"\\1[REDACTED]", excerpt)
+    excerpt = re.sub(r"\\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\\b", "[REDACTED_TOKEN]", excerpt)
+    excerpt = re.sub(r"(?i)\\b(phone|iccid|imsi|imei|subscription(?:_id)?|token|password|secret|keystore(?:_password)?)\\s*[:=]\\s*['\\"]?[^,\\s;'\" ]+", r"\\1=[REDACTED]", excerpt)
+    excerpt = re.sub(r"\\b[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}\\b", "[REDACTED_EMAIL]", excerpt)
+    return excerpt
 
 
 def classify_failure(log_text: str) -> tuple[str, str]:
