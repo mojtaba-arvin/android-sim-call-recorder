@@ -373,7 +373,10 @@ def _collect(fetch_page: Callable[[str | None], Page], max_pages: int = 100) -> 
 
 
 def _issue_dependencies(body: str) -> tuple[int, ...]:
-    matches = re.findall(r"(?im)^\s*(?:depends on|blocked by)\s+#(\d+)\b", body or "")
+    matches = re.findall(
+        r"(?im)^\s*(?:[-*]\s*)?(?:depends on|blocked by)\s*:?\s*#(\d+)\b",
+        body or "",
+    )
     return tuple(sorted({int(item) for item in matches}))
 
 
@@ -545,6 +548,10 @@ class GitHubSyncService:
         self.policy.require("write_issue_progress")
         self.policy.require("read_issues")
         self.policy.require("read_repository")
+        if issue_number < 1 or not body.strip():
+            raise ValueError("A positive issue number and non-empty progress body are required")
+        if not re.fullmatch(r"[0-9a-f]{40}", expected_head_sha):
+            raise StaleHeadError("Progress comments require an exact 40-character head SHA")
         issue = self.port.get_issue(issue_number)
         if str(issue.get("state") or "open") != "open":
             raise SyncError(f"Issue #{issue_number} is not open")
@@ -594,12 +601,25 @@ class GitHubSyncService:
             self.policy.require("read_repository")
         if approval_gate.get("action") != "close_issue" or approval_gate.get("status") != "approved":
             raise UnauthorizedActionError("Issue closure requires an explicit approved close_issue gate")
+        if not re.fullmatch(r"[0-9a-f]{40}", expected_head_sha):
+            raise StaleHeadError("Issue closure requires an exact 40-character head SHA")
         if not acceptance_criteria or any(item.get("status") != "met" for item in acceptance_criteria):
             raise EvidenceGateError("Every mandatory acceptance criterion must be marked met")
 
         required_ids = {str(item.get("id") or "") for item in acceptance_criteria}
         if "" in required_ids or set(evidence_by_criterion) != required_ids:
             raise EvidenceGateError("Evidence must be mapped to every acceptance criterion exactly")
+        allowed_evidence_kinds = {
+            "source_file",
+            "official_documentation",
+            "test_report",
+            "workflow_run",
+            "workflow_job",
+            "artifact",
+            "review_comment",
+            "physical_device_record",
+            "owner_approval",
+        }
         evidence_count = 0
         for criterion in acceptance_criteria:
             criterion_id = str(criterion["id"])
@@ -607,13 +627,16 @@ class GitHubSyncService:
             if not records:
                 raise EvidenceGateError(f"Acceptance criterion {criterion_id!r} has no evidence")
             required_kinds = set(criterion.get("evidence_required") or [])
-            if required_kinds and not any(item.get("kind") in required_kinds for item in records):
+            available_kinds = {item.get("kind") for item in records}
+            if not required_kinds.issubset(available_kinds):
                 raise EvidenceGateError(
-                    f"Acceptance criterion {criterion_id!r} lacks required evidence kind {sorted(required_kinds)}"
+                    f"Acceptance criterion {criterion_id!r} lacks required evidence kinds {sorted(required_kinds - available_kinds)}"
                 )
             for item in records:
                 evidence_count += 1
                 kind = item.get("kind")
+                if kind not in allowed_evidence_kinds:
+                    raise EvidenceGateError(f"Unsupported evidence kind {kind!r}")
                 evidence_sha = item.get("head_sha")
                 if not item.get("reference") or not item.get("claim"):
                     raise EvidenceGateError("Evidence records require a reference and a claim")
