@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:09:00Z
+# Live state refresh — 2026-11-30T08:11:00Z
 
-**Captured at:** `2026-11-30T08:09:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `6f82b1b507aecd665c096bc94f321414d6041d1e`
+**Captured at:** `2026-11-30T08:11:00Z`  
+**Source branch:** `fix/issue-3-physical-evidence-source-validation`  
+**Source HEAD:** `b81de9c99ce26931645be49b20e7734ef395e047`
 
 ## Current governance state
 
@@ -757,6 +757,11 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - The branch was synchronized with current main through temporary PR #99 and again after PR #90 through temporary PR #102, both using normal merge commits.
 - This is validator/test readiness only. No handset, SIM, carrier, call-recording, or physical-device trial is claimed. Issue #3 remains open until real device evidence is supplied.
 
+
+
+## Issue #3 execution refresh — 2026-11-30
+
+PR #93 now validates the first complete recognized AudioRecord source token and rejects lookalikes. Fixture compatibility for `Shizuku VOICE_CALL` is covered. This is validator hardening only; no physical handset trials are represented.
 
 
 ## Issue #3 execution refresh — 2026-11-30
