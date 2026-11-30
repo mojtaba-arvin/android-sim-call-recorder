@@ -62,6 +62,24 @@ class RecorderScreensInstrumentedTest {
     }
 
     @Test
+    fun recordingDetailsDisplayPersistedShizukuStrategyAndActualAudioSource() {
+        val shizukuRecord = record(4L, "shizuku-call.wav", 0, 4_000L).copy(
+            captureProfile = "api=35; device=Reference Pixel; shizukuAuthorized=true",
+            captureDiagnostics = "strategy=SHIZUKU_VOICE_CALL; source=VOICE_CALL",
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingPlayerScreen(shizukuRecord, onBack = {}, onDelete = {})
+            }
+        }
+
+        composeRule.onNodeWithText("SHIZUKU_VOICE_CALL · VOICE_CALL · 2 channel(s)").assertIsDisplayed()
+        composeRule.onNodeWithText("Capture strategy and diagnostics").assertIsDisplayed()
+        composeRule.onNodeWithText("strategy=SHIZUKU_VOICE_CALL; source=VOICE_CALL").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Fallback reason").assertCountEquals(0)
+    }
+
+    @Test
     fun searchInputUpdatesTheDatabaseFilter() {
         var filter = CallRecordFilter()
         composeRule.setContent {
