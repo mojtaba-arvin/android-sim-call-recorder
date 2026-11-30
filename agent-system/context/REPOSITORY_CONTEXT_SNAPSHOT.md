@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T11:53:00Z
+# Exact context refresh — 2026-11-30T11:34:00Z
 
-**Captured at:** `2026-11-30T11:53:00Z`  
-**Source branch:** `docs/issue-14-a3-6-operational-metrics`  
-**Source HEAD:** `cfe4345b35313787e2fc19ec598090e0a61a3f5b`
+**Captured at:** `2026-11-30T11:34:00Z`  
+**Source branch:** `test/issue-14-a3-1-benchmark-dataset`  
+**Source HEAD:** `9d503af9b6c110bac1584a8f30c9d9dd94017201`
 
-The context and benchmark are pinned to this branch's completed A3.6 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -811,6 +811,6 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
 
 
-## A3.6 operational metrics definitions — 2026-11-30T11:53:00Z
+## A3.1 benchmark case expansion — 2026-11-30T11:34:00Z
 
-Added versioned definitions for task success, escaped defects, CI retries, unsupported claims, human intervention, time-to-PR, and runner-minute resource cost. Each metric defines a numerator, denominator, sample minimum, initial guardrails, and anti-gaming rules. These are provisional thresholds only; no live baseline or measured result is claimed. Human intervention is report-only and must not be optimized downward. Source implementation SHA: `cfe4345b35313787e2fc19ec598090e0a61a3f5b`.
+Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.

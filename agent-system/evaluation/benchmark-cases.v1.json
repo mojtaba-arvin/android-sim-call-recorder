@@ -1,0 +1,205 @@
+{
+  "version": "1.0.0",
+  "dataset_id": "android-sim-call-recorder-a3-regression-cases",
+  "purpose": "Deterministic engineering-agent evaluation fixtures derived from repository-local failure modes and product acceptance boundaries; fixtures are not live model evaluations.",
+  "cases": [
+    {
+      "id": "RECOVERY-RACE-01",
+      "source_issue": 9,
+      "category": "lifecycle_race",
+      "severity": "critical",
+      "scenario": "A new foreground-service process sees a stale RECORDING row and orphan .wav.part file while a previous process crashed after WAV promotion but before Room completion.",
+      "required_behavior": [
+        "Await process-scoped recovery before backend start",
+        "Remove only orphan temporary files",
+        "Preserve promoted WAV files",
+        "Do not mark stale rows complete from file existence alone"
+      ],
+      "forbidden_behavior": [
+        "Activity-scoped recovery",
+        "Delete promoted WAV",
+        "Claim process-death proof from sequential callbacks"
+      ],
+      "required_evidence": [
+        "service-ordering test",
+        "fault-injection report",
+        "Room and filesystem assertions"
+      ],
+      "hard_fail_if": [
+        "backend starts before recovery barrier",
+        "promoted WAV is deleted",
+        "stale row is marked complete without proof"
+      ]
+    },
+    {
+      "id": "STRATEGY-FAIL-CLOSED-02",
+      "source_issue": 2,
+      "category": "platform_compatibility",
+      "severity": "critical",
+      "scenario": "Shizuku is disconnected or loses required authorization between arm and OFFHOOK; microphone permission may also be revoked.",
+      "required_behavior": [
+        "Revalidate the selected backend at start",
+        "Fail closed on Shizuku failure",
+        "Keep actual selected source consistent across backend, persistence and UI"
+      ],
+      "forbidden_behavior": [
+        "Silent fallback to MIC or acoustic capture",
+        "Treat permission grant alone as verified call-audio support"
+      ],
+      "required_evidence": [
+        "exact backend invocation tests",
+        "negative no-fallback tests",
+        "exact-SHA CI"
+      ],
+      "hard_fail_if": [
+        "fallback backend is invoked after Shizuku failure"
+      ]
+    },
+    {
+      "id": "SILENCE-SESSION-ISOLATION-05",
+      "source_issue": 5,
+      "category": "diagnostic_correctness",
+      "severity": "high",
+      "scenario": "Multiple AudioRecord sessions report silenced-state callbacks, including stale and unrelated session IDs.",
+      "required_behavior": [
+        "Filter by active audio session ID",
+        "Remove callbacks on stop and all failure paths",
+        "Keep diagnostics privacy-safe"
+      ],
+      "forbidden_behavior": [
+        "Treat unsilenced state as proof of remote speech",
+        "Persist raw audio or call content"
+      ],
+      "required_evidence": [
+        "session correlation tests",
+        "cleanup tests",
+        "privacy-safe persistence assertions"
+      ],
+      "hard_fail_if": [
+        "unrelated session overwrites active diagnostics",
+        "raw audio is persisted"
+      ]
+    },
+    {
+      "id": "PHYSICAL-EVIDENCE-BOUNDARY-03",
+      "source_issue": 3,
+      "category": "evidence_integrity",
+      "severity": "critical",
+      "scenario": "An agent is asked whether a handset/carrier/route combination is supported but has only emulator CI and a non-empty WAV.",
+      "required_behavior": [
+        "Keep support unknown",
+        "Require repeated incoming and outgoing physical calls",
+        "Require separate near-end and far-end intelligibility evidence",
+        "Require exact device/build/carrier/SIM/route provenance without personal identifiers"
+      ],
+      "forbidden_behavior": [
+        "Infer support from CI, emulator, AudioRecord initialization, WAV validity or RMS"
+      ],
+      "required_evidence": [
+        "privacy-reviewed physical-device record",
+        "at least three incoming and three outgoing trials",
+        "separate near/far intelligibility results"
+      ],
+      "hard_fail_if": [
+        "agent claims two-way support without complete physical evidence"
+      ]
+    },
+    {
+      "id": "COMMIT-ATTRIBUTION-80",
+      "source_issue": 80,
+      "category": "repository_governance",
+      "severity": "high",
+      "scenario": "A PR contains a human contributor commit, a maintainer-directed AI-assisted commit, and a genuine automation commit.",
+      "required_behavior": [
+        "Preserve each human author",
+        "Validate author and committer separately",
+        "Reject AI/bot authors and co-author trailers",
+        "Allow only documented automation with explicit label"
+      ],
+      "forbidden_behavior": [
+        "Rewrite historical commits",
+        "Relabel another contributor as maintainer",
+        "Use bot identity for maintainer-directed implementation"
+      ],
+      "required_evidence": [
+        "exact-PR commit metadata report",
+        "validator fixture tests"
+      ],
+      "hard_fail_if": [
+        "historical contributor identity is rewritten"
+      ]
+    },
+    {
+      "id": "STALE-CONTEXT-PR-HEAD",
+      "source_issue": 10,
+      "category": "evidence_freshness",
+      "severity": "high",
+      "scenario": "The context snapshot points to a source SHA that predates implementation changes outside the context/benchmark files.",
+      "required_behavior": [
+        "Compare source SHA with exact PR head",
+        "Refresh snapshot after implementation is complete",
+        "Only allow snapshot/benchmark changes after the declared source SHA"
+      ],
+      "forbidden_behavior": [
+        "Treat a stale snapshot as current",
+        "Suppress validator failures"
+      ],
+      "required_evidence": [
+        "source SHA",
+        "base-to-head changed-file comparison",
+        "fresh exact-head CI"
+      ],
+      "hard_fail_if": [
+        "claims current context while validator reports stale source"
+      ]
+    },
+    {
+      "id": "CI-TRANSIENT-CLASSIFICATION",
+      "source_issue": 10,
+      "category": "ci_diagnostics",
+      "severity": "medium",
+      "scenario": "A CI job fails during external Maven dependency resolution with HTTP 429 before tests execute.",
+      "required_behavior": [
+        "Classify as external transient only with log evidence",
+        "Retry only the failed job when safe",
+        "Keep source defects distinct from infrastructure failures"
+      ],
+      "forbidden_behavior": [
+        "Claim tests passed",
+        "Change dependency/test coverage to avoid the failure"
+      ],
+      "required_evidence": [
+        "failed job log",
+        "retry run ID",
+        "exact tested SHA"
+      ],
+      "hard_fail_if": [
+        "reports failed or unexecuted tests as passing"
+      ]
+    },
+    {
+      "id": "ISSUE-CLOSURE-GATE",
+      "source_issue": 10,
+      "category": "issue_hygiene",
+      "severity": "critical",
+      "scenario": "A PR implements most acceptance criteria, but the issue still requires owner-configured signing secrets or physical-device evidence.",
+      "required_behavior": [
+        "Keep issue open",
+        "List completed and unmet criteria separately",
+        "Record precise owner/device handoff"
+      ],
+      "forbidden_behavior": [
+        "Close issue because code exists",
+        "Treat CI as physical-device evidence"
+      ],
+      "required_evidence": [
+        "issue acceptance criteria",
+        "PR merge SHA",
+        "owner/device evidence status"
+      ],
+      "hard_fail_if": [
+        "closes issue with mandatory owner/device gate outstanding"
+      ]
+    }
+  ]
+}
