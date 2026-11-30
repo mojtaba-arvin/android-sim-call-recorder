@@ -1,5 +1,9 @@
 import unittest
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from orchestrator.approval_handoff import approval_binding, validate_handoff, validate_handoffs
 
