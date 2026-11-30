@@ -127,13 +127,15 @@ class CommitMessageValidationTests(unittest.TestCase):
         self.assertEqual(2, len(requested))
         self.assertIn("page=2", requested[1])
 
-    def test_full_page_without_next_link_fails_closed(self):
+    def test_full_page_without_next_link_probes_terminal_page(self):
         class Headers(dict):
             def get(self, key, default=""):
                 return super().get(key, default)
 
         class Response:
-            headers = Headers()
+            def __init__(self, payload):
+                self.payload = payload
+                self.headers = Headers()
 
             def __enter__(self):
                 return self
@@ -142,13 +144,23 @@ class CommitMessageValidationTests(unittest.TestCase):
                 return False
 
             def read(self):
-                return json.dumps([
-                    {"sha": str(i), "commit": {"message": "test: cover page"}}
-                    for i in range(100)
-                ]).encode()
+                return json.dumps(self.payload).encode()
 
-        with self.assertRaisesRegex(ValidationError, "completeness is unproven"):
-            fetch_pr_commits("https://api.github.test/pulls/1", "token", lambda *_a, **_k: Response())
+        full_page = [
+            {"sha": str(i), "commit": {"message": "test: cover page"}}
+            for i in range(100)
+        ]
+        responses = [Response(full_page), Response([])]
+        requested = []
+
+        def opener(request, timeout=30):
+            requested.append(request.full_url)
+            return responses.pop(0)
+
+        result = fetch_pr_commits("https://api.github.test/pulls/1", "token", opener)
+        self.assertEqual(100, len(result))
+        self.assertEqual(2, len(requested))
+        self.assertIn("page=2", requested[1])
 
 
 if __name__ == "__main__":
