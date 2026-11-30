@@ -107,7 +107,7 @@ class CommitMessageValidationTests(unittest.TestCase):
             {
                 "sha": "b" * 40,
                 "commit": {
-                    "message": "feat(sdk)!: remove legacy facade\n\n"
+                    "message": "docs(sdk): document breaking migration\n\n"
                     "BREAKING CHANGE: clients must use the replacement facade"
                 },
             }
