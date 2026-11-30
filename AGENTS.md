@@ -88,6 +88,7 @@ At the start of each task:
 - `docs/CI_POLICY.md`: exact required-check and workflow behavior.
 - `docs/ROADMAP.md`: prioritized unfinished work and acceptance gates; mark completed work rather than leaving it as an active task.
 - `docs/ENGINEERING_EXECUTION_POLICY.md`: detailed process lessons from commit-history review. This file and this agent guide are complementary: this guide governs agent behavior; the policy preserves repository-specific lessons.
+- `docs/commit-message-policy.md`: canonical commit subject and PR-title contract; use `sh scripts/install-commit-hook.sh` to install the advisory local hook.
 - Research documents are retained while they inform a live decision, tracked experiment, legal/licensing boundary, or implementation gate. Archive or remove them only after checking inbound links and confirming the decision is obsolete.
 
 When behavior changes, update the owning document and all directly affected cross-references in the same coherent change. Avoid duplicating the same policy in multiple documents; link to its canonical owner.
