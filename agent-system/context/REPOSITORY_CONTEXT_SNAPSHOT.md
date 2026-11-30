@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T09:20:00Z`  
+**Captured at:** `2026-11-30T08:35:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `f8eeae87921a37a71de4800b6897008c19d1df4b`
+**Source HEAD:** `25fd01bf9798cacf645dd0406bd738a07f052f10`
 
 ## Current governance state
 
@@ -743,10 +743,9 @@ These corrections are on Foundation SHA `0e7f91702b561d2e2fb67e3232b53c4c7d27974
 A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at `c18c7c6ced9e413abc8c800a3a08642b979bb069` after its exact-head Agent system contracts and Android CI checks both passed. This is an integration into the stacked Foundation branch only; `main` is unchanged. The A0 context/benchmark PR #22 must now validate against this new Foundation head, including the newly merged tool inventory and its AGENTS references.
 
 
-## Issue #2 — service-start strategy validation
+## Issue #38 — production signing preflight branch
 
-- PR #89 adds Compose instrumentation coverage for the persisted Shizuku strategy, actual `VOICE_CALL` audio source, and channel count on the recording-details screen.
-- The metadata assertion calls `performScrollTo()` because the details screen is vertically scrollable. The prior API 35 report exposed a second gap: missing-WAV recordings returned early without showing persisted mode/source/channel metadata. The UI now shows the same persisted summary and diagnostics labels in both normal and missing-file states.
-- The branch was synchronized with current main through temporary PR #96 and a normal merge commit `18c54376c232b86698f9e1240f295daf09be5415`; no history rewrite or force-push was used.
-- Fresh exact-head Android CI is required before merge. Physical call-capture behavior remains separately subject to real device/network evidence.
+- PR #90 adds a manual-only protected signing workflow and operator documentation. It does not configure signing secrets or a protected GitHub Environment, create a release, publish an APK/AAB, or claim a signed artifact exists.
+- The branch was synchronized with the latest main through temporary PR #95, merged with a normal two-parent merge commit `25fd01bf9798cacf645dd0406bd738a07f052f10`. No force-push, reset, squash, or history rewrite was used.
+- PR #90 still requires fresh exact-head Android CI and Agent System Contracts before feature merge. Owner configuration of signing Environment/secrets remains external and is not simulated.
 
