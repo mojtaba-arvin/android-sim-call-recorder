@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T11:16:00Z
+# Exact context refresh — 2026-11-30T11:24:00Z
 
-**Captured at:** `2026-11-30T11:16:00Z`  
-**Source branch:** `fix/issue-38-signing-approval-model`  
-**Source HEAD:** `fe1e9177b1a309b447ec196a65c19b59f65bbf7a`
+**Captured at:** `2026-11-30T11:24:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `f23c882aafccb22e78930f6f6aec53f2df939230`
 
-The context and benchmark are pinned to this implementation commit on the current mainline. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -804,11 +804,13 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - PR #92 commit identity policy, PR #93 physical evidence validator, and PR #107 specialist contracts remain in active validation. Do not claim physical audio acceptance or release signing.
 
 
-## Signing approval model decision — 2026-11-30T10:27:30Z
+## Live state refresh — 2026-11-30T10:27:00Z
 
-Issue #38's 2026-11-25 maintainer decision is authoritative: do not make production signing depend on an independent Environment reviewer because the project is single-maintainer. The signing Environment remains main-restricted and secret-scoped; each signing attempt requires an explicit owner-triggered `workflow_dispatch` with `confirm_sign=true`, and the workflow still requires successful exact-SHA Android CI before secrets are exposed. This is not authorization to create a production key, access secrets, sign an APK, publish, or bypass Issue #3 physical-device acceptance.
+- PR #93 was merged into main at `116401d66e6489a7d6836769884f69d4db15f511`; issue #3 remains open for physical handset evidence.
+- The specialist role registry and validator changes are on `feat/issue-13-specialist-role-contracts-refresh` at implementation commit `d0907f7072ba15cdb85b0f511602c9cee9513d96`. This replacement branch is based directly on current main and avoids the invalid merge-subject history from the superseded Draft PR #107.
+- Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
 
 
-## Owner signing confirmation input correction — 2026-11-30T11:16:00Z
+## Production signing approval model — 2026-11-30T11:24:00Z
 
-The manual production-signing workflow and its runbook use the exact maintainer-authorized boolean input name `confirm_sign` (not `confirm_signing`). The independent Environment reviewer remains intentionally absent under the single-maintainer decision; main-only Environment deployment policy and exact-SHA Android CI remain required. This is a contract alignment only; no signing dispatch or secret access occurred.
+Issue #38 uses the single-maintainer approval decision: the manual signing workflow requires explicit `workflow_dispatch` input `confirm_sign=true`, exact-SHA Android CI success, and a main-restricted `android-production-signing` Environment. No independent Environment reviewer is required. Signing secrets remain owner-provisioned and were not accessed; no signed APK or public release is claimed. Public app distribution remains blocked on physical-device acceptance under #3.
