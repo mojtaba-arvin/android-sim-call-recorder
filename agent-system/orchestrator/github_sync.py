@@ -589,8 +589,9 @@ class GitHubSyncService:
     ) -> bool:
         self.policy.require("write_issue_metadata")
         self.policy.require("read_issues")
-        self.policy.require("read_repository")
         self.policy.require("read_actions")
+        if head_ref:
+            self.policy.require("read_repository")
         if approval_gate.get("action") != "close_issue" or approval_gate.get("status") != "approved":
             raise UnauthorizedActionError("Issue closure requires an explicit approved close_issue gate")
         if not acceptance_criteria or any(item.get("status") != "met" for item in acceptance_criteria):
