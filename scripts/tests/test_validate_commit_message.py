@@ -45,7 +45,7 @@ class CommitMessageValidationTests(unittest.TestCase):
     def test_enforces_subject_length(self):
         validate_message("docs: " + "a" * 93)
         with self.assertRaisesRegex(ValidationError, "maximum is 100"):
-            validate_message("docs: " + "a" * 94)
+            validate_message("docs: " + "a" * 95)
 
     def test_empty_and_control_character_messages_fail(self):
         for message in ("", "  ", "fix(audio): bad\x00subject", "fix(audio): bad\rsubject"):
