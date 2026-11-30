@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:00:00Z
+# Exact context refresh — 2026-11-30T12:28:00Z
 
-**Captured at:** `2026-11-30T12:00:00Z`  
-**Source branch:** `feat/issue-14-a3-2-task-evaluator`  
-**Source HEAD:** `cc0314bbbeeefd5db762f85b5eada5f29243f012`
+**Captured at:** `2026-11-30T12:28:00Z`  
+**Source branch:** `fix/issue-38-signing-approval-model`  
+**Source HEAD:** `c6e0bf5959edc26e50b601cfaf93c4aa12be64fb`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -819,3 +819,8 @@ Added versioned deterministic regression fixtures covering recovery races, fail-
 ## A3.2 task evaluator integration — 2026-11-30T12:00:00Z
 
 A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b0d1e801fb920`. The deterministic task evaluator and tests are integrated in implementation commit `cc0314bbbeeefd5db762f85b5eada5f29243f012`; exact-SHA scoring, mandatory evidence, hard-fail overrides, and blocked/partial outcomes are enforced. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## #38 post-evaluation-wave synchronization — 2026-11-30T12:28:00Z
+
+PR #111 (A3.1 benchmark cases) and PR #112 (A3.2 evaluator) are integrated in main. The production-signing workflow and runbook remain aligned with the single-maintainer approval decision and `confirm_sign=true` input in implementation commit `c6e0bf5959edc26e50b601cfaf93c4aa12be64fb`. This snapshot and benchmark refresh are the only changes after the source commit. No signing secrets were accessed or signing dispatch performed.
