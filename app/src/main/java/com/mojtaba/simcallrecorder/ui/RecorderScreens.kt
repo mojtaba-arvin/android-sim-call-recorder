@@ -292,7 +292,7 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
     val file = remember(record.filePath) { File(record.filePath) }
     if (record.status != "COMPLETED" || !file.isFile || !file.canRead()) {
         Column(
-            Modifier.fillMaxSize().padding(24.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("Recording unavailable", style = MaterialTheme.typography.headlineSmall)
