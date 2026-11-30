@@ -8,6 +8,27 @@ from typing import Any, Mapping
 from types import MappingProxyType
 
 
+
+def _freeze_evidence(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return MappingProxyType({str(key): _freeze_evidence(child) for key, child in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_evidence(child) for child in value)
+    if isinstance(value, set):
+        return frozenset(_freeze_evidence(child) for child in value)
+    return value
+
+
+def _thaw_evidence(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _thaw_evidence(child) for key, child in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_thaw_evidence(child) for child in value]
+    if isinstance(value, (set, frozenset)):
+        return [_thaw_evidence(child) for child in sorted(value, key=repr)]
+    return value
+
+
 class TaskState(str, Enum):
     DISCOVERED = "discovered"
     TRIAGED = "triaged"
@@ -56,7 +77,7 @@ class RuntimeTaskState:
             raise ValueError("acceptance_criteria must not contain duplicates")
         if not self.met_criteria.issubset(set(self.acceptance_criteria)):
             raise ValueError("met_criteria must be declared in acceptance_criteria")
-        immutable_evidence = tuple(MappingProxyType(dict(item)) for item in self.evidence)
+        immutable_evidence = tuple(_freeze_evidence(dict(item)) for item in self.evidence)
         for item in immutable_evidence:
             criterion_id = item.get("criterion_id")
             if criterion_id not in self.acceptance_criteria:
@@ -91,7 +112,7 @@ class RuntimeTaskState:
             "state": self.state.value,
             "acceptance_criteria": list(self.acceptance_criteria),
             "met_criteria": sorted(self.met_criteria),
-            "evidence": [dict(item) for item in self.evidence],
+            "evidence": [_thaw_evidence(item) for item in self.evidence],
             "blocker": self.blocker,
             "resume_state": self.resume_state.value if self.resume_state else None,
             "last_failure": self.last_failure,
