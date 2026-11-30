@@ -12,10 +12,12 @@ on:
       - main
       - bootstrap/native-android-foundation
       - ci/parallel-emulator-gradle-cache
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 # Serialize runs per PR/branch without killing an in-progress emulator job.
 # GitHub keeps the newest pending run for the group; the active run finishes first.
@@ -41,6 +43,14 @@ jobs:
 
       - name: Test Android CI path classifier
         run: python -m unittest discover -s scripts/tests -p 'test_classify_android_ci_changes.py' -v
+
+      - name: Test commit message validator
+        run: python3 -m unittest discover -s scripts/tests -p 'test_validate_commit_message.py' -v
+
+      - name: Test installed commit-msg hook
+        run: |
+          bash -n scripts/tests/test_commit_msg_hook.sh
+          bash scripts/tests/test_commit_msg_hook.sh
 
       - name: Verify multi-path classifier stdin handoff
         shell: bash
@@ -342,10 +352,34 @@ jobs:
           script: |
             bash -c 'set -euo pipefail; shell_uid="$(adb shell id -u | tr -d "\\r")"; echo "adb shell uid=$shell_uid"; test "$shell_uid" = "2000"; package_dump="$(adb shell dumpsys package com.android.shell | tr -d "\\r")"; echo "$package_dump" | grep -F "android.permission.CALL_AUDIO_INTERCEPTION: granted=true"; echo "$package_dump" | grep -F "android.permission.CAPTURE_AUDIO_OUTPUT: granted=true"'
 
+  commit-message:
+    name: Validate PR title and all commit messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Test commit message validator
+        run: python3 -m unittest discover -s scripts/tests -p 'test_validate_commit_message.py' -v
+
+      - name: Validate PR title and every paginated commit subject
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_EVENT_PATH: ${{ github.event_path }}
+        run: python3 scripts/validate_commit_message.py --pull-request-event "$PR_EVENT_PATH"
+
   required:
     name: Android CI / Required checks
     if: always()
-    needs: [changes, verify, instrumented, android16-permission-probe]
+    needs: [changes, verify, instrumented, android16-permission-probe, commit-message]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -357,6 +391,8 @@ jobs:
           INSTRUMENTED_RESULT: ${{ needs.instrumented.result }}
           AUDIO_CHANGED: ${{ needs.changes.outputs.audio }}
           ANDROID16_RESULT: ${{ needs.android16-permission-probe.result }}
+          COMMIT_MESSAGE_RESULT: ${{ needs.commit-message.result }}
+          EVENT_NAME: ${{ github.event_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -364,6 +400,11 @@ jobs:
             echo "Change detection failed."
             exit 1
           }
+
+          if [[ "$EVENT_NAME" == "pull_request" && "$COMMIT_MESSAGE_RESULT" != "success" ]]; then
+            echo "PR title or commit-message validation did not succeed: $COMMIT_MESSAGE_RESULT"
+            exit 1
+          fi
 
           if [[ "$CODE_CHANGED" != "true" ]]; then
             echo "Documentation-only change: expensive Android jobs were intentionally skipped."

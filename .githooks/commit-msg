@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+message_file="${1:?commit-msg hook requires the message-file path}"
+repo_root="$(git rev-parse --show-toplevel)"
+python3 "$repo_root/scripts/validate_commit_message.py" --message-file "$message_file"

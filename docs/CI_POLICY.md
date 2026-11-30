@@ -95,3 +95,11 @@ Current PR #65 source head: `8ca35979ef153e4e3d122fc7f8a0f0ab2b060ef0`.
 - The Protect main ruleset does not require approval of the most recent reviewable push (`require_last_push_approval=false`) and requires zero approving reviews. It still requires pull requests, the stable `Android CI / Required checks` status, and resolution of review threads; it prevents deletion and non-fast-forward updates, and has no bypass actors. Keep those controls intact.
 
 Issue #3 physical-device acceptance and Issue #38 production signing remain separate release/distribution gates. Merge of the source integration does not authorize APK distribution, tagging, or publication.
+
+## Commit message validation
+
+The canonical subject and PR-title contract is defined only in `docs/commit-message-policy.md`. The existing Android CI workflow adds a dedicated `Validate PR title and all commit messages` job for pull requests. It validates the title and every commit subject using the GitHub PR commits API with complete Link-header pagination; malformed responses, pagination gaps, missing commit data, API errors, and invalid messages fail closed. The job runs on PR open, synchronize, reopen, and edit events so title edits are rechecked.
+
+The existing `Android CI / Required checks` aggregator depends on this job and explicitly fails when its result is not `success` for a pull request, including documentation-only PRs. The repository's active `Protect main` ruleset (ID `27531148`) was read live during Issue #87: it requires the exact aggregate context `Android CI / Required checks`; no new required context or ruleset change is needed. The ruleset allows merge, squash, and rebase, so both PR titles and every individual commit subject are checked. The local `.githooks/commit-msg` hook is advisory and is installed per clone with `sh scripts/install-commit-hook.sh`; it is not the server-side merge control.
+
+The commit-message job has only `contents: read` and `pull-requests: read`. It checks out the exact PR head with persisted credentials disabled and receives the read-only workflow token only in the validation step. The CI job does not prevent arbitrary branch/ref creation. Required-at-merge enforcement is provided by the already-required aggregate status context, not by the standalone job alone.
