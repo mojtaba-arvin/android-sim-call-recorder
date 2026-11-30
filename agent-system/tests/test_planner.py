@@ -170,6 +170,21 @@ class DependencyAwarePlannerTests(unittest.TestCase):
                 }
             )
 
+    def test_acceptance_criterion_verification_and_approval_gate_are_schema_checked(self):
+        with self.assertRaises(PlannerError):
+            candidate(
+                1,
+                criteria=(AcceptanceCriterion("AC-1", "Check", "unverified_method"),),
+            )
+        valid = candidate(2)
+        with self.assertRaises(PlannerError):
+            IssueCandidate(
+                **{
+                    **valid.__dict__,
+                    "approval_gates": ({"action": "close_issue", "reason": "missing status"},),
+                }
+            )
+
     def test_parallelism_bounds_are_enforced(self):
         with self.assertRaises(PlannerError):
             DependencyAwarePlanner().plan([candidate(1)], max_parallel=0)
