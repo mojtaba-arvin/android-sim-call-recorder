@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:12:00Z
+# Live state refresh — 2026-11-30T08:13:00Z
 
-**Captured at:** `2026-11-30T08:12:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `6f82b1b507aecd665c096bc94f321414d6041d1e`
+**Captured at:** `2026-11-30T08:13:00Z`  
+**Source branch:** `chore/issue-80-commit-identity-enforcement`  
+**Source HEAD:** `c971f4baefdd31f1400310f1efb5563bc6a593e8`
 
 ## Current governance state
 
@@ -757,3 +757,8 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - The validator uses read-only `contents` and `pull-requests` permissions, permits only explicitly labelled genuine GitHub Actions/Dependabot commits, and never rewrites historical authorship.
 - The branch was synchronized with current main through temporary PR #97 and again after PR #90 through temporary PR #101, both using normal merge commits. Fresh exact-head CI is pending.
 
+
+
+## Issue #80 execution refresh — 2026-11-30
+
+PR #92 now includes the commit author/committer policy, fixture validator, and required Android CI enforcement. The branch was synchronized with current main using a normal two-parent merge commit. The previous exact-head Android CI and Agent System Contracts passed before this synchronization; fresh exact-head checks are required.
