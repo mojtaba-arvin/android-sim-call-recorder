@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T09:55:00Z
+# Live state refresh — 2026-11-30T08:05:00Z
 
-**Captured at:** `2026-11-30T10:00:00Z`  
-**Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `e49578842c5c1935d972160f80f5bfc03d8ef2ab`
+**Captured at:** `2026-11-30T08:05:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `6f82b1b507aecd665c096bc94f321414d6041d1e`
 
 ## Current governance state
 
@@ -755,8 +755,9 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - PR #91 implements the contract-driven task lifecycle and append-only SHA-256 hash-chain execution ledger with redaction, tamper detection, and interrupted-session handling.
 - Its tests cover valid and invalid state transitions, blocked-task resume rules, evidence-gated completion, ledger integrity, concurrency, and sensitive-field redaction.
 - The branch was synchronized with current main through temporary PR #98, then re-synchronized after PR #90 through temporary PR #100, both using normal merge commits. No history rewrite or force-push was used.
-- PR #94 contains the dependent A1.3 GitHub synchronization and A1.4 dependency-aware planner work. Do not merge PR #94 before PR #91.
-- Fresh exact-head Android CI and Agent System Contracts are required before merge. No live issue closure, merge, release, or publication was performed by the local runtime.
+- PR #94 delivered A1.3 GitHub synchronization and A1.4 dependency-aware planning after PR #91 merged.
+- PR #94 passed exact-head Android CI run #46372198173 and Agent System Contracts run #46372173856, then merged into main as `6f82b1b507aecd665c096bc94f321414d6041d1e`.
+- Issue #12 now has A1.1–A1.5 marked complete and is closed. No release, tag, publication, or physical-device support claim resulted from this work.
 
 
 ## Issue #12 — A1.3 GitHub synchronization and A1.4 dependency planning
@@ -768,3 +769,10 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - The branch was synchronized after PR #91 merged through temporary PR #104 using a normal merge commit. Fresh exact-head Android CI and Agent System Contracts are pending.
 - No live issue was closed, no PR merged by the local runtime, and no release/tag/publication was performed.
 
+
+
+## Issue #78 — canonical GitHub Issue title convention
+
+- The required format is `<type>(<scope>): <short, clear description>`, with an approved lowercase Conventional Commit type, lowercase kebab-case scope, imperative summary, and no trailing period.
+- `AGENTS.md` is the authoritative repository-local policy; historical issue titles are not rewritten.
+- PR #79 carries this documentation change and must pass fresh exact-head CI after synchronization with the current main.

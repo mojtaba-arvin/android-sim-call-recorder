@@ -113,3 +113,14 @@ Do not report an item as done merely because code or documentation was written.
 - `main` is the only exception; every task branch must use an allowed type and `issue-<number>-<lowercase-kebab-case-slug>`. Do not add agent, command, session, date, release, or arbitrary prefixes.
 - Validate locally with `python scripts/validate_branch_name.py --branch <name>` before pushing. The PR workflow repeats validation against the actual head ref.
 - The PR check runs after branch creation; it does not prevent arbitrary Git ref creation. Do not silently grandfather new nonconforming branches or rename active legacy PR heads without a lossless, explicitly authorized migration.
+
+## GitHub Issue title convention
+
+Every new issue title MUST use this exact form: `<type>(<scope>): <short, clear description>`.
+
+- Use one lowercase type from: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, or `revert`.
+- Use a concise lowercase kebab-case scope naming the affected repository area or component.
+- Write a short, specific, imperative description; do not end it with a period or repeat the type/scope.
+- Keep issue numbers, priorities, milestones, phase IDs, dates, agent names, and run metadata out of titles.
+- Examples: `feat(capture): probe runtime capabilities`; `fix(storage): preserve finalized recordings`; `docs(governance): define issue title rules`.
+- Put prioritization in labels/milestones and explanatory context in the issue body. Do not rewrite historical issue titles.
