@@ -1,3 +1,19 @@
+# Live state refresh — 2026-11-30T11:20:00Z
+
+**Captured at:** `2026-11-30T11:20:00Z`  
+**Source branch:** `fix/issue-3-physical-evidence-source-validation`  
+**Source HEAD:** `4f16a7f5faa13dbd9e1a2397994511fc06961324`
+
+## Physical-device evidence validator
+
+- Issue #3 remains open for real physical handset/cellular trials. Existing protocol and privacy-safe diagnostics export remain in place; no physical evidence or device-support claim is added.
+- The evidence validator now compares the exact first AudioRecord source token against the selected backend allow-list, rather than substring matching. This rejects lookalikes such as `NOT_VOICE_CALL` and `MICROPHONE_FAKE`.
+- Standard-library regression tests cover privileged `VOICE_CALL`, the three supported microphone source tokens, wrong-backend values, lookalikes, empty values, and unknown backends. They are wired into the required Android CI changes job.
+- This is validator hardening only. It does not manufacture, alter, or attest to physical trial evidence; six real incoming/outgoing trials and near/far audio evidence remain required.
+- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; branch policy PR #86 is ready for review with a fresh CI run queued.
+
+---
+
 # Live state refresh — 2026-11-30T03:30:00Z
 
 **Captured at:** `2026-11-30T03:27:00Z`  
