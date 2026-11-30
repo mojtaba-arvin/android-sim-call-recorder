@@ -1,5 +1,7 @@
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from copy import deepcopy
 from pathlib import Path
@@ -109,6 +111,31 @@ class RegressionRunnerTests(unittest.TestCase):
         errors = validate_run_record(candidate, {c["id"] for c in DATASET["cases"]}, "candidate")
         self.assertTrue(any("privacy-sensitive fields" in error for error in errors))
         self.assertTrue(any("timezone" in error for error in errors))
+
+    def test_cli_writes_a_new_versioned_report_and_refuses_overwrite(self):
+        root = Path(__file__).resolve().parents[2]
+        script = root / "scripts/run_agent_regression_benchmark.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            dataset_path = directory / "dataset.json"
+            baseline_path = directory / "baseline.json"
+            candidate_path = directory / "candidate.json"
+            output_path = directory / "report.json"
+            dataset_path.write_text(json.dumps(DATASET), encoding="utf-8")
+            baseline_path.write_text(json.dumps(run("baseline")), encoding="utf-8")
+            candidate_path.write_text(json.dumps(run("candidate")), encoding="utf-8")
+            command = [
+                sys.executable, str(script), "--dataset", str(dataset_path),
+                "--baseline", str(baseline_path), "--candidate", str(candidate_path),
+                "--output", str(output_path),
+            ]
+            first = subprocess.run(command, capture_output=True, text=True, timeout=15)
+            self.assertEqual(0, first.returncode, first.stderr)
+            report = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual("unchanged", report["overall"])
+            second = subprocess.run(command, capture_output=True, text=True, timeout=15)
+            self.assertEqual(2, second.returncode)
+            self.assertIn("File exists", second.stderr)
 
 
 if __name__ == "__main__":
