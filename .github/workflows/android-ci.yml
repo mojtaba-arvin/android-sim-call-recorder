@@ -49,6 +49,17 @@ jobs:
           PR_HEAD_REF: ${{ github.head_ref }}
         run: python3 scripts/validate_branch_name.py --branch "$PR_HEAD_REF"
 
+      - name: Test commit identity validator
+        run: python3 scripts/check_commit_identity.py --self-test
+
+      - name: Validate pull request commit authors
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 scripts/check_commit_identity.py
+
       - name: Test Android CI path classifier
         run: python -m unittest discover -s scripts/tests -p 'test_classify_android_ci_changes.py' -v
 

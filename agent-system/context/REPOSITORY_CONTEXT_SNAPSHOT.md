@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:15:00Z
+# Live state refresh — 2026-11-30T08:24:00Z
 
-**Captured at:** `2026-11-30T08:15:00Z`  
-**Source branch:** `docs/issue-78-issue-title-format`  
-**Source HEAD:** `1c97b125f0118d38aff701fe5a694381c13ec592`
+**Captured at:** `2026-11-30T08:24:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `3d570b1b79b95c274dd4a93b6f80745f229083be`
 
 ## Current governance state
 
@@ -776,3 +776,8 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - The required format is `<type>(<scope>): <short, clear description>`, with an approved lowercase Conventional Commit type, lowercase kebab-case scope, imperative summary, and no trailing period.
 - `AGENTS.md` is the authoritative repository-local policy; historical issue titles are not rewritten.
 - Replacement PR #95 carries the policy change and must pass exact-head Android CI and Agent System Contracts before merge.
+
+
+## Issue #80 execution refresh — 2026-11-30
+
+PR #92 adds commit author/committer identity enforcement, GitHub-account mapping checks, bot/agent author and co-author rejection, and narrowly labeled automation exceptions. The branch is synchronized with current main and must pass fresh exact-head Android CI and Agent System Contracts before merge.
