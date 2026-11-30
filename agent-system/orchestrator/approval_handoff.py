@@ -57,6 +57,13 @@ def approval_binding(request: dict[str, Any]) -> str:
         "request_id": request["request_id"],
         "source_sha": request["source_sha"],
         "required_permission": request["required_permission"],
+        "reason": request["reason"],
+        "expected_impact": request["expected_impact"],
+        "risk_class": request["risk_class"],
+        "preconditions": request["preconditions"],
+        "rollback_plan": request["rollback_plan"],
+        "safe_resume_state": request["safe_resume_state"],
+        "expires_at": request["expires_at"],
         "action": request["action"],
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
