@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:10:00Z
+# Live state refresh — 2026-11-30T08:15:00Z
 
 **Captured at:** `2026-11-30T07:50:00Z`  
 **Source branch:** `feat/issue-12-github-sync-planner`  
-**Source HEAD:** `5849777daa6fb8372514844ba0b38a5a9dffacf0`
+**Source HEAD:** `3cb65a3969c4787d46aaadd6c8a42f6181bd39ca`
 
 ## Foundation and live capability revalidation
 
