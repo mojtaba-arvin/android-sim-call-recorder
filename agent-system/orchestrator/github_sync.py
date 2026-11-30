@@ -1,4 +1,4 @@
-"""Read-only-by-default GitHub synchronization with explicit, narrow write gates."""
+"""Default-deny GitHub synchronization with explicit, narrow write gates."""
 
 from __future__ import annotations
 
