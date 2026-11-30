@@ -1,3 +1,14 @@
+# Exact context refresh — 2026-11-30T12:56:00Z
+
+**Captured at:** `2026-11-30T12:56:00Z`  
+**Source branch:** `feat/issue-14-a3-5-regression-runner-final`  
+**Source HEAD:** `41be797ed8991be645f74c65b3fb2bd6f6baaa71`  
+**Integrated main HEAD:** `5f1a782bcca93aa3e8c75090a9295a9a516ff54e`
+
+A3.5 regression comparison CLI, validation engine, tests, and usage documentation are implemented on this branch. Privacy-key validation normalizes snake_case, kebab-case and camelCase aliases, recursively rejects nested identifiers/secrets/raw-audio fields, and rejects non-object run records with a controlled validation error. The versioned benchmark and context snapshot are pinned to the implementation/test commit above. The runner compares supplied evidence-backed records and does not invoke a live model; no live benchmark result, model quality improvement, or operational baseline is claimed.
+
+---
+
 # Exact context refresh — 2026-11-30T12:48:00Z
 
 **Captured at:** `2026-11-30T12:48:00Z`  
