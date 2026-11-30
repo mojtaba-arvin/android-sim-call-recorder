@@ -12,30 +12,129 @@ on:
 permissions: {}
 
 concurrency:
-  group: production-signed-apk-${{ github.ref }}
+  group: production-signed-apk-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+  verify-main-ci:
+    name: Verify exact-main CI and signing environment protection
+    if: github.ref == 'refs/heads/main' && inputs.confirm_signing == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      deployments: read
+    steps:
+      - name: Require the latest exact-SHA Android CI required check
+        env:
+          GH_TOKEN: \${{ github.token }}
+          REPOSITORY: \${{ github.repository }}
+          TARGET_SHA: \${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp \
+            "repos/$REPOSITORY/commits/$TARGET_SHA/check-runs?per_page=100" \
+            > "$RUNNER_TEMP/check-runs.json"
+          python3 - "$RUNNER_TEMP/check-runs.json" <<'PY'
+          import json
+          import sys
+
+          pages = json.load(open(sys.argv[1], encoding="utf-8"))
+          runs = [
+              run
+              for page in pages
+              for run in page.get("check_runs", [])
+              if run.get("name") == "Android CI / Required checks"
+          ]
+          if not runs:
+              raise SystemExit("SIGNING_CI_GATE_MISSING: no Android CI / Required checks run exists for this exact main SHA.")
+          runs.sort(key=lambda run: run.get("started_at") or run.get("created_at") or "")
+          latest = runs[-1]
+          if latest.get("status") != "completed" or latest.get("conclusion") != "success":
+              raise SystemExit(
+                  "SIGNING_CI_GATE_NOT_GREEN: latest exact-SHA required check "
+                  f"has status={latest.get('status')!r}, conclusion={latest.get('conclusion')!r}."
+              )
+          print(f"Exact-main Android CI required check passed: run/check {latest.get('id')} on {latest.get('head_sha')}.")
+          PY
+
+      - name: Require protected signing Environment and main-only deployment policy
+        env:
+          GH_TOKEN: \${{ github.token }}
+          REPOSITORY: \${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPOSITORY/environments/android-production-signing" \
+            > "$RUNNER_TEMP/signing-environment.json"
+          policy_mode="$(python3 - "$RUNNER_TEMP/signing-environment.json" <<'PY'
+          import json
+          import sys
+
+          environment = json.load(open(sys.argv[1], encoding="utf-8"))
+          rules = environment.get("protection_rules") or []
+          reviewer_rules = [
+              rule for rule in rules
+              if rule.get("type") == "required_reviewers" and rule.get("reviewers")
+          ]
+          if not reviewer_rules:
+              raise SystemExit("SIGNING_ENVIRONMENT_UNPROTECTED: required reviewers are not configured.")
+          policy = environment.get("deployment_branch_policy")
+          if not isinstance(policy, dict):
+              raise SystemExit("SIGNING_ENVIRONMENT_BRANCH_POLICY_MISSING: deployment branch restriction is required.")
+          if policy.get("protected_branches") is True:
+              print("protected")
+          elif policy.get("custom_branch_policies") is True:
+              print("custom")
+          else:
+              raise SystemExit("SIGNING_ENVIRONMENT_BRANCH_POLICY_MISSING: restrict deployments to protected branches or an explicit main-only custom policy.")
+          PY
+          )"
+          if [[ "$policy_mode" == "custom" ]]; then
+            gh api --paginate --slurp \
+              "repos/$REPOSITORY/environments/android-production-signing/deployment-branch-policies?per_page=100" \
+              > "$RUNNER_TEMP/signing-branch-policies.json"
+            python3 - "$RUNNER_TEMP/signing-branch-policies.json" <<'PY'
+          import json
+          import sys
+
+          pages = json.load(open(sys.argv[1], encoding="utf-8"))
+          names = {
+              policy.get("name")
+              for page in pages
+              for policy in page.get("branch_policies", [])
+          }
+          if names != {"main"}:
+              raise SystemExit(f"SIGNING_ENVIRONMENT_BRANCH_POLICY_INVALID: expected only main, found {sorted(names)!r}.")
+          print("Signing Environment custom deployment policy allows only main.")
+          PY
+          else
+            echo "Signing Environment restricts deployment to protected branches; workflow is main-only."
+          fi
+
   build:
-    name: Sign, verify, and retain internal APK artifact
+    name: Sign, verify, checksum, and retain internal APK artifact
+    needs: verify-main-ci
     if: github.ref == 'refs/heads/main' && inputs.confirm_signing == true
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
-      name: production-signing
+      name: android-production-signing
     permissions:
       contents: read
     env:
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      EXPECTED_SIGNING_CERT_SHA256: ${{ secrets.EXPECTED_SIGNING_CERT_SHA256 }}
+      ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+      EXPECTED_SIGNING_CERT_SHA256: \${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
     steps:
-      - name: Check out main without persisting credentials
+      - name: Check out exact main SHA without persisting credentials
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
-          ref: main
+          ref: \${{ github.sha }}
           persist-credentials: false
 
       - name: Set up JDK 21
@@ -60,8 +159,8 @@ jobs:
         run: |
           set -euo pipefail
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD EXPECTED_SIGNING_CERT_SHA256; do
-            if [[ -z "${!name:-}" ]]; then
-              echo "APP_RELEASE_SIGNING_INPUTS_MISSING: required environment secret $name is not configured." >&2
+            if [[ -z "\${!name:-}" ]]; then
+              echo "APP_RELEASE_SIGNING_INPUTS_MISSING: required Environment secret/variable $name is not configured." >&2
               exit 1
             fi
           done
@@ -78,20 +177,26 @@ jobs:
       - name: Add Android build-tools to PATH
         run: echo "$ANDROID_HOME/build-tools/37.0.0" >> "$GITHUB_PATH"
 
-      - name: Build production-signed APK
+      - name: Build production-signed APK from the CI-validated main SHA
         run: gradle --no-daemon --console=plain :app:assembleRelease
 
       - name: Verify APK signature and approved certificate fingerprint
         run: bash scripts/verify-apk-signature.sh app/build/outputs/apk/release/app-release.apk
 
+      - name: Generate signed APK SHA-256 checksum
+        working-directory: app/build/outputs/apk/release
+        run: sha256sum app-release.apk > app-release.apk.sha256
+
       - name: Remove ephemeral signing keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/production-signing.keystore"
 
-      - name: Upload signed internal APK artifact (no GitHub Release)
+      - name: Upload signed internal APK and checksum (no GitHub Release)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: production-signed-app-apk-${{ github.run_number }}
-          path: app/build/outputs/apk/release/app-release.apk
+          name: production-signed-app-apk-\${{ github.run_number }}-\${{ github.sha }}
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 7
