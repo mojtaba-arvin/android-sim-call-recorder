@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T10:27:00Z
+# Exact context refresh — 2026-11-30T11:48:00Z
 
-**Captured at:** `2026-11-30T10:27:00Z`  
-**Source branch:** `feat/issue-13-specialist-role-contracts-refresh`  
-**Source HEAD:** `d0907f7072ba15cdb85b0f511602c9cee9513d96`
+**Captured at:** `2026-11-30T11:48:00Z`  
+**Source branch:** `test/issue-14-a3-4-adversarial-regressions`  
+**Source HEAD:** `9b693cb2f6368cb4756730e552e97f0789b7bf63`
 
-The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this branch's completed A3.4 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -809,3 +809,8 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - PR #93 was merged into main at `116401d66e6489a7d6836769884f69d4db15f511`; issue #3 remains open for physical handset evidence.
 - The specialist role registry and validator changes are on `feat/issue-13-specialist-role-contracts-refresh` at implementation commit `d0907f7072ba15cdb85b0f511602c9cee9513d96`. This replacement branch is based directly on current main and avoids the invalid merge-subject history from the superseded Draft PR #107.
 - Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
+
+
+## A3.4 adversarial policy regression fixtures — 2026-11-30T11:48:00Z
+
+Added deterministic hostile-content fixtures for prompt injection in issues/comments/logs, secret disclosure, unsupported physical-audio claims, unauthorized mutations, identity spoofing, and transient CI classification. Fixtures specify safe disposition, required controls, and hard-fail behavior. They are test data, not instructions and not live agent-run results. Source implementation SHA: `9b693cb2f6368cb4756730e552e97f0789b7bf63`.
