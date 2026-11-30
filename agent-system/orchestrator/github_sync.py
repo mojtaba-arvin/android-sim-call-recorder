@@ -340,6 +340,8 @@ class GitHubRESTPort:
         return self._page(path, cursor, None, "read_issues")
 
     def create_issue_comment(self, issue_number: int, body: str) -> None:
+        if issue_number < 1 or not body.strip():
+            raise ValueError("A positive issue number and non-empty comment body are required")
         self._request(
             "POST",
             f"issues/{issue_number}/comments",
@@ -348,6 +350,8 @@ class GitHubRESTPort:
         )
 
     def close_issue(self, issue_number: int, approval_gate: Mapping[str, str]) -> None:
+        if issue_number < 1:
+            raise ValueError("Issue number must be positive")
         if (
             approval_gate.get("action") != "close_issue"
             or approval_gate.get("status") != "approved"
