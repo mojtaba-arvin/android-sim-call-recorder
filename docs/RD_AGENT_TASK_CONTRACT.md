@@ -1,7 +1,8 @@
 # R&D Agent Task Contract
 
 Version: 1.0.0
-Schema: [task.schema.json](../agent-system/contracts/task.schema.json)
+Schema: [task.schema.json](../agent-system/contracts/task.schema.json)  
+Specialist roles: [specialist-roles.v1.json](../agent-system/contracts/specialist-roles.v1.json)
 Charter: [R&D Agent System Charter](RD_AGENT_CHARTER.md)
 Last reviewed: 2026-11-30
 
@@ -120,3 +121,8 @@ The local adapter maps semantic task grants to only these endpoints:
 
 The adapter has no endpoint for PR merge, branch deletion, force-push, release/tag, publication, workflow dispatch/cancel, repository permission changes, or ruleset changes. It requires the caller to inject a token and an explicit grant list; it never reads a token implicitly from the environment. The default grant list is empty (deny all). The GitHub connector inventory is separately revalidated by exact 89/89 name parity; the REST mapping above is a local adapter contract, not an expansion of connector permissions.
 
+
+
+## Specialist interface contracts
+
+The role registry defines seven specialist IDs, each with a closed input JSON Schema bound to its role ID, a closed role-specific output JSON Schema, a task-grant ceiling, forbidden high-risk actions, and explicit handoff conditions. A role ceiling is not a task grant: the task envelope must still provide the exact grants for the current session. The validator rejects missing/duplicate roles, unknown grants/actions, write access for read-only specialists, merge/release authority, open-ended schemas, and incomplete evidence/handoff outputs.

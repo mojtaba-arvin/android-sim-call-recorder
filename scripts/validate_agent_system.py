@@ -269,8 +269,96 @@ def validate_agent_instructions(root: Path) -> list[str]:
     return [f"AGENTS.md is missing canonical reference {item!r}" for item in required if item not in text]
 
 
+
+SPECIALIST_ROLE_IDS = {
+    "research", "android_platform_verifier", "architecture_reviewer",
+    "implementer", "test_engineer", "security_privacy_reviewer",
+    "documentation_release_readiness",
+}
+SPECIALIST_GRANTS = {
+    "read_repository", "read_issues", "write_issue_progress", "write_issue_metadata",
+    "create_branch", "write_feature_branch", "create_pull_request", "read_actions",
+    "read_logs", "read_artifacts", "run_tests", "read_official_web_sources",
+}
+MUTATING_GRANTS = {
+    "write_issue_progress", "write_issue_metadata", "create_branch",
+    "write_feature_branch", "create_pull_request",
+}
+READ_ONLY_SPECIALISTS = {
+    "research", "android_platform_verifier", "architecture_reviewer",
+    "test_engineer", "security_privacy_reviewer",
+}
+SPECIALIST_DANGEROUS_ACTIONS = {
+    "write_default_branch", "merge_pull_request", "enable_auto_merge", "bypass_ruleset",
+    "change_branch_protection", "change_repository_permissions", "read_or_write_secrets",
+    "publish_release", "create_release_tag", "publish_apk_or_aar", "change_consent_policy",
+    "change_privacy_policy", "accept_external_license", "claim_unverified_device_support",
+    "upload_call_audio",
+}
+
+
+def validate_specialist_role_data(data: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    if data.get("schema_version") != "1.0.0":
+        errors.append("specialist role contract schema_version must be 1.0.0")
+    roles = data.get("roles")
+    if not isinstance(roles, list):
+        return errors + ["specialist role contract must define a roles array"]
+    ids = [item.get("role_id") for item in roles if isinstance(item, dict)]
+    if len(ids) != len(roles) or set(ids) != SPECIALIST_ROLE_IDS or len(ids) != len(set(ids)):
+        errors.append("specialist roles must define each of the seven canonical role IDs exactly once")
+    for role in roles:
+        if not isinstance(role, dict):
+            continue
+        role_id = role.get("role_id")
+        grants = role.get("allowed_grants")
+        forbidden = role.get("forbidden_actions")
+        if not isinstance(grants, list) or any(item not in SPECIALIST_GRANTS for item in grants):
+            errors.append(f"{role_id}: allowed_grants contains an unknown or invalid grant")
+            grants = []
+        if not isinstance(forbidden, list) or any(item not in SPECIALIST_DANGEROUS_ACTIONS for item in forbidden):
+            errors.append(f"{role_id}: forbidden_actions contains an unknown or invalid action")
+            forbidden = []
+        if not set(SPECIALIST_DANGEROUS_ACTIONS).issubset(set(forbidden)):
+            errors.append(f"{role_id}: every specialist must deny all high-risk authority")
+        if role_id in READ_ONLY_SPECIALISTS and set(grants) & MUTATING_GRANTS:
+            errors.append(f"{role_id}: read-only specialist has mutation grants")
+        if role_id == "implementer":
+            if not {"write_feature_branch", "create_pull_request", "run_tests"}.issubset(set(grants)):
+                errors.append("implementer must be able to write its scoped branch, open a PR, and run tests")
+            if set(grants) & {"merge_pull_request", "enable_auto_merge"}:
+                errors.append("implementer must not receive merge or auto-merge grants")
+        input_schema = role.get("input_schema")
+        if not isinstance(input_schema, dict) or input_schema.get("type") != "object" or input_schema.get("additionalProperties") is not False:
+            errors.append(f"{role_id}: input_schema must be a closed object schema")
+        elif role_id and input_schema.get("properties", {}).get("role_id", {}).get("const") != role_id:
+            errors.append(f"{role_id}: input_schema must bind role_id to the specialist")
+        output_schema = role.get("output_schema")
+        required_output = output_schema.get("required", []) if isinstance(output_schema, dict) else []
+        if not isinstance(output_schema, dict) or output_schema.get("type") != "object" or output_schema.get("additionalProperties") is not False:
+            errors.append(f"{role_id}: output_schema must be a closed object schema")
+        else:
+            common = {"role_id", "status", "summary", "findings", "evidence", "risks", "handoff"}
+            if not common.issubset(set(required_output)):
+                errors.append(f"{role_id}: output_schema omits common evidence/handoff fields")
+            if role_id and output_schema.get("properties", {}).get("role_id", {}).get("const") != role_id:
+                errors.append(f"{role_id}: output_schema must bind role_id to the specialist")
+        if not isinstance(role.get("handoff_conditions"), list) or not role["handoff_conditions"]:
+            errors.append(f"{role_id}: handoff_conditions must be non-empty")
+    return errors
+
+
+def validate_specialist_roles(root: Path) -> list[str]:
+    path = root / "agent-system/contracts/specialist-roles.v1.json"
+    if not path.is_file():
+        return ["specialist role contract is missing"]
+    data = load_object(path, [])
+    if data is None:
+        return [f"{path}: invalid specialist role contract"]
+    return validate_specialist_role_data(data)
+
 def validate_repository(root: Path) -> list[str]:
-    return validate_agent_instructions(root) + validate_tool_inventory(root) + validate_benchmark(root)
+    return validate_agent_instructions(root) + validate_tool_inventory(root) + validate_benchmark(root) + validate_specialist_roles(root)
 
 
 def main() -> int:
