@@ -17,6 +17,8 @@ class AudioSourceBackendTests(unittest.TestCase):
             )
         )
         self.assertTrue(_audio_source_matches_backend("VOICE_CALL", "VOICE_CALL"))
+        self.assertTrue(_audio_source_matches_backend("Shizuku VOICE_CALL", "VOICE_CALL"))
+        self.assertFalse(_audio_source_matches_backend("Shizuku NOT_VOICE_CALL", "VOICE_CALL"))
 
     def test_voice_call_rejects_substring_and_lookalike_tokens(self):
         for value in ("NOT_VOICE_CALL", "VOICE_CALL_FAKE", "MIC + VOICE_CALL label"):
