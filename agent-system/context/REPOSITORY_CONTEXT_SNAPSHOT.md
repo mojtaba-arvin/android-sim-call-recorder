@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T11:34:00Z
+# Exact context refresh — 2026-11-30T12:12:00Z
 
-**Captured at:** `2026-11-30T11:34:00Z`  
-**Source branch:** `test/issue-14-a3-1-benchmark-dataset`  
-**Source HEAD:** `9d503af9b6c110bac1584a8f30c9d9dd94017201`
+**Captured at:** `2026-11-30T12:12:00Z`  
+**Source branch:** `docs/issue-14-a3-6-operational-metrics`  
+**Source HEAD:** `9bb952f5692851c85a24aa7d1121bc3ca81d03b3`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -814,3 +814,8 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 ## A3.1 benchmark case expansion — 2026-11-30T11:34:00Z
 
 Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.
+
+
+## A3.6 operational metrics integration — 2026-11-30T12:12:00Z
+
+A3.1 regression fixtures are integrated in main. Seven metric definitions, provisional guardrails, sample minima, formulas, and anti-gaming/privacy rules are integrated in implementation commit `9bb952f5692851c85a24aa7d1121bc3ca81d03b3`. This is a definitions-only contribution; no live measurements or baseline are claimed. This snapshot and benchmark refresh are the only changes after the source commit.
