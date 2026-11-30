@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T09:55:00Z`  
+**Captured at:** `2026-11-30T08:50:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `effa3309b29ab279dcdee9e8e9ef57c82a9accce`
+**Source HEAD:** `ddfe9515da96617b199f553367e7fe801f129da6`
 
 ## Current governance state
 
@@ -741,3 +741,12 @@ These corrections are on Foundation SHA `0e7f91702b561d2e2fb67e3232b53c4c7d27974
 ### Foundation integration — 2026-11-21 13:49 UTC
 
 A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at `c18c7c6ced9e413abc8c800a3a08642b979bb069` after its exact-head Agent system contracts and Android CI checks both passed. This is an integration into the stacked Foundation branch only; `main` is unchanged. The A0 context/benchmark PR #22 must now validate against this new Foundation head, including the newly merged tool inventory and its AGENTS references.
+
+
+## Issue #80 — commit identity policy
+
+- PR #92 adds `COMMIT_IDENTITY.md`, `scripts/check_commit_identity.py`, fixture self-tests, and exact pull-request commit author/committer validation.
+- The Android CI `changes` job now runs both canonical branch-name validation and commit identity validation before path classification. The required aggregate remains the single branch-protection check.
+- The validator uses read-only `contents` and `pull-requests` permissions, allows only explicitly labelled genuine GitHub Actions/Dependabot commits, and never rewrites historical authorship.
+- The branch was synchronized with current main through temporary PR #97 and normal merge commit `ddfe9515da96617b199f553367e7fe801f129da6`. Fresh exact-head CI is pending.
+
