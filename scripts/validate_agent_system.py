@@ -372,7 +372,7 @@ REGISTRY_CATEGORIES = {
 }
 REGISTRY_SENSITIVE_KEYS = {
     "phone", "phonenumber", "iccid", "subscriptionid", "subscriberid", "imei", "imsi",
-    "deviceserial", "serialnumber", "accesstoken", "token", "secret", "pairingsecret",
+    "deviceserial", "serialnumber", "deviceid", "androidid", "macaddress", "email", "address", "cookie", "authorization", "accesstoken", "token", "secret", "pairingsecret",
     "rawaudio", "audiosample", "audiosamples", "recordingpath", "recordingfile",
     "callcontent", "callaudio",
 }
