@@ -114,7 +114,7 @@ class CommitMessageValidationTests(unittest.TestCase):
         ]
         with patch("validate_commit_message.fetch_pr_commits", return_value=with_footer):
             errors = validate_pull_request(event, "token")
-        self.assertFalse(any("BREAKING CHANGE" in error for error in errors))
+        self.assertFalse(any("BREAKING CHANGE" in error for error in errors), repr(errors))
 
     def test_pagination_fetches_every_page_and_requires_terminal_page(self):
         class Headers(dict):
