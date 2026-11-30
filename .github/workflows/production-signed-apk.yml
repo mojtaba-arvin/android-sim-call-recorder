@@ -1,6 +1,12 @@
 name: Build production-signed APK artifact
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/production-signed-apk.yml"
+      - "docs/PRODUCTION_APK_SIGNING.md"
+      - "docs/APP_RELEASE_SIGNING.md"
   workflow_dispatch:
     inputs:
       confirm_signing:
@@ -18,7 +24,7 @@ concurrency:
 jobs:
   verify-main-ci:
     name: Verify exact-main CI and signing environment protection
-    if: github.ref == 'refs/heads/main' && inputs.confirm_signing == true
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_signing == true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -117,7 +123,7 @@ jobs:
   build:
     name: Sign, verify, checksum, and retain internal APK artifact
     needs: verify-main-ci
-    if: github.ref == 'refs/heads/main' && inputs.confirm_signing == true
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_signing == true
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
