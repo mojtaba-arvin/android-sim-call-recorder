@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:26:00Z
+# Live state refresh — 2026-11-30T08:27:00Z
 
-**Captured at:** `2026-11-30T08:26:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `3d570b1b79b95c274dd4a93b6f80745f229083be`
+**Captured at:** `2026-11-30T08:27:00Z`  
+**Source branch:** `feat/issue-13-specialist-role-contracts`  
+**Source HEAD:** `d5b838f0aacb78194d276602242722227f003af1`
 
 ## Current governance state
 
@@ -781,3 +781,8 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 ## Issue #13 execution refresh — 2026-11-30
 
 PR #107 adds seven versioned specialist role definitions with closed role-bound input/output schemas, role-specific grant ceilings, common high-risk denials, evidence/handoff fields, CI validation, and negative tests for role-boundary violations. No live agent execution, device support claim, or release authority is introduced.
+
+
+## Issue #13 execution refresh — 2026-11-30
+
+PR #107 is synchronized with the latest main, including the canonical issue-title convention. The seven specialist input/output contracts, grant ceilings, high-risk denials, evidence/handoff schemas, validator, and negative tests remain on this branch. Exact-head Android CI and Agent System Contracts must pass before merge.
