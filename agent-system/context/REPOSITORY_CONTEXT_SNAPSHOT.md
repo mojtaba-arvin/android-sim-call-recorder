@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:18:00Z
+# Exact context refresh — 2026-11-30T12:40:00Z
 
-**Captured at:** `2026-11-30T12:18:00Z`  
-**Source branch:** `feat/issue-14-a3-3-evidence-validator`  
-**Source HEAD:** `058aab5387de97979c65ac1f0205198234196f62`
+**Captured at:** `2026-11-30T12:40:00Z`  
+**Source branch:** `docs/issue-14-a3-6-operational-metrics`  
+**Source HEAD:** `99b3be053c1da989a6e871e301b4ff53c17317f5`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -824,3 +824,8 @@ A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b
 ## A3.3 post-A3.2 synchronization — 2026-11-30T12:18:00Z
 
 A3.1 benchmark cases and A3.2 deterministic task evaluator are now merged in main at `b18e52d34d83da94596217e3cb56c497334e7847`. The A3.3 evidence validator is synchronized with both and integrated at `058aab5387de97979c65ac1f0205198234196f62`. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.6 post-evidence-validator synchronization — 2026-11-30T12:40:00Z
+
+A3.1 benchmark cases, A3.2 task evaluator, and A3.3 evidence provenance validator are merged in main at `543493f9f97750abf7e3a47ce2b3137ee6c0be22`. The A3.6 operational metric definitions are synchronized in implementation commit `99b3be053c1da989a6e871e301b4ff53c17317f5`. This is a definitions-only artifact; no live metrics or baseline are claimed. This snapshot and benchmark refresh are the only changes after the source commit.
