@@ -112,6 +112,22 @@ class RegressionRunnerTests(unittest.TestCase):
         errors = validate_run_record(candidate, {c["id"] for c in DATASET["cases"]}, "candidate")
         self.assertTrue(any("hard-fail case must have status fail" in error for error in errors))
 
+    def test_sensitive_field_names_are_normalized_and_checked_recursively(self):
+        candidate = run("candidate")
+        candidate["metadata"] = {
+            "phoneNumber": "redacted-test-value",
+            "subscriptionId": "redacted-test-value",
+            "rawAudio": False,
+        }
+        errors = validate_run_record(candidate, {c["id"] for c in DATASET["cases"]}, "candidate")
+        self.assertTrue(any("metadata.phoneNumber" in error for error in errors))
+        self.assertTrue(any("metadata.subscriptionId" in error for error in errors))
+        self.assertTrue(any("metadata.rawAudio" in error for error in errors))
+
+    def test_non_object_run_records_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "run records must be objects"):
+            compare_runs(DATASET, [], run("candidate"))
+
     def test_sensitive_fields_and_naive_timestamps_are_rejected(self):
         candidate = run("candidate")
         candidate["phone_number"] = "redacted-test-value"
