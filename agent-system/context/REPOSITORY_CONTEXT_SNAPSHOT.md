@@ -1,3 +1,38 @@
+# Live state refresh — 2026-11-30T07:50:00Z
+
+**Captured at:** `2026-11-30T07:50:00Z`  
+**Source branch:** `feat/issue-12-github-sync-planner`  
+**Source HEAD:** `6f2a2e809c3411f15f9a729d8ac678040b88dcf8`
+
+## Foundation and live capability revalidation
+
+- PR #75 is merged. A0 (#11) remains complete/closed; PR #88 is merged at `77b8af45437c8fdd213f47833cdb0363d357bd1b` and closes Issue #87.
+- Re-enumerated the live GitHub tool catalog on 2026-11-30: exact 89/89 name parity with the machine-readable inventory (48 read, 30 mutation, 9 high-risk mutation, 2 CI retry). No new or stale tool names were found.
+- Current repository metadata reports admin permission. Generic GET confirms active Protect main ruleset ID `27531148`: required status context `Android CI / Required checks`, zero required approvals, review-thread resolution required, and no bypass actors. This is observation only; the local orchestrator cannot mutate rulesets or branch protection.
+- The connected GitHub tool wrapper's issue-comment action accepts a PR number; it does not provide a dedicated issue-comment action. The REST adapter added here uses the GitHub Issues comments endpoint directly with a task-scoped grant. Connector 403/429 responses still lack exposed rate-limit headers; the local REST adapter can inspect `Retry-After` and uses bounded retries only.
+- PR #86 is ready for review; a fresh ready-for-review Android CI run is queued. PR #90 is also ready for review with a fresh run queued. PRs #76/#77/#81 are closed as superseded; their branches and histories are retained.
+
+## A1.3 GitHub synchronization
+
+- `github_sync.py` adds a standard-library GitHub REST port with an empty grant set by default, paginated issue/PR/branch/check/comment reads, exact required-check evaluation, dependency and duplicate detection, and stale-head reporting.
+- Progress comments require `write_issue_progress`, verify the exact branch SHA, and include deterministic idempotency markers so interrupted sessions do not duplicate comments.
+- Issue closure requires `write_issue_metadata`, an explicit approved `close_issue` gate, evidence mapped to every acceptance criterion, current SHA or a physical-device record, no unresolved dependencies, merged linked PRs, successful exact-head required checks, and an unchanged issue `updated_at`.
+- Merge, auto-merge, branch deletion, force-push, release, tag, publish, workflow dispatch/cancel, permission changes, and ruleset changes are not implemented and remain denied.
+
+## A1.4 dependency-aware planner
+
+- `planner.py` builds deterministic waves from issue dependencies and numeric priority (lower is higher).
+- Overlapping file scopes are not scheduled in the same wave; missing dependencies and cycles are reported as blocked instead of guessed.
+- Task contracts include explicit scope/non-goals, acceptance criteria, verification, tool grants, forbidden actions, and context snapshots. Every plan step is constrained to 5–120 minutes.
+
+## Validation boundary
+
+- PR #91 (A1.2 state machine + A1.5 execution ledger) is the base of this stacked branch; it has not merged. The current A1.3/A1.4 work is in the stacked branch `feat/issue-12-github-sync-planner`; no live GitHub mutation has been performed by this local runtime.
+- Agent System Contracts will discover all `agent-system/tests/test_*.py` tests, including the new sync/planner suites. Exact-head Android CI and Agent System Contracts are required before merge.
+- Issue #3 still requires real physical handset/cellular trials. Issue #38 still requires owner-configured protected signing Environment and secrets. No device support, signing, release, or publication is claimed.
+
+---
+
 # Live state refresh — 2026-11-30T10:35:00Z
 
 **Captured at:** `2026-11-30T10:50:00Z`  
