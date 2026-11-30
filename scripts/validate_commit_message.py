@@ -33,7 +33,12 @@ class ValidationError(ValueError):
     pass
 
 
-def validate_message(message: str, *, allow_generated_merge: bool = True, require_breaking_footer: bool = True) -> None:
+def validate_message(
+    message: str,
+    *,
+    allow_generated_merge: bool = True,
+    require_breaking_footer: bool = True,
+) -> None:
     if not isinstance(message, str) or not message.strip():
         raise ValidationError("commit message is empty")
     if "\r" in message or "\x00" in message:
@@ -128,8 +133,12 @@ def fetch_pr_commits(api_url: str, token: str, opener=urllib.request.urlopen) ->
     return commits
 
 
-def validate_pull_request(event: dict[str, Any], token: str, api_url: str = "https://api.github.com",
-                          opener=urllib.request.urlopen) -> list[str]:
+def validate_pull_request(
+    event: dict[str, Any],
+    token: str,
+    api_url: str = "https://api.github.com",
+    opener=urllib.request.urlopen,
+) -> list[str]:
     pr = event.get("pull_request")
     repository = event.get("repository")
     if not isinstance(pr, dict) or not isinstance(repository, dict):
@@ -146,7 +155,7 @@ def validate_pull_request(event: dict[str, Any], token: str, api_url: str = "htt
         errors.append(f"PR title: {exc}")
     commits = fetch_pr_commits(f"{api_url.rstrip('/')}/repos/{full_name}/pulls/{number}", token, opener)
     if HEADER.fullmatch(title) and HEADER.fullmatch(title).group("breaking"):
-        if not any(re.search(r"(?m)^BREAKING CHANGE: \\S.*$", item["commit"]["message"]) for item in commits):
+        if not any(re.search(r"(?m)^BREAKING CHANGE: \S.*$", item["commit"]["message"]) for item in commits):
             errors.append("PR title: a '!' breaking marker requires a non-empty BREAKING CHANGE: footer in a PR commit message")
     for index, item in enumerate(commits, start=1):
         message = item["commit"]["message"]
