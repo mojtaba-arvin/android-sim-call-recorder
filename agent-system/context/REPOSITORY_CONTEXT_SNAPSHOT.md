@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:08:00Z
+# Live state refresh — 2026-11-30T08:10:00Z
 
-**Captured at:** `2026-11-30T08:08:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `6f82b1b507aecd665c096bc94f321414d6041d1e`
+**Captured at:** `2026-11-30T08:10:00Z`  
+**Source branch:** `test/issue-2-service-start-strategy-revalidation`  
+**Source HEAD:** `0b74b45821bdb64cdde0e8270f3a02768ec9f071`
 
 ## Current governance state
 
@@ -763,3 +763,8 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 ## Issue #2 execution refresh — 2026-11-30
 
 PR #89's fresh-profile service-start adapter, no-fallback tests, persisted strategy diagnostics, and scrollable unavailable-recording details are in this branch. The previous API 26 failure was traced to the test's missing scroll container; exact-head CI must now rerun.
+
+
+## Issue #2 execution refresh — 2026-11-30
+
+PR #89's fresh-profile service-start adapter, no-fallback tests, persisted strategy diagnostics, and scrollable unavailable-recording details are in this branch. The previous API 26 failure was traced to the test's missing scroll container; exact-head CI is running against the synchronized branch.
