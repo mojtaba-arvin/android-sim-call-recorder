@@ -112,6 +112,9 @@ def fetch_pr_commits(api_url: str, token: str, opener=urllib.request.urlopen) ->
         for item in payload:
             if not isinstance(item, dict) or not isinstance(item.get("commit"), dict):
                 raise ValidationError("GitHub returned malformed commit data")
+            sha = item.get("sha")
+            if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+                raise ValidationError("GitHub returned a commit without a valid full SHA")
             message = item["commit"].get("message")
             if not isinstance(message, str) or not message:
                 raise ValidationError("GitHub returned a commit without a message")
