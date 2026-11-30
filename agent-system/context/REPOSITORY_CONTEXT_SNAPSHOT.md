@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T08:35:00Z`  
+**Captured at:** `2026-11-30T09:55:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `25fd01bf9798cacf645dd0406bd738a07f052f10`
+**Source HEAD:** `f6fd2e6d56d22830612b97a3012f6ab795fce2f7`
 
 ## Current governance state
 
@@ -748,4 +748,13 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - PR #90 adds a manual-only protected signing workflow and operator documentation. It does not configure signing secrets or a protected GitHub Environment, create a release, publish an APK/AAB, or claim a signed artifact exists.
 - The branch was synchronized with the latest main through temporary PR #95, merged with a normal two-parent merge commit `25fd01bf9798cacf645dd0406bd738a07f052f10`. No force-push, reset, squash, or history rewrite was used.
 - PR #90 still requires fresh exact-head Android CI and Agent System Contracts before feature merge. Owner configuration of signing Environment/secrets remains external and is not simulated.
+
+
+## Issue #2 — service-start strategy and persisted capture evidence
+
+- PR #89 adds Compose instrumentation coverage for the persisted Shizuku strategy, actual `VOICE_CALL` audio source, and channel count.
+- The recording-details UI now shows the same persisted mode/source/channel summary and diagnostics in both normal playback and missing-WAV states; missing files no longer hide the capture evidence.
+- The test scrolls the vertical details surface before asserting. Earlier API 35 reports exposed the missing-file UI gap; previous API 24/26/35 runs also had ADB device-offline infrastructure failures.
+- The branch was synchronized with current main through temporary PR #96 and again after PR #90 through temporary PR #103, both using normal merge commits. Fresh exact-head CI is pending.
+- Physical two-way capture still requires real handset/SIM/carrier evidence tracked separately in #3.
 
