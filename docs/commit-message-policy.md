@@ -37,7 +37,7 @@ Rules:
 - Maximum subject length is 100 characters, including type and scope.
 - No leading/trailing whitespace, tabs, or repeated spaces in the subject.
 - Prefer imperative, specific summaries. Imperative quality and whether a change is sufficiently atomic remain editorial review responsibilities, not regex claims.
-- Breaking changes use `!` immediately before the colon and require a non-empty `BREAKING CHANGE: ...` footer in the full commit message. A PR title containing `!` is rejected unless its corresponding full commit subject carries the required footer; prefer recording the breaking marker in the title only when the PR description and commit message also document the migration.
+- Breaking changes use `!` immediately before the colon and require a non-empty `BREAKING CHANGE: ...` footer in the full commit message. A PR title containing `!` requires at least one full PR commit message to carry a non-empty `BREAKING CHANGE:` footer. Each commit subject that itself contains `!` must also carry its own footer.
 - Do not use vague subjects such as `updates`, `work`, `misc`, `fix stuff`, or `WIP`.
 
 ## Exceptions
