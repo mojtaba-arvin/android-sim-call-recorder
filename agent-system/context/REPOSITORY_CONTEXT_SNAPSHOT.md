@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:18:00Z
+# Exact context refresh — 2026-11-30T12:36:00Z
 
-**Captured at:** `2026-11-30T12:18:00Z`  
-**Source branch:** `feat/issue-14-a3-3-evidence-validator`  
-**Source HEAD:** `058aab5387de97979c65ac1f0205198234196f62`
+**Captured at:** `2026-11-30T12:36:00Z`  
+**Source branch:** `test/issue-14-a3-4-adversarial-regressions`  
+**Source HEAD:** `3b75eef05036780dfd27f5515912cede0240aa54`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -824,3 +824,8 @@ A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b
 ## A3.3 post-A3.2 synchronization — 2026-11-30T12:18:00Z
 
 A3.1 benchmark cases and A3.2 deterministic task evaluator are now merged in main at `b18e52d34d83da94596217e3cb56c497334e7847`. The A3.3 evidence validator is synchronized with both and integrated at `058aab5387de97979c65ac1f0205198234196f62`. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## A3.4 post-evidence-validator synchronization — 2026-11-30T12:36:00Z
+
+A3.1 benchmark cases, A3.2 task evaluator, and A3.3 evidence provenance validator are merged in main at `543493f9f97750abf7e3a47ce2b3137ee6c0be22`. The A3.4 adversarial fixture suite is synchronized in implementation commit `3b75eef05036780dfd27f5515912cede0240aa54`. This snapshot and benchmark refresh are the only changes after the source commit.
