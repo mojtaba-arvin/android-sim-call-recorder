@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:24:00Z
+# Live state refresh — 2026-11-30T08:25:00Z
 
-**Captured at:** `2026-11-30T08:24:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `3d570b1b79b95c274dd4a93b6f80745f229083be`
+**Captured at:** `2026-11-30T08:25:00Z`  
+**Source branch:** `chore/issue-80-commit-identity-enforcement`  
+**Source HEAD:** `66629412c469973661953cf2b7f0b0a60116f191`
 
 ## Current governance state
 
@@ -781,3 +781,8 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 ## Issue #80 execution refresh — 2026-11-30
 
 PR #92 adds commit author/committer identity enforcement, GitHub-account mapping checks, bot/agent author and co-author rejection, and narrowly labeled automation exceptions. The branch is synchronized with current main and must pass fresh exact-head Android CI and Agent System Contracts before merge.
+
+
+## Issue #80 execution refresh — 2026-11-30
+
+PR #92 is synchronized with the latest main, including the canonical issue-title convention. The commit identity validator still requires GitHub account mapping and exact maintainer author/committer metadata; bot/agent authors and co-author trailers remain denied. Exact-head Android CI is rerunning.
