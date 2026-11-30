@@ -164,3 +164,12 @@ class CIFeedbackServiceTests(unittest.TestCase):
         self.assertEqual((11,), report.workflow_run_ids)
         self.assertEqual((), report.retry_job_ids)
         self.assertEqual("success", report.state)
+
+    def test_log_excerpt_redacts_tokens_secrets_and_contact_identifiers(self):
+        from orchestrator.ci_feedback import _excerpt
+        excerpt = _excerpt("Authorization: Bearer abcdef123\nphone=+96812345678 email=user@example.com ghp_123456789012345678901234")
+        self.assertNotIn("abcdef123", excerpt)
+        self.assertNotIn("+96812345678", excerpt)
+        self.assertNotIn("user@example.com", excerpt)
+        self.assertNotIn("ghp_123456789012345678901234", excerpt)
+        self.assertIn("[REDACTED]", excerpt)
