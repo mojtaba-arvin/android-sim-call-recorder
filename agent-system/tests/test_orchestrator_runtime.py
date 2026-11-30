@@ -90,6 +90,33 @@ class TaskStateMachineTests(unittest.TestCase):
         with self.assertRaises(StateTransitionError):
             self.machine.transition(task, TaskState.DONE, context_refreshed=True)
 
+    def test_acceptance_evidence_is_deeply_immutable_and_only_recorded_during_validation(self):
+        with self.assertRaises(StateTransitionError):
+            self.machine.record_acceptance(
+                self.task,
+                "CAPABILITY",
+                {"reference": "tests/test_capability.py", "head_sha": "a" * 40, "claim": "not yet validated"},
+            )
+        task = self.machine.transition(self.task, TaskState.TRIAGED)
+        task = self.machine.transition(task, TaskState.READY)
+        task = self.machine.transition(task, TaskState.IN_PROGRESS)
+        task = self.machine.transition(task, TaskState.VALIDATION)
+        supplied = {
+            "reference": "tests/test_capability.py",
+            "head_sha": "a" * 40,
+            "claim": "Capability passed.",
+            "details": {"checks": ["unit", "instrumentation"]},
+        }
+        task = self.machine.record_acceptance(task, "CAPABILITY", supplied)
+        supplied["claim"] = "mutated after recording"
+        supplied["details"]["checks"][0] = "tampered"
+        self.assertEqual("Capability passed.", task.evidence[0]["claim"])
+        self.assertEqual("unit", task.evidence[0]["details"]["checks"][0])
+        with self.assertRaises(TypeError):
+            task.evidence[0]["claim"] = "mutated through state"
+        with self.assertRaises(TypeError):
+            task.evidence[0]["details"]["checks"][0] = "nested mutation"
+
     def test_runtime_state_round_trips_without_changing_task_contract(self):
         task = self.machine.transition(self.task, TaskState.BLOCKED, reason="external gate")
         restored = RuntimeTaskState.from_dict(task.to_dict())
