@@ -32,7 +32,7 @@ A native Android (Kotlin) project investigating reliable SIM-call recording on r
 
 ## Beta installation
 
-See [the beta installation and capture guide](docs/INSTALLING_BETA.md) for sideload steps, Shizuku setup, fallback behavior, and device validation.
+See [the beta installation and capture guide](docs/INSTALLING_BETA.md) for sideload steps, Shizuku setup, fallback behavior, and device validation. For the current backend/API/route evidence level, see the [capture compatibility and support matrix](docs/COMPATIBILITY_MATRIX.md).
 
 ## SDK module and integration
 
