@@ -1,8 +1,8 @@
-# Live state refresh — 2026-11-30T08:15:00Z
+# Live state refresh — 2026-11-30T08:21:00Z
 
-**Captured at:** `2026-11-30T08:15:00Z`  
-**Source branch:** `docs/issue-78-issue-title-format`  
-**Source HEAD:** `1c97b125f0118d38aff701fe5a694381c13ec592`
+**Captured at:** `2026-11-30T08:21:00Z`  
+**Source branch:** `test/issue-2-service-start-strategy-revalidation`  
+**Source HEAD:** `71ff2c5e9912e3dc2b00c17e4b2c8e5c4196a75b`
 
 ## Current governance state
 
@@ -776,3 +776,13 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - The required format is `<type>(<scope>): <short, clear description>`, with an approved lowercase Conventional Commit type, lowercase kebab-case scope, imperative summary, and no trailing period.
 - `AGENTS.md` is the authoritative repository-local policy; historical issue titles are not rewritten.
 - Replacement PR #95 carries the policy change and must pass exact-head Android CI and Agent System Contracts before merge.
+
+
+## Issue #2 execution refresh — 2026-11-30
+
+PR #89's service-start adapter takes a fresh capability snapshot immediately before backend invocation, refuses microphone fallback after Shizuku loss, and exposes persisted strategy/source details in the unavailable-recording state. The Compose unavailable state is scrollable. Earlier API 26 Maven Central 429 was transient infrastructure; exact-head CI is pending on this synchronized branch.
+
+
+## Issue #2 execution refresh — 2026-11-30
+
+PR #89 is synchronized with the latest main (including PR #106). The fresh-profile service-start adapter, no-fallback tests, persisted strategy diagnostics, and scrollable unavailable-recording details are in the branch. Previous API 26 Maven Central 429 was a transient dependency-service failure; exact-head CI is now rerunning.
