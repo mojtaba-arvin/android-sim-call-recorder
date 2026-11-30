@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T09:10:00Z`  
+**Captured at:** `2026-11-30T08:35:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `fd6a27adbcf5c95c37dfd88ad261cf572fcc10b0`
+**Source HEAD:** `25fd01bf9798cacf645dd0406bd738a07f052f10`
 
 ## Current governance state
 
@@ -743,10 +743,9 @@ These corrections are on Foundation SHA `0e7f91702b561d2e2fb67e3232b53c4c7d27974
 A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at `c18c7c6ced9e413abc8c800a3a08642b979bb069` after its exact-head Agent system contracts and Android CI checks both passed. This is an integration into the stacked Foundation branch only; `main` is unchanged. The A0 context/benchmark PR #22 must now validate against this new Foundation head, including the newly merged tool inventory and its AGENTS references.
 
 
-## Issue #3 — physical-device evidence validation
+## Issue #38 — production signing preflight branch
 
-- PR #93 hardens the evidence validator and adds negative/positive fixture tests for device-trial records and source provenance.
-- Android CI runs the dedicated evidence-validator test suite in the `changes` job, alongside branch-name validation.
-- The branch was synchronized with current main through temporary PR #99 using a normal merge commit `fd6a27adbcf5c95c37dfd88ad261cf572fcc10b0`; no history rewrite or force-push was used.
-- This is validator/test readiness only. No handset, SIM, carrier, call-recording, or physical-device trial is claimed. Issue #3 remains open until real device evidence is supplied.
+- PR #90 adds a manual-only protected signing workflow and operator documentation. It does not configure signing secrets or a protected GitHub Environment, create a release, publish an APK/AAB, or claim a signed artifact exists.
+- The branch was synchronized with the latest main through temporary PR #95, merged with a normal two-parent merge commit `25fd01bf9798cacf645dd0406bd738a07f052f10`. No force-push, reset, squash, or history rewrite was used.
+- PR #90 still requires fresh exact-head Android CI and Agent System Contracts before feature merge. Owner configuration of signing Environment/secrets remains external and is not simulated.
 
