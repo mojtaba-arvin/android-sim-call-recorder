@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T08:35:00Z`  
+**Captured at:** `2026-11-30T09:25:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `25fd01bf9798cacf645dd0406bd738a07f052f10`
+**Source HEAD:** `d60f96048b1000e8837cee28cd50476da7978dd4`
 
 ## Current governance state
 
@@ -748,4 +748,13 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - PR #90 adds a manual-only protected signing workflow and operator documentation. It does not configure signing secrets or a protected GitHub Environment, create a release, publish an APK/AAB, or claim a signed artifact exists.
 - The branch was synchronized with the latest main through temporary PR #95, merged with a normal two-parent merge commit `25fd01bf9798cacf645dd0406bd738a07f052f10`. No force-push, reset, squash, or history rewrite was used.
 - PR #90 still requires fresh exact-head Android CI and Agent System Contracts before feature merge. Owner configuration of signing Environment/secrets remains external and is not simulated.
+
+
+## Issue #12 — A1.2 state machine and A1.5 execution ledger
+
+- PR #91 implements the contract-driven task lifecycle and append-only SHA-256 hash-chain execution ledger with redaction, tamper detection, and interrupted-session handling.
+- Its tests cover valid and invalid state transitions, blocked-task resume rules, evidence-gated completion, ledger integrity, concurrency, and sensitive-field redaction.
+- The branch was synchronized with current main through temporary PR #98, then re-synchronized after PR #90 through temporary PR #100, both using normal merge commits. No history rewrite or force-push was used.
+- PR #94 contains the dependent A1.3 GitHub synchronization and A1.4 dependency-aware planner work. Do not merge PR #94 before PR #91.
+- Fresh exact-head Android CI and Agent System Contracts are required before merge. No live issue closure, merge, release, or publication was performed by the local runtime.
 
