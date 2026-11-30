@@ -1,11 +1,11 @@
-# Exact context refresh — 2026-11-30T12:45:00Z
+# Exact context refresh — 2026-11-30T12:52:00Z
 
-**Captured at:** `2026-11-30T12:45:00Z`  
+**Captured at:** `2026-11-30T12:52:00Z`  
 **Source branch:** `feat/issue-14-a3-5-regression-runner-refresh`  
-**Source HEAD:** `31c26e68a1ff453b2f74ea8eb66562374889e146`  
+**Source HEAD:** `32b17c2e1695ace4cb0c39d765f56842a38248f9`  
 **Integrated main HEAD:** `88aae55f86c827c12871fdd6d9a203deb70c04c3`
 
-A3.5 regression comparison CLI, validation engine, tests, and usage documentation are implemented on this branch. The versioned benchmark and context snapshot are pinned to the implementation commit above. The runner compares supplied evidence-backed records and does not invoke a live model; no live benchmark result, model quality improvement, or operational baseline is claimed.
+A3.5 regression comparison CLI, validation engine, tests, and usage documentation are implemented on this branch. Privacy-key validation normalizes snake_case, kebab-case and camelCase aliases and recursively rejects identifiers, secrets and raw-audio fields; non-object run records fail with a controlled validation error. The versioned benchmark and context snapshot are pinned to the implementation commit above. The runner compares supplied evidence-backed records and does not invoke a live model; no live benchmark result, model quality improvement, or operational baseline is claimed.
 
 ---
 
