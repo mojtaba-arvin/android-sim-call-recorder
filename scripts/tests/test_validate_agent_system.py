@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from validate_agent_system import parse_changed_paths, validate_merge_authority
+from validate_agent_system import parse_changed_paths, validate_merge_authority, validate_specialist_role_data
 
 
 class ParseChangedPathsTest(unittest.TestCase):
@@ -65,3 +65,28 @@ class MergeAuthorityPolicyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SpecialistRoleContractTests(unittest.TestCase):
+    def setUp(self):
+        import json
+        self.root = Path(__file__).resolve().parents[2]
+        self.contract = json.loads((self.root / "agent-system/contracts/specialist-roles.v1.json").read_text())
+
+    def test_all_seven_specialists_have_closed_input_and_output_schemas(self):
+        self.assertEqual([], validate_specialist_role_data(self.contract))
+        self.assertEqual(7, len(self.contract["roles"]))
+
+    def test_read_only_specialists_cannot_receive_mutation_grants(self):
+        role = next(item for item in self.contract["roles"] if item["role_id"] == "research")
+        role["allowed_grants"].append("write_feature_branch")
+        self.assertTrue(any("read-only specialist has mutation grants" in error for error in validate_specialist_role_data(self.contract)))
+
+    def test_implementer_cannot_receive_merge_or_release_authority(self):
+        role = next(item for item in self.contract["roles"] if item["role_id"] == "implementer")
+        role["allowed_grants"].append("merge_pull_request")
+        self.assertTrue(any("unknown or invalid grant" in error for error in validate_specialist_role_data(self.contract)))
+
+    def test_every_role_must_deny_all_high_risk_actions(self):
+        role = next(item for item in self.contract["roles"] if item["role_id"] == "documentation_release_readiness")
+        role["forbidden_actions"].remove("publish_apk_or_aar")
+        self.assertTrue(any("deny all high-risk authority" in error for error in validate_specialist_role_data(self.contract)))
