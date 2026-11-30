@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T11:20:00Z
+# Exact context refresh — 2026-11-30T11:28:00Z
 
-**Captured at:** `2026-11-30T11:20:00Z`  
-**Source branch:** `main`  
-**Source HEAD:** `f23c882aafccb22e78930f6f6aec53f2df939230`
+**Captured at:** `2026-11-30T11:28:00Z`  
+**Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
+**Source HEAD:** `2c7dac64a7e81561c54b1f0a3aa3ee624d6cf866`
 
 The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -814,3 +814,8 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 ## Commit identity policy integration — 2026-11-30T11:20:00Z
 
 PR #108 merged at `f23c882aafccb22e78930f6f6aec53f2df939230`; issue #13 is closed. PR #109's commit identity policy and validator are synchronized onto this mainline. The Android CI workflow retains the physical-device evidence validator test and adds commit-identity self-tests plus exact-PR commit metadata validation in the existing required-check path. This does not rewrite historical commits or substitute for owner-side ruleset configuration.
+
+
+## Exact PR #109 synchronization snapshot — 2026-11-30T11:28:00Z
+
+PR #108 is integrated at `f23c882aafccb22e78930f6f6aec53f2df939230`. The #80 commit identity validator and workflow integration are present in implementation commit `2c7dac64a7e81561c54b1f0a3aa3ee624d6cf866`. This snapshot and benchmark refresh are the only changes after that source commit. The physical-device evidence validator remains in the Android CI path; no historical identities were rewritten.
