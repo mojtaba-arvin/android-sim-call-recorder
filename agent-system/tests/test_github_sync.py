@@ -126,6 +126,20 @@ class GitHubSyncTests(unittest.TestCase):
         self.assertFalse(report.pull_requests[0].stale)
         self.assertEqual((100,), report.issue(1).linked_pr_numbers)
 
+    def test_dependency_parser_accepts_markdown_bullets_and_colons(self):
+        port = FakePort()
+        port.issues[0]["body"] = "- Depends on: #2\n- Blocked by #4"
+        port.issues.append(
+            {"number": 4, "title": "External dependency", "state": "open", "body": "", "updated_at": "2026-11-30T00:00:00Z"}
+        )
+        service = GitHubSyncService(
+            port,
+            grants=("read_issues", "read_repository", "read_actions"),
+        )
+        issue = service.sync().issue(1)
+        self.assertEqual((2, 4), issue.dependencies)
+        self.assertEqual((4,), issue.blocked_by)
+
     def test_pagination_collects_every_page_and_detects_loops(self):
         class PaginatedPort(FakePort):
             def list_issues(self, cursor=None):
@@ -258,6 +272,45 @@ class GitHubSyncTests(unittest.TestCase):
                 criteria,
                 {"A1": [{"kind": "workflow_run", "reference": "run/1", "head_sha": SHA_A, "claim": "passed"}]},
                 {"action": "close_issue", "status": "pending"},
+            )
+
+    def test_closure_requires_every_declared_evidence_kind(self):
+        port = FakePort()
+        service = GitHubSyncService(
+            port,
+            grants=("read_issues", "read_repository", "read_actions", "write_issue_metadata"),
+        )
+        criteria = [{"id": "A1", "status": "met", "evidence_required": ["workflow_run", "artifact"]}]
+        evidence = {
+            "A1": [{"kind": "workflow_run", "reference": "run/1", "head_sha": SHA_A, "claim": "passed"}]
+        }
+        with self.assertRaises(EvidenceGateError):
+            service.close_issue_with_evidence(
+                1, "feature/issue-1-capture", SHA_A, criteria, evidence,
+                {"action": "close_issue", "status": "approved"},
+            )
+
+    def test_closure_rejects_issue_changed_after_sync_snapshot(self):
+        class StaleIssuePort(FakePort):
+            def get_issue(self, issue_number):
+                current = dict(super().get_issue(issue_number))
+                current["updated_at"] = "2026-11-30T03:00:00Z"
+                return current
+
+        port = StaleIssuePort()
+        port.pull_requests[0]["state"] = "closed"
+        port.pull_requests[0]["merged_at"] = "2026-11-30T02:00:00Z"
+        port.branches.clear()
+        service = GitHubSyncService(
+            port,
+            grants=("read_issues", "read_actions", "write_issue_metadata"),
+        )
+        criteria = [{"id": "A1", "status": "met", "evidence_required": ["workflow_run"]}]
+        evidence = {"A1": [{"kind": "workflow_run", "reference": "run/1", "head_sha": SHA_A, "claim": "passed"}]}
+        with self.assertRaises(StaleHeadError):
+            service.close_issue_with_evidence(
+                1, None, SHA_A, criteria, evidence,
+                {"action": "close_issue", "status": "approved"},
             )
 
     def test_closure_rejects_cancelled_ci_even_with_otherwise_valid_evidence(self):
