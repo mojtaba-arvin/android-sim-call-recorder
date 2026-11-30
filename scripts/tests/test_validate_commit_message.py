@@ -135,8 +135,8 @@ class CommitMessageValidationTests(unittest.TestCase):
             def read(self):
                 return json.dumps(self.payload).encode()
 
-        page_one = [{"sha": str(i), "commit": {"message": "test: cover page one"}} for i in range(100)]
-        page_two = [{"sha": "last", "commit": {"message": "test: cover terminal page"}}]
+        page_one = [{"sha": f"{i:040x}", "commit": {"message": "test: cover page one"}} for i in range(100)]
+        page_two = [{"sha": "b" * 40, "commit": {"message": "test: cover terminal page"}}]
         responses = [
             Response(page_one, '<https://api.github.test/page=2>; rel="next"'),
             Response(page_two),
@@ -172,7 +172,7 @@ class CommitMessageValidationTests(unittest.TestCase):
                 return json.dumps(self.payload).encode()
 
         full_page = [
-            {"sha": str(i), "commit": {"message": "test: cover page"}}
+            {"sha": f"{i:040x}", "commit": {"message": "test: cover page"}}
             for i in range(100)
         ]
         responses = [Response(full_page), Response([])]
