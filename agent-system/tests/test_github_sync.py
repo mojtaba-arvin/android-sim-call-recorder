@@ -239,7 +239,7 @@ class GitHubSyncTests(unittest.TestCase):
                 }
             ]
         }
-        gate = {"action": "close_issue", "status": "approved"}
+        gate = {"action": "close_issue", "reason": "All acceptance criteria are met with exact-head evidence.", "status": "approved"}
         self.assertTrue(
             service.close_issue_with_evidence(
                 1, None, SHA_A, criteria, evidence, gate
@@ -262,7 +262,7 @@ class GitHubSyncTests(unittest.TestCase):
                 SHA_A,
                 criteria,
                 {},
-                {"action": "close_issue", "status": "approved"},
+                {"action": "close_issue", "reason": "All acceptance criteria are met with exact-head evidence.", "status": "approved"},
             )
         with self.assertRaises(UnauthorizedActionError):
             service.close_issue_with_evidence(
@@ -271,7 +271,7 @@ class GitHubSyncTests(unittest.TestCase):
                 SHA_A,
                 criteria,
                 {"A1": [{"kind": "workflow_run", "reference": "run/1", "head_sha": SHA_A, "claim": "passed"}]},
-                {"action": "close_issue", "status": "pending"},
+                {"action": "close_issue", "reason": "Awaiting owner approval.", "status": "pending"},
             )
 
     def test_closure_requires_every_declared_evidence_kind(self):
@@ -287,7 +287,7 @@ class GitHubSyncTests(unittest.TestCase):
         with self.assertRaises(EvidenceGateError):
             service.close_issue_with_evidence(
                 1, "feature/issue-1-capture", SHA_A, criteria, evidence,
-                {"action": "close_issue", "status": "approved"},
+                {"action": "close_issue", "reason": "All acceptance criteria are met with exact-head evidence.", "status": "approved"},
             )
 
     def test_closure_rejects_issue_changed_after_sync_snapshot(self):
@@ -310,7 +310,7 @@ class GitHubSyncTests(unittest.TestCase):
         with self.assertRaises(StaleHeadError):
             service.close_issue_with_evidence(
                 1, None, SHA_A, criteria, evidence,
-                {"action": "close_issue", "status": "approved"},
+                {"action": "close_issue", "reason": "All acceptance criteria are met with exact-head evidence.", "status": "approved"},
             )
 
     def test_closure_rejects_cancelled_ci_even_with_otherwise_valid_evidence(self):
@@ -328,7 +328,7 @@ class GitHubSyncTests(unittest.TestCase):
         with self.assertRaises(EvidenceGateError):
             service.close_issue_with_evidence(
                 1, None, SHA_A, criteria, evidence,
-                {"action": "close_issue", "status": "approved"},
+                {"action": "close_issue", "reason": "All acceptance criteria are met with exact-head evidence.", "status": "approved"},
             )
 
 
