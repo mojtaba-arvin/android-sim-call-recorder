@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T12:46:00Z
+# Exact context refresh — 2026-11-30T13:14:00Z
 
-**Captured at:** `2026-11-30T12:46:00Z`  
-**Source branch:** `docs/issue-14-a3-6-operational-metrics`  
-**Source HEAD:** `5611daf09376c37d44d3ee85e80306cf81eba512`
+**Captured at:** `2026-11-30T13:14:00Z`  
+**Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
+**Source HEAD:** `48cfc6b5a23cb6fbbae5ff450e9d4cffa79ef6df`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -834,3 +834,8 @@ A3.1 benchmark cases, A3.2 task evaluator, and A3.3 evidence provenance validato
 ## A3.6 post-A3.4 synchronization — 2026-11-30T12:46:00Z
 
 A3.1 benchmark cases, A3.2 task evaluator, A3.3 evidence validator, and A3.4 adversarial regression suite are merged in main at `c5575a3313eb84c84ebfbe044e735bbf1801e970`. The A3.6 operational metrics registry and tests are synchronized in implementation commit `5611daf09376c37d44d3ee85e80306cf81eba512`. This remains a definitions-only artifact with no live measurements or baseline. This snapshot and benchmark refresh are the only changes after the source commit.
+
+
+## #80 final mainline synchronization — 2026-11-30T13:14:00Z
+
+Main now includes A3.1–A3.4, A3.6 and the A3.5 regression runner PR work as of `eb5e6c593ce508771e8924bcf0e1b400443cbfa5`. The commit identity validator, attribution policy and required Android CI enforcement remain in this branch's implementation commit `48cfc6b5a23cb6fbbae5ff450e9d4cffa79ef6df`. This snapshot and benchmark refresh are the only changes after the source commit. The physical-device evidence validator remains present in the Android CI workflow.
