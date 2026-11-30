@@ -150,3 +150,8 @@ A beta is not ready until:
 ## 12. Charter maintenance
 
 This charter is versioned and reviewed when the product scope, agent runtime, permission model, or release policy materially changes. Changes to authority boundaries, consent/privacy policy, or release gates require explicit owner approval. Operational improvements may be proposed through a normal PR with benchmark evidence.
+
+
+## 13. Structured owner-approval handoffs
+
+Owner-reserved operations use the versioned request envelope in `agent-system/approvals/README.md`. Approval is bound to the exact action scope and source SHA, expires, and must be authenticated by the real owner. The handoff validator is not an approval service or executor; it never grants permission or performs the protected operation.
