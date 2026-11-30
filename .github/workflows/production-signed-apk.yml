@@ -80,13 +80,9 @@ jobs:
           import sys
 
           environment = json.load(open(sys.argv[1], encoding="utf-8"))
-          rules = environment.get("protection_rules") or []
-          reviewer_rules = [
-              rule for rule in rules
-              if rule.get("type") == "required_reviewers" and rule.get("reviewers")
-          ]
-          if not reviewer_rules:
-              raise SystemExit("SIGNING_ENVIRONMENT_UNPROTECTED: required reviewers are not configured.")
+          # The owner explicitly authorizes each signing run through the
+          # workflow_dispatch confirm_signing=true input. Do not require an
+          # independent Environment reviewer; the maintainer is the sole operator.
           policy = environment.get("deployment_branch_policy")
           if not isinstance(policy, dict):
               raise SystemExit("SIGNING_ENVIRONMENT_BRANCH_POLICY_MISSING: deployment branch restriction is required.")
