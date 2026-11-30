@@ -1,8 +1,8 @@
 # Exact context refresh — 2026-11-30T10:30:00Z
 
-**Captured at:** `2026-11-30T10:30:00Z`  
+**Captured at:** `2026-11-30T10:35:00Z`  
 **Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
-**Source HEAD:** `82fe7acc3151a735b26a9f90664d3f2b174662aa`
+**Source HEAD:** `ef2ccb84be83dfbe6035bc68c7355007628b9488`
 
 The context and benchmark are pinned to this implementation commit on the current mainline. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -810,3 +810,8 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - PR #107 was superseded and closed without merge because the GitHub commit-message validator correctly rejected a non-Conventional-Commit merge subject created during branch synchronization. Its original branch and history are retained. Replacement PR #108 is based directly on current main.
 - Issue #80 commit identity policy changes are now on `chore/issue-80-commit-identity-enforcement-refresh` at implementation commit `82fe7acc3151a735b26a9f90664d3f2b174662aa`, based directly on current main. The prior #92 CI failure included a confirmed Maven Central HTTP 429; the superseded branch also contained an invalid merge commit subject, so its CI evidence is not reusable.
 - Exact-head Agent System Contracts and Android CI are required on the replacement PR. No historical commit identities are rewritten; no bot co-author attribution is introduced.
+
+
+## CI policy preservation — 2026-11-30T10:35:00Z
+
+The replacement commit-identity workflow retains the physical-device evidence validator test added by PR #93, in addition to the commit-identity self-test and exact-PR author validation. The physical evidence gate is not removed or weakened. The benchmark and context are pinned to implementation SHA `ef2ccb84be83dfbe6035bc68c7355007628b9488`; only these two snapshot files change afterward.
