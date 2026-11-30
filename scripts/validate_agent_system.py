@@ -224,7 +224,16 @@ def validate_benchmark(root: Path) -> list[str]:
         errors.append("benchmark source_head_sha differs from context snapshot Source HEAD")
     if isinstance(source_sha, str) and SHA40.fullmatch(source_sha):
         base_ref = os.environ.get("GITHUB_BASE_REF")
-        comparison_ref = f"origin/{base_ref}" if base_ref else "HEAD"
+        comparison_ref = "HEAD"
+        if base_ref:
+            merge_base = subprocess.run(
+                ["git", "merge-base", "HEAD", f"origin/{base_ref}"],
+                cwd=root, capture_output=True, check=False,
+            )
+            if merge_base.returncode != 0:
+                errors.append("could not identify the pull request base merge point")
+            else:
+                comparison_ref = merge_base.stdout.decode("ascii", errors="replace").strip()
         ancestor = subprocess.run(
             ["git", "merge-base", "--is-ancestor", source_sha, comparison_ref],
             cwd=root, capture_output=True, check=False,
