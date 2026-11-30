@@ -59,10 +59,10 @@ class CIFeedbackReport:
 def _excerpt(value: str, limit: int = 1200) -> str:
     lines = [line.strip() for line in value.splitlines() if line.strip()]
     excerpt = "\n".join(lines[-12:])[-limit:]
-    excerpt = re.sub(r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)[^\\s]+", r"\\1[REDACTED]", excerpt)
-    excerpt = re.sub(r"\\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\\b", "[REDACTED_TOKEN]", excerpt)
-    excerpt = re.sub(r"(?i)(phone|iccid|imsi|imei|subscription(?:_id)?|token|password|secret|keystore(?:_password)?)\\s*[:=]\\s*\\S+", r"\\1=[REDACTED]", excerpt)
-    excerpt = re.sub(r"\\b[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}\\b", "[REDACTED_EMAIL]", excerpt)
+    excerpt = re.sub(r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s]+", r"\1[REDACTED]", excerpt)
+    excerpt = re.sub(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b", "[REDACTED_TOKEN]", excerpt)
+    excerpt = re.sub(r"(?i)(phone|iccid|imsi|imei|subscription(?:_id)?|token|password|secret|keystore(?:_password)?)\s*[:=]\s*\S+", r"\1=[REDACTED]", excerpt)
+    excerpt = re.sub(r"\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b", "[REDACTED_EMAIL]", excerpt)
     return excerpt
 
 
@@ -163,15 +163,15 @@ def analyze_ci_snapshot(
             name = str(job.get("name") or f"job-{job_id}")
             status = str(job.get("status") or "unknown")
             conclusion = str(job.get("conclusion") or "")
-            if not run_is_failed or status != "completed" or conclusion in ("success", "skipped"):
-                classification = "pending" if status != "completed" or run.get("status") != "completed" else "not_failed"
-                rationale = "The latest workflow attempt is not a failed run/job; no retry is indicated."
-                excerpt = ""
-                retry = False
-            elif conclusion == "cancelled":
+            if conclusion == "cancelled":
                 classification = "cancelled"
                 rationale = "Cancelled jobs are not acceptance evidence and are not retried as product failures."
                 excerpt = _excerpt(logs_by_job.get(job_id, ""))
+                retry = False
+            elif not run_is_failed or status != "completed" or conclusion in ("success", "skipped"):
+                classification = "pending" if status != "completed" or run.get("status") != "completed" else "not_failed"
+                rationale = "The latest workflow attempt is not a failed run/job; no retry is indicated."
+                excerpt = ""
                 retry = False
             else:
                 log = logs_by_job.get(job_id, "")
