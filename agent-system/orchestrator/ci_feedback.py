@@ -191,3 +191,84 @@ def retry_is_allowed(
         and job_conclusion == "failure"
         and classification in ("transient_dependency", "runner_infrastructure")
     )
+
+
+class CIFeedbackService:
+    """Read-only exact-head inspection plus an explicit, guarded failed-job retry step."""
+
+    def __init__(self, port: Any, required_check: str = REQUIRED_CHECK) -> None:
+        self.port = port
+        self.required_check = required_check
+
+    @staticmethod
+    def _collect(fetch_page: Any, max_pages: int = 100) -> list[Mapping[str, Any]]:
+        items: list[Mapping[str, Any]] = []
+        cursor = None
+        seen = set()
+        for _ in range(max_pages):
+            page = fetch_page(cursor)
+            items.extend(page.items)
+            if not page.next_url:
+                return items
+            if page.next_url in seen:
+                raise RuntimeError("CI evidence pagination loop detected")
+            seen.add(page.next_url)
+            cursor = page.next_url
+        raise RuntimeError("CI evidence pagination exceeded its safety limit")
+
+    def inspect_branch(self, branch: str, expected_head_sha: str) -> CIFeedbackReport:
+        current_sha = self.port.get_branch_sha(branch) or ""
+        if not SHA40.fullmatch(current_sha):
+            raise ValueError("Current branch head could not be established")
+        checks = self._collect(lambda cursor: self.port.list_check_runs(expected_head_sha, cursor))
+        runs = self._collect(lambda cursor: self.port.list_workflow_runs_for_commit(expected_head_sha, cursor))
+        jobs_by_run: dict[int, Sequence[Mapping[str, Any]]] = {}
+        artifacts_by_run: dict[int, Sequence[Mapping[str, Any]]] = {}
+        logs_by_job: dict[int, str] = {}
+        for run in runs:
+            run_id = run.get("id")
+            if not isinstance(run_id, int) or isinstance(run_id, bool) or run.get("head_sha") != expected_head_sha:
+                continue
+            jobs = self._collect(lambda cursor, selected=run_id: self.port.list_workflow_jobs(selected, cursor))
+            artifacts = self._collect(lambda cursor, selected=run_id: self.port.list_workflow_artifacts(selected, cursor))
+            jobs_by_run[run_id] = jobs
+            artifacts_by_run[run_id] = artifacts
+            for job in jobs:
+                job_id = job.get("id")
+                if isinstance(job_id, int) and not isinstance(job_id, bool) and job.get("status") == "completed" and job.get("conclusion") == "failure":
+                    try:
+                        logs_by_job[job_id] = self.port.get_workflow_job_logs(job_id)
+                    except Exception:
+                        logs_by_job[job_id] = ""
+        return analyze_ci_snapshot(
+            expected_head_sha=expected_head_sha,
+            current_head_sha=current_sha,
+            check_runs=checks,
+            workflow_runs=runs,
+            jobs_by_run=jobs_by_run,
+            logs_by_job=logs_by_job,
+            artifacts_by_run=artifacts_by_run,
+            required_check=self.required_check,
+        )
+
+    def retry_transient_failures(self, branch: str, report: CIFeedbackReport) -> tuple[int, ...]:
+        """Retry only allowlisted failures after re-reading the branch's exact current head."""
+        if report.state != "retry_eligible" or not report.retry_job_ids:
+            return ()
+        current_sha = self.port.get_branch_sha(branch) or ""
+        if current_sha != report.expected_head_sha or current_sha != report.current_head_sha:
+            raise ValueError("Branch head changed after inspection; refusing stale CI retry")
+        retried = []
+        findings = {item.job_id: item for item in report.jobs}
+        for job_id in report.retry_job_ids:
+            finding = findings[job_id]
+            self.port.rerun_failed_job(
+                job_id,
+                expected_head_sha=report.expected_head_sha,
+                current_head_sha=current_sha,
+                run_head_sha=report.expected_head_sha,
+                job_conclusion=finding.conclusion,
+                classification=finding.classification,
+            )
+            retried.append(job_id)
+        return tuple(retried)
