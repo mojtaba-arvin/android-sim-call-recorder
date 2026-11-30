@@ -1,6 +1,6 @@
 {
   "capability_map_version": "1.0.0",
-  "captured_at": "2026-11-21T13:43:00Z",
+  "captured_at": "2026-11-30T07:35:00Z",
   "repository": "mojtaba-arvin/android-sim-call-recorder",
   "inventory_source": "Live ALL_TOOLS metadata exposed to the orchestration runtime",
   "github_tool_count": 89,
@@ -452,11 +452,12 @@
     }
   ],
   "permissions_observed": {
-    "repository_metadata_reported_permission": "admin",
-    "branch_protection_api": "403 Resource not accessible by integration",
-    "rulesets_read": "available through generic GET",
-    "actions_rerun_failed_job": "succeeded for run 44465011336",
-    "file_contents_write": "create/update operations succeeded on non-default branches",
+    "repository_metadata_reported_permission": "admin (revalidated 2026-11-30 via get_repo)",
+    "active_ruleset": "Protect main (id 27531148), active; required status context Android CI / Required checks; required approvals 0; required review-thread resolution true; no bypass actors; merge methods merge/squash/rebase",
+    "rulesets_read": "available through generic GET (revalidated 2026-11-30)",
+    "branch_protection_api": "403 Resource not accessible by integration (historical observation; no successful branch-protection read is claimed)",
+    "actions_rerun_failed_job": "succeeded for run 44465011336 (historical observation)",
+    "file_contents_write": "create/update operations succeeded on non-default branches in current session",
     "default_branch_write": "not authorized by this map"
   },
   "api_limits": {
@@ -627,13 +628,13 @@
     "rerun_workflow_job": "Only retry a completed failed/cancelled job after inspecting logs and classifying a transient runner/environment failure; do not retry product/test failures blindly."
   },
   "verification": {
-    "refreshed_at": "2026-11-28T08:27:41.358Z",
+    "refreshed_at": "2026-11-30T07:35:00Z",
     "live_catalog_count": 89,
     "recorded_catalog_count": 89,
     "exact_name_parity": true,
     "missing_tools": [],
     "stale_tools": [],
-    "note": "Re-enumerated the live GitHub tool catalog on 2026-11-28; exact 89/89 name parity. This verifies names only; task-relevant schemas must be re-read before each invocation."
+    "note": "Re-enumerated the live GitHub tool catalog on 2026-11-30: exact 89/89 name parity. Access classification remains 48 read, 30 mutation, 9 high-risk mutation, and 2 CI retry tools. Current repository metadata reports admin permission; generic GET can read active Protect main ruleset 27531148. The ruleset requires Android CI / Required checks, zero approvals, and resolved review threads, with no bypass actors. No ruleset mutation, workflow dispatch/cancel, secrets/variables mutation, or merge grant is added to the local orchestrator. Re-read schemas for task-relevant tools before each invocation."
   },
-  "source_foundation_head_sha": "77ab12588e6d0cd7720b63754671362477557752"
+  "source_foundation_head_sha": "77b8af45437c8fdd213f47833cdb0363d357bd1b"
 }
