@@ -1,18 +1,17 @@
-# Live state refresh — 2026-11-30T10:35:00Z
+# Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T10:50:00Z`  
-**Source branch:** `feat/issue-12-orchestrator-state-machine-ledger`  
-**Source HEAD:** `36061ecdd0b21cdf4b3d89e9651063bcd1aa663a`
+**Captured at:** `2026-11-30T09:55:00Z`  
+**Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
+**Source HEAD:** `effa3309b29ab279dcdee9e8e9ef57c82a9accce`
 
-## A1.2/A1.5 implementation status
+## Current governance state
 
-- Legacy implementation PR #76 / branch `feat/agent-state-machine-ledger` is preserved. Its state-machine and ledger work is ported to this canonical Issue #12 branch without rewriting the legacy ref.
-- The implementation adds legal task-state transitions, safe blocked-task resume, context refresh, failed-validation root-cause/verification-plan requirements, and evidence-backed terminal completion.
-- The append-only JSONL ledger serializes concurrent writers, verifies a SHA-256 hash chain before append, uses restrictive file permissions, and redacts sensitive-key fields. This refresh also hardens immutable evidence snapshots, restricts evidence recording to validation/review, redacts additional device/contact identifiers, and rejects non-finite JSON values.
-- Dedicated tests now run in Agent System Contracts CI. No GitHub issue/PR mutation, workflow dispatch, merge, release, tag, secrets access, or permission grant is implemented by this local runtime.
-- A1.1 remains delivered in PR #24. A1.3 issue/PR synchronization and A1.4 planning remain unimplemented; Issue #12 and umbrella #10 must stay open.
-- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`. PR #86 (Issue #85) remains open while its exact-head Android CI completes; this branch will be synchronized again if that governance PR merges.
-- No physical-device, cellular-audio, release, or production-readiness claim is made by this orchestration implementation.
+- PR #88 merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; Issue #87 is closed. The commit-message contract and complete PR title/commit validation are integrated.
+- This branch contains the canonical issue-linked branch-name policy, validator, tests, and PR-time enforcement. It also includes the current mainline via a normal two-parent merge commit `effa3309b29ab279dcdee9e8e9ef57c82a9accce`; no force-push or history rewrite was used.
+- Open legacy PR heads #76 (`feat/agent-state-machine-ledger`) and #77 (`test/service-start-strategy-revalidation`) remain unchanged and do not satisfy the new branch pattern. Preserve their refs and review histories; migrate their work losslessly to canonical issue-linked branches and rerun exact-head CI before merge.
+- PR #79 (`docs/issue-78-issue-title-contract`) and PR #81 (`chore/issue-80-commit-identity-policy`) have canonical issue-linked branch names but require current-main synchronization and fresh exact-head checks before merge.
+- No Android runtime, audio, consent, permission, signing, release, or publication behavior is changed by this policy.
+- Existing `Android CI / Required checks` remains the required context; no ruleset or protection weakening was performed.
 
 ---
 
