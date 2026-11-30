@@ -1,3 +1,21 @@
+# Live state refresh — 2026-11-30T10:35:00Z
+
+**Captured at:** `2026-11-30T10:35:00Z`  
+**Source branch:** `feat/issue-12-orchestrator-state-machine-ledger`  
+**Source HEAD:** `fa3f12bb7d0682c616eb340174a9aa5d2538549b`
+
+## A1.2/A1.5 implementation status
+
+- Legacy implementation PR #76 / branch `feat/agent-state-machine-ledger` is preserved. Its state-machine and ledger work is ported to this canonical Issue #12 branch without rewriting the legacy ref.
+- The implementation adds legal task-state transitions, safe blocked-task resume, context refresh, failed-validation root-cause/verification-plan requirements, and evidence-backed terminal completion.
+- The append-only JSONL ledger serializes concurrent writers, verifies a SHA-256 hash chain before append, uses restrictive file permissions, and redacts sensitive-key fields. This refresh also hardens immutable evidence snapshots, restricts evidence recording to validation/review, redacts additional device/contact identifiers, and rejects non-finite JSON values.
+- Dedicated tests now run in Agent System Contracts CI. No GitHub issue/PR mutation, workflow dispatch, merge, release, tag, secrets access, or permission grant is implemented by this local runtime.
+- A1.1 remains delivered in PR #24. A1.3 issue/PR synchronization and A1.4 planning remain unimplemented; Issue #12 and umbrella #10 must stay open.
+- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`. PR #86 (Issue #85) remains open while its exact-head Android CI completes; this branch will be synchronized again if that governance PR merges.
+- No physical-device, cellular-audio, release, or production-readiness claim is made by this orchestration implementation.
+
+---
+
 # Live state refresh — 2026-11-30T03:30:00Z
 
 **Captured at:** `2026-11-30T03:27:00Z`  
