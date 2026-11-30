@@ -61,10 +61,10 @@ python3 scripts/validate_commit_message.py --message-file .git/COMMIT_EDITMSG
 Install the advisory local hook for this clone:
 
 ```sh
-git config core.hooksPath .githooks
+sh scripts/install-commit-hook.sh
 ```
 
-The hook is local feedback and can be bypassed or omitted. CI independently validates the PR title and every commit in the PR through the GitHub API. API pagination, malformed responses, missing commit data, and validation failures fail closed. CI is a PR-time control, not a branch-creation hook.
+The installer sets the hook executable and configures this clone's local `core.hooksPath`. The hook is local feedback and can be bypassed or omitted. CI independently validates the PR title and every commit in the PR through the GitHub API. API pagination, malformed responses, missing commit data, and validation failures fail closed. CI is a PR-time control, not a branch-creation hook.
 
 ## Legacy transition
 
