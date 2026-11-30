@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30
+# Exact context refresh — 2026-11-30T10:14:00Z
 
-**Captured at:** `2026-11-30`  
+**Captured at:** `2026-11-30T10:14:00Z`  
 **Source branch:** `feat/issue-13-specialist-role-contracts`  
-**Source HEAD:** `4260d014590c1998f22a2f90910c85013ea94291`
+**Source HEAD:** `db39d11ec4465d79f181bed9ebab95cc7e935888`
 
-The context and benchmark are pinned to this exact branch head. All foundation changes for PR #107 are included in the source head; subsequent changes in this refresh are restricted to the context and benchmark files. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this merge commit, which includes the latest mainline and all specialist-role implementation changes. Only this context snapshot and its benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -802,3 +802,11 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 
 - PR #89 merged at `6a656eb27c5444bfb79c0186dfba75c162f6314d`; issue #2 closed after exact-head Agent System Contracts and complete Android CI/API 24/26/35 required checks passed.
 - PR #92 commit identity policy, PR #93 physical evidence validator, and PR #107 specialist contracts remain in active validation. Do not claim physical audio acceptance or release signing.
+
+
+## Live state refresh — 2026-11-30T10:14:00Z
+
+- PR #93 was merged into main at `116401d66e6489a7d6836769884f69d4db15f511`. It hardens exact AudioRecord source-token validation; issue #3 remains open because the physical handset evidence matrix is still empty.
+- PR #107 contains the seven specialist role contracts, role-bound closed input/output schemas, grant ceilings, forbidden actions, and validator regression tests. Its branch has now been synchronized with the PR #93 merge using a normal two-parent merge commit `db39d11ec4465d79f181bed9ebab95cc7e935888`; fresh exact-head CI and Agent System Contracts are required.
+- PR #92 implements commit-identity enforcement. Its previous exact-head Android CI failed because Maven Central's JUnit Platform POM could not be parsed in the API 26/API 35 emulator jobs; this is a dependency-resolution infrastructure failure, not a source assertion. Retry only after confirming the service response and preserve all required lanes.
+- Issue #2 is closed after PR #89; issue #12 is closed after PRs #91 and #94. Issues #14 and #15 remain dependency-gated on #13 and #14 respectively.
