@@ -2,6 +2,7 @@ import unittest
 
 from orchestrator.ci_feedback import (
     REQUIRED_CHECK,
+    CIFeedbackService,
     analyze_ci_snapshot,
     classify_failure,
     retry_is_allowed,
