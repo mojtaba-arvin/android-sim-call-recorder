@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T08:40:00Z`  
+**Captured at:** `2026-11-30T09:20:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `18c54376c232b86698f9e1240f295daf09be5415`
+**Source HEAD:** `f8eeae87921a37a71de4800b6897008c19d1df4b`
 
 ## Current governance state
 
@@ -746,7 +746,7 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 ## Issue #2 — service-start strategy validation
 
 - PR #89 adds Compose instrumentation coverage for the persisted Shizuku strategy, actual `VOICE_CALL` audio source, and channel count on the recording-details screen.
-- The metadata assertion now calls `performScrollTo()` because the details screen is vertically scrollable. The prior API 35 report confirmed an off-screen assertion, not a missing persisted value.
+- The metadata assertion calls `performScrollTo()` because the details screen is vertically scrollable. The prior API 35 report exposed a second gap: missing-WAV recordings returned early without showing persisted mode/source/channel metadata. The UI now shows the same persisted summary and diagnostics labels in both normal and missing-file states.
 - The branch was synchronized with current main through temporary PR #96 and a normal merge commit `18c54376c232b86698f9e1240f295daf09be5415`; no history rewrite or force-push was used.
 - Fresh exact-head Android CI is required before merge. Physical call-capture behavior remains separately subject to real device/network evidence.
 
