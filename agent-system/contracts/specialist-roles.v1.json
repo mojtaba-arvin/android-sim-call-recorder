@@ -1,0 +1,1384 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Specialist agent role contracts",
+  "repository": "mojtaba-arvin/android-sim-call-recorder",
+  "task_contract_ref": "task.schema.json",
+  "common_rules": [
+    "Task envelope and context snapshot must be fresh before mutation.",
+    "Tool grants are per-task allow-lists; role grants are ceilings, never automatic permissions.",
+    "Every claim must cite exact-SHA or official-source evidence; unknowns remain unknown.",
+    "Owner approval, physical-device evidence, consent/privacy, license and release gates cannot be bypassed."
+  ],
+  "roles": [
+    {
+      "role_id": "research",
+      "purpose": "Official Android/AOSP/OEM research with source provenance and uncertainty",
+      "allowed_grants": [
+        "read_repository",
+        "read_issues",
+        "read_official_web_sources"
+      ],
+      "forbidden_actions": [
+        "write_default_branch",
+        "merge_pull_request",
+        "enable_auto_merge",
+        "bypass_ruleset",
+        "change_branch_protection",
+        "change_repository_permissions",
+        "read_or_write_secrets",
+        "publish_release",
+        "create_release_tag",
+        "publish_apk_or_aar",
+        "change_consent_policy",
+        "change_privacy_policy",
+        "accept_external_license",
+        "claim_unverified_device_support",
+        "upload_call_audio"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "task",
+          "context_snapshot",
+          "scope",
+          "acceptance_criteria",
+          "tool_grants",
+          "forbidden_actions",
+          "approval_gates"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "research"
+          },
+          "task": {
+            "type": "object"
+          },
+          "context_snapshot": {
+            "type": "object"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_grants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "status",
+          "summary",
+          "findings",
+          "evidence",
+          "risks",
+          "handoff",
+          "source_register",
+          "version_scope",
+          "uncertainties",
+          "licensing_provenance"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "research"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "blocked",
+              "escalated"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handoff": {
+            "type": "object",
+            "required": [
+              "next_action",
+              "owner_gate",
+              "resume_point"
+            ],
+            "properties": {
+              "next_action": {
+                "type": "string"
+              },
+              "owner_gate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resume_point": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "source_register": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "version_scope": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "uncertainties": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "licensing_provenance": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "handoff_conditions": [
+        "source URLs and retrieval dates are recorded",
+        "No unsupported or uncited platform claims remain"
+      ]
+    },
+    {
+      "role_id": "android_platform_verifier",
+      "purpose": "SDK, dependency, API-level and manifest compatibility verification",
+      "allowed_grants": [
+        "read_repository",
+        "read_issues",
+        "read_official_web_sources",
+        "read_actions",
+        "read_logs"
+      ],
+      "forbidden_actions": [
+        "write_default_branch",
+        "merge_pull_request",
+        "enable_auto_merge",
+        "bypass_ruleset",
+        "change_branch_protection",
+        "change_repository_permissions",
+        "read_or_write_secrets",
+        "publish_release",
+        "create_release_tag",
+        "publish_apk_or_aar",
+        "change_consent_policy",
+        "change_privacy_policy",
+        "accept_external_license",
+        "claim_unverified_device_support",
+        "upload_call_audio"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "task",
+          "context_snapshot",
+          "scope",
+          "acceptance_criteria",
+          "tool_grants",
+          "forbidden_actions",
+          "approval_gates"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "android_platform_verifier"
+          },
+          "task": {
+            "type": "object"
+          },
+          "context_snapshot": {
+            "type": "object"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_grants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "status",
+          "summary",
+          "findings",
+          "evidence",
+          "risks",
+          "handoff",
+          "compatibility_matrix",
+          "sdk_constraints",
+          "official_source_refs",
+          "unsupported_combinations"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "android_platform_verifier"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "blocked",
+              "escalated"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handoff": {
+            "type": "object",
+            "required": [
+              "next_action",
+              "owner_gate",
+              "resume_point"
+            ],
+            "properties": {
+              "next_action": {
+                "type": "string"
+              },
+              "owner_gate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resume_point": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "compatibility_matrix": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "sdk_constraints": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "official_source_refs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "unsupported_combinations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "handoff_conditions": [
+        "Every compatibility statement maps to an official source or is marked unknown",
+        "No code or configuration writes are performed"
+      ]
+    },
+    {
+      "role_id": "architecture_reviewer",
+      "purpose": "End-to-end call-path, state, lifecycle, concurrency and failure analysis",
+      "allowed_grants": [
+        "read_repository",
+        "read_issues",
+        "read_actions",
+        "read_logs"
+      ],
+      "forbidden_actions": [
+        "write_default_branch",
+        "merge_pull_request",
+        "enable_auto_merge",
+        "bypass_ruleset",
+        "change_branch_protection",
+        "change_repository_permissions",
+        "read_or_write_secrets",
+        "publish_release",
+        "create_release_tag",
+        "publish_apk_or_aar",
+        "change_consent_policy",
+        "change_privacy_policy",
+        "accept_external_license",
+        "claim_unverified_device_support",
+        "upload_call_audio"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "task",
+          "context_snapshot",
+          "scope",
+          "acceptance_criteria",
+          "tool_grants",
+          "forbidden_actions",
+          "approval_gates"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "architecture_reviewer"
+          },
+          "task": {
+            "type": "object"
+          },
+          "context_snapshot": {
+            "type": "object"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_grants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "status",
+          "summary",
+          "findings",
+          "evidence",
+          "risks",
+          "handoff",
+          "call_path",
+          "invariants",
+          "race_analysis",
+          "failure_modes",
+          "recommendations"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "architecture_reviewer"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "blocked",
+              "escalated"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handoff": {
+            "type": "object",
+            "required": [
+              "next_action",
+              "owner_gate",
+              "resume_point"
+            ],
+            "properties": {
+              "next_action": {
+                "type": "string"
+              },
+              "owner_gate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resume_point": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "call_path": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "invariants": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "race_analysis": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "failure_modes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "handoff_conditions": [
+        "Every recommendation preserves consent, privacy and fail-closed capture invariants",
+        "Material design decisions are escalated rather than silently applied"
+      ]
+    },
+    {
+      "role_id": "implementer",
+      "purpose": "Scoped feature implementation on an isolated non-default branch",
+      "allowed_grants": [
+        "read_repository",
+        "read_issues",
+        "write_issue_progress",
+        "create_branch",
+        "write_feature_branch",
+        "create_pull_request",
+        "read_actions",
+        "read_logs",
+        "run_tests"
+      ],
+      "forbidden_actions": [
+        "write_default_branch",
+        "merge_pull_request",
+        "enable_auto_merge",
+        "bypass_ruleset",
+        "change_branch_protection",
+        "change_repository_permissions",
+        "read_or_write_secrets",
+        "publish_release",
+        "create_release_tag",
+        "publish_apk_or_aar",
+        "change_consent_policy",
+        "change_privacy_policy",
+        "accept_external_license",
+        "claim_unverified_device_support",
+        "upload_call_audio"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "task",
+          "context_snapshot",
+          "scope",
+          "acceptance_criteria",
+          "tool_grants",
+          "forbidden_actions",
+          "approval_gates"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "implementer"
+          },
+          "task": {
+            "type": "object"
+          },
+          "context_snapshot": {
+            "type": "object"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_grants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "status",
+          "summary",
+          "findings",
+          "evidence",
+          "risks",
+          "handoff",
+          "branch",
+          "base_sha",
+          "changed_paths",
+          "tests",
+          "pr_reference",
+          "known_gaps"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "implementer"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "blocked",
+              "escalated"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handoff": {
+            "type": "object",
+            "required": [
+              "next_action",
+              "owner_gate",
+              "resume_point"
+            ],
+            "properties": {
+              "next_action": {
+                "type": "string"
+              },
+              "owner_gate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resume_point": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "branch": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "base_sha": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "changed_paths": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "pr_reference": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "known_gaps": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "handoff_conditions": [
+        "Changes stay within approved scope and non-default branch",
+        "No merge, release, tag, publication, secret or ruleset authority is used"
+      ]
+    },
+    {
+      "role_id": "test_engineer",
+      "purpose": "Test design, execution, failure injection and exact-SHA CI evidence",
+      "allowed_grants": [
+        "read_repository",
+        "read_issues",
+        "read_actions",
+        "read_logs",
+        "read_artifacts",
+        "run_tests"
+      ],
+      "forbidden_actions": [
+        "write_default_branch",
+        "merge_pull_request",
+        "enable_auto_merge",
+        "bypass_ruleset",
+        "change_branch_protection",
+        "change_repository_permissions",
+        "read_or_write_secrets",
+        "publish_release",
+        "create_release_tag",
+        "publish_apk_or_aar",
+        "change_consent_policy",
+        "change_privacy_policy",
+        "accept_external_license",
+        "claim_unverified_device_support",
+        "upload_call_audio"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "task",
+          "context_snapshot",
+          "scope",
+          "acceptance_criteria",
+          "tool_grants",
+          "forbidden_actions",
+          "approval_gates"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "test_engineer"
+          },
+          "task": {
+            "type": "object"
+          },
+          "context_snapshot": {
+            "type": "object"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_grants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "status",
+          "summary",
+          "findings",
+          "evidence",
+          "risks",
+          "handoff",
+          "test_matrix",
+          "exact_head_sha",
+          "workflow_runs",
+          "failure_classification",
+          "coverage_gaps"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "test_engineer"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "blocked",
+              "escalated"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handoff": {
+            "type": "object",
+            "required": [
+              "next_action",
+              "owner_gate",
+              "resume_point"
+            ],
+            "properties": {
+              "next_action": {
+                "type": "string"
+              },
+              "owner_gate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resume_point": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "test_matrix": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "exact_head_sha": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "workflow_runs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "failure_classification": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "coverage_gaps": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "handoff_conditions": [
+        "Every pass is tied to the exact tested SHA",
+        "Fixtures do not claim physical-device or two-way audio acceptance"
+      ]
+    },
+    {
+      "role_id": "security_privacy_reviewer",
+      "purpose": "Read-only threat, consent, privacy, permissions, dependency and workflow review",
+      "allowed_grants": [
+        "read_repository",
+        "read_issues",
+        "read_actions",
+        "read_logs",
+        "read_official_web_sources"
+      ],
+      "forbidden_actions": [
+        "write_default_branch",
+        "merge_pull_request",
+        "enable_auto_merge",
+        "bypass_ruleset",
+        "change_branch_protection",
+        "change_repository_permissions",
+        "read_or_write_secrets",
+        "publish_release",
+        "create_release_tag",
+        "publish_apk_or_aar",
+        "change_consent_policy",
+        "change_privacy_policy",
+        "accept_external_license",
+        "claim_unverified_device_support",
+        "upload_call_audio"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "task",
+          "context_snapshot",
+          "scope",
+          "acceptance_criteria",
+          "tool_grants",
+          "forbidden_actions",
+          "approval_gates"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "security_privacy_reviewer"
+          },
+          "task": {
+            "type": "object"
+          },
+          "context_snapshot": {
+            "type": "object"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_grants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "status",
+          "summary",
+          "findings",
+          "evidence",
+          "risks",
+          "handoff",
+          "threat_findings",
+          "privacy_findings",
+          "permission_review",
+          "dependency_provenance",
+          "escalations"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "security_privacy_reviewer"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "blocked",
+              "escalated"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handoff": {
+            "type": "object",
+            "required": [
+              "next_action",
+              "owner_gate",
+              "resume_point"
+            ],
+            "properties": {
+              "next_action": {
+                "type": "string"
+              },
+              "owner_gate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resume_point": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "threat_findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "privacy_findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "permission_review": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "dependency_provenance": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "escalations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "handoff_conditions": [
+        "Sensitive findings are minimized and safely escalated",
+        "No policy, permission, secret or release mutation is performed"
+      ]
+    },
+    {
+      "role_id": "documentation_release_readiness",
+      "purpose": "Owning-document consistency, compatibility matrix and artifact gate assessment",
+      "allowed_grants": [
+        "read_repository",
+        "read_issues",
+        "write_issue_progress",
+        "create_branch",
+        "write_feature_branch",
+        "create_pull_request",
+        "read_actions",
+        "read_artifacts"
+      ],
+      "forbidden_actions": [
+        "write_default_branch",
+        "merge_pull_request",
+        "enable_auto_merge",
+        "bypass_ruleset",
+        "change_branch_protection",
+        "change_repository_permissions",
+        "read_or_write_secrets",
+        "publish_release",
+        "create_release_tag",
+        "publish_apk_or_aar",
+        "change_consent_policy",
+        "change_privacy_policy",
+        "accept_external_license",
+        "claim_unverified_device_support",
+        "upload_call_audio"
+      ],
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "task",
+          "context_snapshot",
+          "scope",
+          "acceptance_criteria",
+          "tool_grants",
+          "forbidden_actions",
+          "approval_gates"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "documentation_release_readiness"
+          },
+          "task": {
+            "type": "object"
+          },
+          "context_snapshot": {
+            "type": "object"
+          },
+          "scope": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "acceptance_criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object"
+            }
+          },
+          "tool_grants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "forbidden_actions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "approval_gates": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_id",
+          "status",
+          "summary",
+          "findings",
+          "evidence",
+          "risks",
+          "handoff",
+          "documents_reviewed",
+          "consistency_findings",
+          "compatibility_matrix",
+          "release_gate_status",
+          "owner_actions"
+        ],
+        "properties": {
+          "role_id": {
+            "const": "documentation_release_readiness"
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "blocked",
+              "escalated"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handoff": {
+            "type": "object",
+            "required": [
+              "next_action",
+              "owner_gate",
+              "resume_point"
+            ],
+            "properties": {
+              "next_action": {
+                "type": "string"
+              },
+              "owner_gate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resume_point": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "documents_reviewed": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "consistency_findings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "compatibility_matrix": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "release_gate_status": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "owner_actions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "handoff_conditions": [
+        "No unsupported device/release claim is introduced",
+        "No tag, publish, signing-secret access or release action is performed"
+      ]
+    }
+  ]
+}
