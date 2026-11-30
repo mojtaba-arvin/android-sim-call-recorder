@@ -1,60 +1,74 @@
-# Production APK signing design
+# Production APK signing and distribution gate
 
-**Status: design only — not configured or release-ready.**
+**Owner configuration required.**
 
-The repository must not publish an APK until the production signing key, GitHub Environment, expected certificate fingerprint, and physical-device acceptance evidence are all in place. The current release workflow is AAR-only and must remain so until this gate is complete.
+**Status:** the manual internal signed-APK workflow is implemented. It is not activated or release-ready until the protected GitHub Environment, signing secrets, certificate fingerprint, and physical-device acceptance gate are configured and evidenced.
 
-## Trust boundary
+## Canonical GitHub Environment and inputs
 
-Use a dedicated GitHub Actions Environment named `android-production-signing`.
+The workflow uses the GitHub Actions Environment **`android-production-signing`**. Configure it with:
 
-Configure the Environment with:
-- Deployment branch restriction: `main` only.
-- Required environment reviewer(s), independent of the PR author where GitHub's environment policy permits.
+- Deployment restriction to **`main` only** (either protected branches where `main` is protected, or a custom deployment policy containing exactly `main`).
+- At least one required reviewer. The reviewer must be independent of the person initiating a production signing run where GitHub's environment policy permits.
 - No self-review bypass for production deployment where the repository plan/settings support it.
 
-Store the following as Environment secrets, never repository files, Gradle properties committed to Git, workflow literals, artifacts, or logs:
+Configure these Environment secrets:
 
-| Environment secret | Purpose |
+| Name | Purpose |
 | --- | --- |
 | `ANDROID_RELEASE_KEYSTORE_BASE64` | Base64-encoded production keystore bytes |
 | `ANDROID_RELEASE_STORE_PASSWORD` | Keystore password |
 | `ANDROID_RELEASE_KEY_ALIAS` | Signing key alias |
 | `ANDROID_RELEASE_KEY_PASSWORD` | Private-key password |
 
-Store `ANDROID_RELEASE_CERT_SHA256` as an Environment variable (not a secret): the independently recorded SHA-256 fingerprint of the expected signing certificate. The fingerprint is public identity metadata, not key material. The workflow maps these Environment values to Gradle's `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `EXPECTED_SIGNING_CERT_SHA256` inputs; the keystore path is a temporary runner-local path, not a secret.
+Configure this Environment variable (not a secret):
 
-## Required job separation
+| Name | Purpose |
+| --- | --- |
+| `ANDROID_RELEASE_CERT_SHA256` | Independently verified SHA-256 fingerprint of the expected signing certificate |
 
-1. **Build/test job:** runs unit/instrumentation tests, lint, SDK AAR and debug APK assembly with read-only repository permissions. It has no access to signing secrets and does not assemble or upload an unsigned release APK. The current Gradle release tasks intentionally fail closed without signing inputs.
-2. **Sign/verify job:** runs only after the build succeeds, references the protected `android-production-signing` Environment, and has no publication permission. It builds the release APK with protected signing inputs in that job, then verifies it. It must:
-   - Fail immediately if any required secret or the expected fingerprint is missing/blank.
-   - Decode the keystore into a unique runner-temporary directory with restrictive file permissions; never print secret values or keytool passwords.
-   - Build and sign the release APK within the protected job using the configured alias; do not create or upload an unsigned release APK artifact.
-   - Run `apksigner verify --verbose --print-certs` and reject invalid signatures, unexpected package/version metadata, or a certificate SHA-256 fingerprint that differs from `ANDROID_RELEASE_CERT_SHA256`.
-   - Upload only the verified signed APK and its checksum. Never upload the keystore, intermediate files, or unsigned APK as a release asset.
-   - Remove temporary key material on exit, including failure paths.
-3. **Publish job:** remains a separate, explicit-approval job with the minimum `contents: write` permission. It may publish only the signed APK and checksum after successful signing verification and after physical-device acceptance is recorded for the exact build/device matrix.
+The workflow maps those values to Gradle's `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, and `EXPECTED_SIGNING_CERT_SHA256`. The keystore path is a temporary runner-local path, not a secret.
+
+Never put key material in repository files, committed Gradle properties, workflow literals, caches, artifacts, issue comments, or logs. Do not send secret values through chat or GitHub issues.
+
+## Internal signing workflow
+
+The manual workflow `.github/workflows/production-signed-apk.yml` is deliberately separate from public release publication:
+
+1. It runs only for `workflow_dispatch` on `main` with `confirm_signing=true`.
+2. A preflight job checks the **latest** `Android CI / Required checks` result for the exact dispatch SHA. Missing, queued, in-progress, cancelled, failed, or stale results fail closed.
+3. The preflight also verifies that `android-production-signing` exists, has required reviewers, and restricts deployment to protected branches or a custom policy containing only `main`. This prevents a missing/unprotected Environment from silently becoming the signing boundary.
+4. Only after preflight succeeds does the protected signing job request Environment approval and receive its secrets.
+5. The signing job checks out the exact validated `github.sha`, decodes the keystore into a unique `$RUNNER_TEMP` file with mode `0600`, and builds `:app:assembleRelease`.
+6. `scripts/verify-apk-signature.sh` requires valid APK Signature Scheme v2 and v3 signatures and an exact match to `ANDROID_RELEASE_CERT_SHA256`.
+7. The workflow generates a SHA-256 checksum and uploads only the verified signed APK plus checksum as a seven-day internal Actions artifact. It does not create a tag, GitHub Release, or public download.
+
+The preflight job has only `contents: read`, `checks: read`, and `deployments: read`. The signing job has only `contents: read`; it has no release or contents-write permission. The workflow does not expose signing secrets to the preflight job.
 
 ## Fail-closed conditions
 
-The signing/publishing path must stop when:
-- Any signing secret or the expected fingerprint is missing.
+The workflow must stop if:
+
+- The exact dispatch SHA lacks a successful latest `Android CI / Required checks` result.
+- The signing Environment is absent, lacks required reviewers, or is not restricted to main/protected branches.
+- Any signing secret or the expected certificate fingerprint is missing.
 - Keystore decoding, key alias lookup, signing, or signature verification fails.
-- The observed certificate fingerprint differs from the pinned expected fingerprint.
-- The artifact does not match the exact build SHA/package/version being approved.
-- Physical-device acceptance for the exact candidate build is incomplete.
+- The observed certificate fingerprint differs from the independently approved fingerprint.
 
-Do not silently fall back to a debug key, generate an ephemeral production key in CI, skip certificate comparison, or publish an unsigned/debug-signed APK.
+Never silently fall back to a debug key, generate a production key in CI, skip certificate comparison, or upload an unsigned APK.
 
-## Current state and activation checklist
+## Public distribution boundary
 
-- [ ] Create and protect the `android-production-signing` GitHub Environment.
-- [ ] Generate and back up the production key outside CI using the organization's approved key-custody process.
-- [ ] Record the certificate SHA-256 fingerprint through an independent channel.
-- [ ] Configure the four Environment secrets and the fingerprint variable.
-- [ ] Implement and test the isolated sign/verify job with negative tests for missing secrets, invalid keystore, and fingerprint mismatch.
-- [ ] Complete physical-device acceptance for the exact signed candidate build.
-- [ ] Obtain explicit owner approval before enabling APK publication.
+The internal artifact workflow is not a public beta or release. **Do not distribute an app APK** until Issue #3 has accepted physical-device evidence for the exact device/build/carrier/SIM/route/backend combinations and the owner has explicitly approved distribution. The SDK AAR release path remains separate and retains its own manual approval boundary.
 
-Until every item is evidenced, the production APK path remains disabled. The current manual release workflow publishes only the SDK AAR and SHA-256 checksum; no signing secret or keystore is configured in this repository.
+## Owner activation checklist
+
+- [ ] Create/configure `android-production-signing` with required reviewers and a main-only deployment policy.
+- [ ] Generate and back up the production key outside CI using the approved key-custody process.
+- [ ] Independently verify the certificate SHA-256 fingerprint.
+- [ ] Configure the four Environment secrets and `ANDROID_RELEASE_CERT_SHA256` Environment variable.
+- [ ] Verify Environment protection and secret names without exposing secret values.
+- [ ] After the required CI check is green on the exact main SHA, manually dispatch the workflow with `confirm_signing=true`.
+- [ ] Inspect the signed artifact and checksum; do not publish or distribute without the separate physical-device and owner approval gates.
+
+No signing secret, keystore, Environment protection, or fingerprint is claimed as configured by this repository change. No signed APK was built, downloaded, tagged, published, or distributed during this work.

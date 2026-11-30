@@ -48,5 +48,15 @@ jobs:
       - name: Test agent-system validator
         run: python -m unittest discover -s scripts/tests -p 'test_validate_agent_system.py' -v
 
+      - name: Test orchestrator state machine and execution ledger
+        run: python -m unittest discover -s agent-system/tests -p 'test_*.py' -v
+
+      - name: Test branch-name validator
+        run: python -m unittest discover -s scripts/tests -p 'test_validate_branch_name.py' -v
+      - name: Validate pull request head branch name
+        if: github.event_name == 'pull_request'
+        env:
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: python scripts/validate_branch_name.py --branch "$PR_HEAD_REF"
       - name: Validate agent instructions, tool grants, and benchmark provenance
         run: python scripts/validate_agent_system.py
