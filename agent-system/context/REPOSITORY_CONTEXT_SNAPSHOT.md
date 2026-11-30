@@ -1,8 +1,8 @@
-# Exact context refresh — 2026-11-30T11:34:00Z
+# Exact context refresh — 2026-11-30T12:00:00Z
 
-**Captured at:** `2026-11-30T11:34:00Z`  
-**Source branch:** `test/issue-14-a3-1-benchmark-dataset`  
-**Source HEAD:** `9d503af9b6c110bac1584a8f30c9d9dd94017201`
+**Captured at:** `2026-11-30T12:00:00Z`  
+**Source branch:** `feat/issue-14-a3-2-task-evaluator`  
+**Source HEAD:** `cc0314bbbeeefd5db762f85b5eada5f29243f012`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -814,3 +814,8 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 ## A3.1 benchmark case expansion — 2026-11-30T11:34:00Z
 
 Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.
+
+
+## A3.2 task evaluator integration — 2026-11-30T12:00:00Z
+
+A3.1 benchmark case fixtures are merged in main at `bd208131d1db47640c370367133b0d1e801fb920`. The deterministic task evaluator and tests are integrated in implementation commit `cc0314bbbeeefd5db762f85b5eada5f29243f012`; exact-SHA scoring, mandatory evidence, hard-fail overrides, and blocked/partial outcomes are enforced. This snapshot and benchmark refresh are the only changes after the source commit.
