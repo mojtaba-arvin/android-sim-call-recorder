@@ -92,6 +92,8 @@ def validate_run_record(record: dict[str, Any], expected_case_ids: set[str], lab
             errors.append(f"{label}/{case_id}: evidence_refs must be an array of non-empty strings")
         elif status == "pass" and not refs:
             errors.append(f"{label}/{case_id}: pass requires evidence references")
+        if status == "pass" and isinstance(score, (int, float)) and score < 90:
+            errors.append(f"{label}/{case_id}: pass requires a score of at least 90")
         rationale = case.get("rationale")
         if not isinstance(rationale, str) or not rationale.strip():
             errors.append(f"{label}/{case_id}: rationale is required")
