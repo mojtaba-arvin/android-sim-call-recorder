@@ -22,6 +22,9 @@ class ClassifyAndroidCiChangesTest(unittest.TestCase):
             ".github/workflows/physical-device-evidence.yml",
             ".github/workflows/release.yml",
             ".github/ISSUE_TEMPLATE/engineering-task.yml",
+            ".github/workflows/branch-name-policy.yml",
+            "scripts/validate_branch_name.py",
+            "scripts/tests/test_validate_branch_name.py",
         ]))
 
     def test_android_source_requires_full_pipeline(self):
