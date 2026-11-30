@@ -33,7 +33,7 @@ class ValidationError(ValueError):
     pass
 
 
-def validate_message(message: str, *, allow_generated_merge: bool = True) -> None:
+def validate_message(message: str, *, allow_generated_merge: bool = True, require_breaking_footer: bool = True) -> None:
     if not isinstance(message, str) or not message.strip():
         raise ValidationError("commit message is empty")
     if "\r" in message or "\x00" in message:
@@ -141,10 +141,13 @@ def validate_pull_request(event: dict[str, Any], token: str, api_url: str = "htt
         raise ValidationError("event payload contains malformed PR metadata")
     errors: list[str] = []
     try:
-        validate_message(title, allow_generated_merge=False)
+        validate_message(title, allow_generated_merge=False, require_breaking_footer=False)
     except ValidationError as exc:
         errors.append(f"PR title: {exc}")
     commits = fetch_pr_commits(f"{api_url.rstrip('/')}/repos/{full_name}/pulls/{number}", token, opener)
+    if HEADER.fullmatch(title) and HEADER.fullmatch(title).group("breaking"):
+        if not any(re.search(r"(?m)^BREAKING CHANGE: \\S.*$", item["commit"]["message"]) for item in commits):
+            errors.append("PR title: a '!' breaking marker requires a non-empty BREAKING CHANGE: footer in a PR commit message")
     for index, item in enumerate(commits, start=1):
         message = item["commit"]["message"]
         sha = item.get("sha", "unknown")
