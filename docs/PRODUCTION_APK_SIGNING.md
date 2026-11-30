@@ -1,6 +1,6 @@
 # Production APK signing and distribution gate
 
-<badge>Owner configuration required</badge>
+**Owner configuration required.**
 
 **Status:** the manual internal signed-APK workflow is implemented. It is not activated or release-ready until the protected GitHub Environment, signing secrets, certificate fingerprint, and physical-device acceptance gate are configured and evidenced.
 
