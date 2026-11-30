@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T10:45:00Z
 
-**Captured at:** `2026-11-30T10:45:00Z`  
+**Captured at:** `2026-11-30T10:55:00Z`  
 **Source branch:** `chore/issue-80-commit-identity-enforcement`  
-**Source HEAD:** `a2432055a94774d49500e3e4b5be68a223e17f78`
+**Source HEAD:** `a3455c266c7256202bc3377bc615939f65877bf4`
 
 ## Commit identity policy state
 
