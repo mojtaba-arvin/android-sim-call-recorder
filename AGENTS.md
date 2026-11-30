@@ -113,3 +113,9 @@ Do not report an item as done merely because code or documentation was written.
 - `main` is the only exception; every task branch must use an allowed type and `issue-<number>-<lowercase-kebab-case-slug>`. Do not add agent, command, session, date, release, or arbitrary prefixes.
 - Validate locally with `python scripts/validate_branch_name.py --branch <name>` before pushing. The PR workflow repeats validation against the actual head ref.
 - The PR check runs after branch creation; it does not prevent arbitrary Git ref creation. Do not silently grandfather new nonconforming branches or rename active legacy PR heads without a lossless, explicitly authorized migration.
+
+## Issue title convention
+
+Every new issue title must begin with one of the approved Conventional Commit prefixes:
+`feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, or `revert`.
+Use a concise, imperative summary after the prefix, with no trailing period. Keep issue titles aligned with Conventional Commits; do not put issue numbers in the title.
