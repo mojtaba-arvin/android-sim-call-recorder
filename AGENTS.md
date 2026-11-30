@@ -124,3 +124,7 @@ Every new issue title MUST use this exact form: `<type>(<scope>): <short, clear 
 - Keep issue numbers, priorities, milestones, phase IDs, dates, agent names, and run metadata out of titles.
 - Examples: `feat(capture): probe runtime capabilities`; `fix(storage): preserve finalized recordings`; `docs(governance): define issue title rules`.
 - Put prioritization in labels/milestones and explanatory context in the issue body. Do not rewrite historical issue titles.
+
+## Commit identity and attribution
+
+Read `COMMIT_IDENTITY.md` before creating, amending, or reviewing commits. For owner-authorized maintainer-directed AI-assisted implementation, use Git author `Mojtaba Arvin <m.arvin@live.com>` only after confirming that email is associated with the `mojtaba-arvin` GitHub account. Preserve every real human contributor's original author identity; reject AI/agent/bot authors and bot/AI co-author trailers. Permit only genuine GitHub Actions/Dependabot commits with the explicit `allow-automation-commits` PR label, as defined in `COMMIT_IDENTITY.md`. Keep Git author, Git committer, and GitHub account mappings distinct. Never rewrite historical commits or relabel another contributor's work. Repository-specific Git, workflow, review, and merge restrictions in this file remain authoritative.
