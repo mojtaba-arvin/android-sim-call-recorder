@@ -97,3 +97,47 @@ class CIFeedbackTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CIFeedbackServiceTests(unittest.TestCase):
+    class FakePage:
+        def __init__(self, items, next_url=None):
+            self.items = tuple(items)
+            self.next_url = next_url
+
+    class FakePort:
+        def __init__(self):
+            self.head = SHA
+            self.retried = []
+            self.logs = {31: "Could not GET Maven Central: HTTP 429 Too Many Requests"}
+        def get_branch_sha(self, branch):
+            return self.head
+        def list_check_runs(self, sha, cursor=None):
+            return CIFeedbackServiceTests.FakePage([{"name": REQUIRED_CHECK, "head_sha": sha, "status": "completed", "conclusion": "failure"}])
+        def list_workflow_runs_for_commit(self, sha, cursor=None):
+            return CIFeedbackServiceTests.FakePage([{"id": 40, "head_sha": sha}])
+        def list_workflow_jobs(self, run_id, cursor=None):
+            return CIFeedbackServiceTests.FakePage([{"id": 31, "name": "Dependencies", "status": "completed", "conclusion": "failure"}])
+        def list_workflow_artifacts(self, run_id, cursor=None):
+            return CIFeedbackServiceTests.FakePage([{"name": "reports"}])
+        def get_workflow_job_logs(self, job_id):
+            return self.logs[job_id]
+        def rerun_failed_job(self, job_id, **kwargs):
+            self.retried.append((job_id, kwargs))
+
+    def test_service_reads_exact_sha_jobs_logs_artifacts_and_retries_only_transient(self):
+        port = self.FakePort()
+        service = CIFeedbackService(port)
+        report = service.inspect_branch("feat/issue-123-exact-sha-ci-feedback-loop", SHA)
+        self.assertEqual("retry_eligible", report.state)
+        self.assertEqual(("40:reports",), report.artifact_names)
+        self.assertEqual((31,), service.retry_transient_failures("feat/issue-123-exact-sha-ci-feedback-loop", report))
+        self.assertEqual([31], [item[0] for item in port.retried])
+
+    def test_service_refuses_retry_after_branch_head_changes(self):
+        port = self.FakePort()
+        service = CIFeedbackService(port)
+        report = service.inspect_branch("feature", SHA)
+        port.head = "b" * 40
+        with self.assertRaisesRegex(ValueError, "changed"):
+            service.retry_transient_failures("feature", report)
