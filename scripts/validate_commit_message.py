@@ -79,7 +79,9 @@ def _link_targets(link_header: str) -> dict[str, str]:
 
 def fetch_pr_commits(api_url: str, token: str, opener=urllib.request.urlopen) -> list[dict[str, Any]]:
     """Fetch every commit page; fail closed if pagination cannot be proven complete."""
-    url = f"{api_url.rstrip('/')}/commits?per_page=100&page=1"
+    base_url = f"{api_url.rstrip('/')}/commits"
+    page_number = 1
+    url = f"{base_url}?per_page=100&page={page_number}"
     visited: set[str] = set()
     commits: list[dict[str, Any]] = []
     while url:
@@ -110,9 +112,17 @@ def fetch_pr_commits(api_url: str, token: str, opener=urllib.request.urlopen) ->
                 raise ValidationError("GitHub returned a commit without a message")
         commits.extend(payload)
         next_url = links.get("next")
-        if len(payload) == 100 and not next_url:
-            raise ValidationError("100 commits returned without a pagination link; completeness is unproven")
-        url = next_url or ""
+        if next_url:
+            page_number += 1
+            url = next_url
+        elif len(payload) == 100:
+            # GitHub may omit rel="next" when the result count is exactly one
+            # full page. Probe the next page explicitly; only an empty terminal
+            # page proves that all commits were enumerated.
+            page_number += 1
+            url = f"{base_url}?per_page=100&page={page_number}"
+        else:
+            url = ""
     if not commits:
         raise ValidationError("GitHub returned no commits for this pull request")
     return commits
