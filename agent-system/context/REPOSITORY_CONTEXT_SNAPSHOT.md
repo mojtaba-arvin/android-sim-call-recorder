@@ -1,3 +1,19 @@
+# Live state refresh — 2026-11-30T10:25:00Z
+
+**Captured at:** `2026-11-30T10:25:00Z`  
+**Source branch:** `docs/issue-78-issue-title-contract`  
+**Source HEAD:** `c029b39bda53602226aabeb021bdb95df470a085`
+
+## Current governance state
+
+- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; the commit-message contract and complete PR title/commit validation are integrated.
+- This branch preserves the Issue #78 title convention change and incorporates the current mainline through normal two-parent merge commit `c029b39bda53602226aabeb021bdb95df470a085`; no force-push or history rewrite was used.
+- The title contract remains repository-local in `AGENTS.md`: allowed lowercase Conventional Commit types, lowercase kebab-case scopes, concise descriptions, and exclusions for priority/agent/run metadata.
+- PR #86 (Issue #85) remains open pending fresh exact-head CI. This branch is already named canonically and is independent of its enforcement implementation.
+- No Android runtime, audio, consent, permission, signing, release, or publication behavior is changed.
+
+---
+
 # Live state refresh — 2026-11-30T03:30:00Z
 
 **Captured at:** `2026-11-30T03:27:00Z`  
