@@ -22,7 +22,12 @@ on:
       - "agent-system/**"
       - "docs/RD_AGENT_CHARTER.md"
       - "docs/RD_AGENT_TASK_CONTRACT.md"
+      - "docs/COMPATIBILITY_MATRIX.md"
+      - "docs/capture-support-matrix.v1.json"
+      - "agent-system/registries/**"
       - "scripts/validate_agent_system.py"
+      - "scripts/validate_capture_support_matrix.py"
+      - "scripts/tests/test_validate_capture_support_matrix.py"
       - ".github/workflows/agent-system-validation.yml"
   workflow_dispatch:
 
