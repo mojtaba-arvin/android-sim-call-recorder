@@ -109,6 +109,8 @@ def compare_runs(dataset: dict[str, Any], baseline: dict[str, Any], candidate: d
     errors.extend(validate_run_record(candidate, expected, "candidate"))
     if baseline.get("benchmark_dataset_id") != dataset.get("dataset_id") or candidate.get("benchmark_dataset_id") != dataset.get("dataset_id"):
         errors.append("run benchmark_dataset_id does not match the selected dataset")
+    if baseline.get("dataset_version") != dataset.get("version") or candidate.get("dataset_version") != dataset.get("version"):
+        errors.append("run dataset_version does not match the selected dataset version")
     if baseline.get("dataset_version") != candidate.get("dataset_version"):
         errors.append("baseline and candidate dataset versions differ")
     if baseline.get("run_id") == candidate.get("run_id"):
