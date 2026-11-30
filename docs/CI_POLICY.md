@@ -15,7 +15,7 @@ The `changes` job runs the path classifier unit tests on every workflow invocati
 The classifier skips Android build/emulator lanes only for known non-Android paths:
 - Markdown, `docs/`, `agent-system/`, `schemas/`, `AGENTS.md`, `DECISIONS.md`, `.editorconfig`, `.gitignore`, and `LICENSE`.
 - Issue/PR templates, Dependabot configuration, and the dedicated agent-system / physical-device-evidence / SDK-release workflow files.
-- The standalone agent-system and physical-device report validators, the two dedicated Python tests for those validators/classification, and the classifier itself. The classifier tests still run in the `changes` job.
+- The standalone agent-system and physical-device report validators, the branch-name validator and its dedicated tests, the branch-name policy workflow, the two dedicated Python tests for those validators/classification, and the classifier itself. Branch-name tests and the PR-head validator run in the `changes` job before path classification; the stable Required-check aggregator fails closed if validation fails.
 
 There is deliberately no blanket `scripts/tests/*` exclusion. Emulator ADB/logcat harness tests, SDK release-asset verifier tests, and any other unclassified script/test path trigger the full Android pipeline. Shizuku UserService source/tests additionally trigger the API 36 Shell permission probe. Mixed documentation + code changes trigger full CI. Manual workflow dispatch always triggers full CI.
 

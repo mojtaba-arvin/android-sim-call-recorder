@@ -105,3 +105,11 @@ A task is complete only when the final report states:
 - The next concrete action, only if work remains.
 
 Do not report an item as done merely because code or documentation was written.
+
+## 8. Human-authored branch naming
+
+- Before creating a human task branch, find or create a real, relevant Issue in this repository and use its actual number in the branch name.
+- Follow the exact canonical contract in `docs/governance/branch-naming.md`: `^(main|(feat|fix|test|docs|refactor|perf|ci|build|chore|audit|quality)/issue-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)$`.
+- `main` is the only exception; every task branch must use an allowed type and `issue-<number>-<lowercase-kebab-case-slug>`. Do not add agent, command, session, date, release, or arbitrary prefixes.
+- Validate locally with `python scripts/validate_branch_name.py --branch <name>` before pushing. The PR workflow repeats validation against the actual head ref.
+- The PR check runs after branch creation; it does not prevent arbitrary Git ref creation. Do not silently grandfather new nonconforming branches or rename active legacy PR heads without a lossless, explicitly authorized migration.
