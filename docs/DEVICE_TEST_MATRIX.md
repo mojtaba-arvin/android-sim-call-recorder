@@ -65,3 +65,5 @@ Definition of Done:
 - The report contains only allow-listed device/session fields and limits call-state history to the latest 40 events.
 - Tests assert useful device/SIM/audio/runtime fields are present and private identifiers/labels are excluded.
 - The export is text-only and does not attach WAV files or read recording contents.
+
+The validator compares the first active AudioRecord source token against the exact backend allow-list: `VOICE_CALL` for the privileged backend, or `MIC`, `VOICE_COMMUNICATION`, or `VOICE_RECOGNITION` for the acoustic microphone backend. Substring/lookalike labels such as `NOT_VOICE_CALL` do not qualify. The corresponding unit tests run in the required Android CI changes job.
