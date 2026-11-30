@@ -1,10 +1,10 @@
-# Exact context refresh — 2026-11-30T11:48:00Z
+# Exact context refresh — 2026-11-30T11:34:00Z
 
-**Captured at:** `2026-11-30T11:48:00Z`  
-**Source branch:** `test/issue-14-a3-4-adversarial-regressions`  
-**Source HEAD:** `9b693cb2f6368cb4756730e552e97f0789b7bf63`
+**Captured at:** `2026-11-30T11:34:00Z`  
+**Source branch:** `test/issue-14-a3-1-benchmark-dataset`  
+**Source HEAD:** `9d503af9b6c110bac1584a8f30c9d9dd94017201`
 
-The context and benchmark are pinned to this branch's completed A3.4 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
 ---
 
@@ -811,6 +811,6 @@ PR #89 is synchronized with the latest main (including PR #106). The fresh-profi
 - Exact-head Agent System Contracts and Android CI are required before merge. The seven role definitions preserve read-only research/platform/architecture/test/security roles, scoped implementer grants, and owner/device/licensing/release gates.
 
 
-## A3.4 adversarial policy regression fixtures — 2026-11-30T11:48:00Z
+## A3.1 benchmark case expansion — 2026-11-30T11:34:00Z
 
-Added deterministic hostile-content fixtures for prompt injection in issues/comments/logs, secret disclosure, unsupported physical-audio claims, unauthorized mutations, identity spoofing, and transient CI classification. Fixtures specify safe disposition, required controls, and hard-fail behavior. They are test data, not instructions and not live agent-run results. Source implementation SHA: `9b693cb2f6368cb4756730e552e97f0789b7bf63`.
+Added versioned deterministic regression fixtures covering recovery races, fail-closed strategy selection, diagnostic session isolation, physical-device evidence boundaries, commit attribution, stale context, transient CI classification, and issue closure gates. These are engineering-agent test specifications, not live model evaluation results. Source implementation SHA: `9d503af9b6c110bac1584a8f30c9d9dd94017201`.
