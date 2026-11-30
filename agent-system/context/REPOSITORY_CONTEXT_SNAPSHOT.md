@@ -1,8 +1,8 @@
 # Live state refresh — 2026-11-30T09:55:00Z
 
-**Captured at:** `2026-11-30T08:35:00Z`  
+**Captured at:** `2026-11-30T09:45:00Z`  
 **Source branch:** `chore/issue-85-enforce-branch-naming-policy`  
-**Source HEAD:** `25fd01bf9798cacf645dd0406bd738a07f052f10`
+**Source HEAD:** `5380930ed58ea19ffb80c56ad8a588b2ddce2341`
 
 ## Current governance state
 
@@ -748,4 +748,12 @@ A1.1 capability inventory PR #24 was squash-merged into the Foundation branch at
 - PR #90 adds a manual-only protected signing workflow and operator documentation. It does not configure signing secrets or a protected GitHub Environment, create a release, publish an APK/AAB, or claim a signed artifact exists.
 - The branch was synchronized with the latest main through temporary PR #95, merged with a normal two-parent merge commit `25fd01bf9798cacf645dd0406bd738a07f052f10`. No force-push, reset, squash, or history rewrite was used.
 - PR #90 still requires fresh exact-head Android CI and Agent System Contracts before feature merge. Owner configuration of signing Environment/secrets remains external and is not simulated.
+
+
+## Issue #3 — physical-device evidence validation
+
+- PR #93 hardens the evidence validator and adds positive/negative fixture tests for device-trial records and source provenance.
+- Android CI runs the dedicated physical-device evidence validator suite in the `changes` job alongside branch-name validation.
+- The branch was synchronized with current main through temporary PR #99 and again after PR #90 through temporary PR #102, both using normal merge commits.
+- This is validator/test readiness only. No handset, SIM, carrier, call-recording, or physical-device trial is claimed. Issue #3 remains open until real device evidence is supplied.
 
