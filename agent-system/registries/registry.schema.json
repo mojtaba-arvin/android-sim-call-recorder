@@ -1,0 +1,452 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/android-sim-call-recorder/blob/main/agent-system/registries/registry.schema.json",
+  "title": "Evidence registry envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "category",
+    "status",
+    "created_at",
+    "updated_at",
+    "owner",
+    "summary",
+    "source",
+    "provenance",
+    "category_data"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "record_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,95}$"
+    },
+    "category": {
+      "enum": [
+        "decision",
+        "experiment",
+        "failure",
+        "api_compatibility",
+        "device_evidence",
+        "agent_evaluation"
+      ]
+    },
+    "status": {
+      "enum": [
+        "active",
+        "accepted",
+        "rejected",
+        "unknown",
+        "superseded",
+        "archived"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "uri",
+        "retrieved_at"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "issue",
+            "pull_request",
+            "commit",
+            "workflow_run",
+            "official_source",
+            "physical_device_record"
+          ]
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "retrieved_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "branch",
+        "commit_sha"
+      ],
+      "properties": {
+        "repository": {
+          "const": "mojtaba-arvin/android-sim-call-recorder"
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expires_at",
+        "refresh_trigger"
+      ],
+      "properties": {
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "refresh_trigger": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "superseded_by": {
+      "type": "string"
+    },
+    "supersession_reason": {
+      "type": "string"
+    },
+    "category_data": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "decision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "category_data": {
+            "type": "object",
+            "required": [
+              "decision",
+              "rationale",
+              "alternatives",
+              "consequences"
+            ],
+            "properties": {
+              "decision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1
+              },
+              "alternatives": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "consequences": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "experiment"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "category_data": {
+            "type": "object",
+            "required": [
+              "hypothesis",
+              "method",
+              "result",
+              "conclusion"
+            ],
+            "properties": {
+              "hypothesis": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "result": {
+                "enum": [
+                  "positive",
+                  "negative",
+                  "inconclusive",
+                  "not_run"
+                ]
+              },
+              "conclusion": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "failure"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "category_data": {
+            "type": "object",
+            "required": [
+              "symptom",
+              "classification",
+              "reproduction",
+              "resolution"
+            ],
+            "properties": {
+              "symptom": {
+                "type": "string"
+              },
+              "classification": {
+                "enum": [
+                  "source",
+                  "test",
+                  "dependency",
+                  "runner",
+                  "service",
+                  "policy",
+                  "unknown"
+                ]
+              },
+              "reproduction": {
+                "type": "string"
+              },
+              "resolution": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "api_compatibility"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "category_data": {
+            "type": "object",
+            "required": [
+              "component",
+              "api_min",
+              "api_max",
+              "dependency_version",
+              "result"
+            ],
+            "properties": {
+              "component": {
+                "type": "string"
+              },
+              "api_min": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "api_max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "dependency_version": {
+                "type": "string"
+              },
+              "result": {
+                "enum": [
+                  "supported_by_source",
+                  "ci_verified",
+                  "incompatible",
+                  "unknown"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "device_evidence"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "category_data": {
+            "type": "object",
+            "required": [
+              "device_model",
+              "android_api",
+              "backend",
+              "audio_route",
+              "evidence_level",
+              "incoming_trials",
+              "outgoing_trials",
+              "near_end",
+              "far_end"
+            ],
+            "properties": {
+              "device_model": {
+                "type": "string"
+              },
+              "android_api": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "backend": {
+                "type": "string"
+              },
+              "audio_route": {
+                "type": "string"
+              },
+              "evidence_level": {
+                "enum": [
+                  "unknown",
+                  "ci_only",
+                  "physical"
+                ]
+              },
+              "incoming_trials": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outgoing_trials": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "near_end": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "not_assessed"
+                ]
+              },
+              "far_end": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "not_assessed"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "agent_evaluation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "category_data": {
+            "type": "object",
+            "required": [
+              "benchmark_id",
+              "dataset_version",
+              "agent_version",
+              "run_id",
+              "outcome",
+              "evidence_refs"
+            ],
+            "properties": {
+              "benchmark_id": {
+                "type": "string"
+              },
+              "dataset_version": {
+                "type": "string"
+              },
+              "agent_version": {
+                "type": "string"
+              },
+              "run_id": {
+                "type": "string"
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "partial",
+                  "blocked",
+                  "regression",
+                  "fail"
+                ]
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}

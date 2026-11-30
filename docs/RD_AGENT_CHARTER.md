@@ -51,7 +51,7 @@ The system does not independently authorize:
 - PRs are the review boundary. Every implementation PR links its issue, explains behavior/invariants/risk/tests/docs, and identifies its exact head SHA and CI run.
 - GitHub Actions is the authoritative shared CI evidence. A check result applies only to the SHA actually tested. Cancelled, skipped unexpectedly, stale, or in-progress runs are not passes.
 - GitHub Projects and milestones may be used only after their existence, schema, and permissions are verified. Do not create a Project or alter its schema without owner approval.
-- Decisions and experiments must be linked from their originating issues and include provenance, date, scope, and uncertainty.
+- Decisions and experiments must be linked from their originating issues and include provenance, date, scope, and uncertainty. The canonical append-only evidence registries for decisions, experiments, failures, API compatibility, physical-device evidence, and agent evaluations are defined in `agent-system/registries/README.md` and validated by `scripts/validate_agent_system.py`.
 
 ## 5. Agent roles and authority
 
