@@ -440,10 +440,10 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
         if record.get("schema_version") != "1.0.0":
             errors.append(f"{label}.schema_version must be 1.0.0")
         category = record.get("category")
-        if category not in REGISTRY_CATEGORIES:
+        if not isinstance(category, str) or category not in REGISTRY_CATEGORIES:
             errors.append(f"{label}.category is unknown")
         status = record.get("status")
-        if status not in {"active", "accepted", "rejected", "unknown", "superseded", "archived"}:
+        if not isinstance(status, str) or status not in {"active", "accepted", "rejected", "unknown", "superseded", "archived"}:
             errors.append(f"{label}.status is unknown")
         for field in ("owner", "summary"):
             if not isinstance(record.get(field), str) or not record[field].strip():
@@ -457,10 +457,10 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
         if not isinstance(source, dict):
             errors.append(f"{label}.source must be an object")
         else:
-            if source.get("kind") not in {"issue", "pull_request", "commit", "workflow_run", "official_source", "physical_device_record"}:
+            if not isinstance(source.get("kind"), str) or source.get("kind") not in {"issue", "pull_request", "commit", "workflow_run", "official_source", "physical_device_record"}:
                 errors.append(f"{label}.source.kind is unknown")
             uri = source.get("uri")
-            if not isinstance(uri, str) or not uri.startswith("https://"):
+            if not isinstance(uri, str) or not uri.startswith("https://") or len(uri) <= len("https://"):
                 errors.append(f"{label}.source.uri must be an HTTPS URL")
             _registry_time(source.get("retrieved_at"), f"{label}.source.retrieved_at", errors)
 
@@ -494,17 +494,29 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
                 errors.append(f"{label}.category_data is missing {sorted(missing)}")
             if category == "api_compatibility":
                 low, high = category_data.get("api_min"), category_data.get("api_max")
-                if isinstance(low, int) and isinstance(high, int) and low > high:
+                if isinstance(low, bool) or isinstance(high, bool) or not isinstance(low, int) or not isinstance(high, int):
+                    errors.append(f"{label} API interval bounds must be integers")
+                elif low > high:
                     errors.append(f"{label} API interval is reversed")
+                if category_data.get("result") not in ("supported_by_source", "ci_verified", "incompatible", "unknown"):
+                    errors.append(f"{label} API compatibility result is unknown")
+            if category == "experiment" and category_data.get("result") not in ("positive", "negative", "inconclusive", "not_run"):
+                errors.append(f"{label} experiment result is unknown")
+            if category == "failure" and category_data.get("classification") not in ("source", "test", "dependency", "runner", "service", "policy", "unknown"):
+                errors.append(f"{label} failure classification is unknown")
             if category == "device_evidence":
+                if category_data.get("evidence_level") not in ("unknown", "ci_only", "physical"):
+                    errors.append(f"{label} device evidence level is unknown")
                 if category_data.get("evidence_level") == "physical":
-                    if not isinstance(category_data.get("incoming_trials"), int) or category_data["incoming_trials"] < 3:
+                    if not isinstance(category_data.get("incoming_trials"), int) or isinstance(category_data.get("incoming_trials"), bool) or category_data["incoming_trials"] < 3:
                         errors.append(f"{label} physical evidence requires at least three incoming trials")
-                    if not isinstance(category_data.get("outgoing_trials"), int) or category_data["outgoing_trials"] < 3:
+                    if not isinstance(category_data.get("outgoing_trials"), int) or isinstance(category_data.get("outgoing_trials"), bool) or category_data["outgoing_trials"] < 3:
                         errors.append(f"{label} physical evidence requires at least three outgoing trials")
-                    if category_data.get("near_end") not in {"pass", "fail"} or category_data.get("far_end") not in {"pass", "fail"}:
+                    if category_data.get("near_end") not in ("pass", "fail") or category_data.get("far_end") not in ("pass", "fail"):
                         errors.append(f"{label} physical evidence requires separately assessed near_end and far_end")
             if category == "agent_evaluation":
+                if category_data.get("outcome") not in ("pass", "partial", "blocked", "regression", "fail"):
+                    errors.append(f"{label} agent evaluation outcome is unknown")
                 refs = category_data.get("evidence_refs")
                 if not isinstance(refs, list) or not refs or any(not isinstance(item, str) or not item.startswith("https://") for item in refs):
                     errors.append(f"{label} agent evaluation requires HTTPS evidence_refs")
@@ -523,7 +535,7 @@ def validate_registry_records(records: Any, now: datetime | None = None) -> list
     for record_id, record in parsed_records.items():
         if record.get("status") == "superseded":
             target = record.get("superseded_by")
-            if target == record_id or target not in known_ids:
+            if not isinstance(target, str) or target == record_id or target not in known_ids:
                 errors.append(f"record {record_id} superseded_by must reference another existing record")
     return errors
 
