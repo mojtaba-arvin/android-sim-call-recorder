@@ -41,7 +41,7 @@ def candidate(
         scope=tuple(scope),
         non_goals=("No merge, release, or permission changes",),
         acceptance_criteria=tuple(
-            (criteria if criteria is not None else (
+            criteria if criteria is not None else (
                 AcceptanceCriterion(
                     "AC-1",
                     "Required behavior is verified",
