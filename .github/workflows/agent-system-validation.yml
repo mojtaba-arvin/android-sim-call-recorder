@@ -8,7 +8,12 @@ on:
       - "agent-system/**"
       - "docs/RD_AGENT_CHARTER.md"
       - "docs/RD_AGENT_TASK_CONTRACT.md"
+      - "docs/COMPATIBILITY_MATRIX.md"
+      - "docs/capture-support-matrix.v1.json"
+      - "agent-system/registries/**"
       - "scripts/validate_agent_system.py"
+      - "scripts/validate_capture_support_matrix.py"
+      - "scripts/tests/test_validate_capture_support_matrix.py"
       - ".github/workflows/agent-system-validation.yml"
   pull_request:
     branches: [main, bootstrap/native-android-foundation]
@@ -47,6 +52,12 @@ jobs:
           python-version: "3.12"
       - name: Test agent-system validator
         run: python -m unittest discover -s scripts/tests -p 'test_validate_agent_system.py' -v
+
+      - name: Test capture support matrix validator
+        run: python -m unittest discover -s scripts/tests -p 'test_validate_capture_support_matrix.py' -v
+
+      - name: Validate capture support matrix and physical evidence claims
+        run: python scripts/validate_capture_support_matrix.py
 
       - name: Test orchestrator state machine and execution ledger
         run: python -m unittest discover -s agent-system/tests -p 'test_*.py' -v
