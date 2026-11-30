@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 import time
@@ -10,6 +11,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
@@ -212,6 +214,11 @@ class GitHubPort(Protocol):
     def get_issue(self, issue_number: int) -> Mapping[str, Any]: ...
     def get_branch_sha(self, branch: str) -> str | None: ...
     def list_check_runs(self, sha: str, cursor: str | None = None) -> Page: ...
+    def list_workflow_runs_for_commit(self, sha: str, cursor: str | None = None) -> Page: ...
+    def list_workflow_jobs(self, run_id: int, cursor: str | None = None) -> Page: ...
+    def list_workflow_artifacts(self, run_id: int, cursor: str | None = None) -> Page: ...
+    def get_workflow_job_logs(self, job_id: int) -> str: ...
+    def rerun_failed_job(self, job_id: int, *, expected_head_sha: str, current_head_sha: str, run_head_sha: str, job_conclusion: str, classification: str) -> None: ...
     def list_issue_comments(self, issue_number: int, cursor: str | None = None) -> Page: ...
     def create_issue_comment(self, issue_number: int, body: str) -> None: ...
     def close_issue(self, issue_number: int, approval_gate: Mapping[str, str]) -> None: ...
@@ -299,6 +306,44 @@ class GitHubRESTPort:
 
         raise SyncError("GitHub request exhausted its bounded retry policy")
 
+
+    def _request_bytes(self, method: str, path_or_url: str, grant: str, max_bytes: int) -> bytes:
+        self.policy.require(grant)
+        url = path_or_url if path_or_url.startswith("https://") else (
+            f"{self.api_base}/repos/{self.owner}/{self.repository}/{path_or_url.lstrip('/')}"
+        )
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self.token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "android-sim-call-recorder-rd-orchestrator",
+        }
+        for attempt in range(self.max_retries + 1):
+            response = self.transport.request(method, url, headers)
+            if 200 <= response.status < 300:
+                if len(response.body) > max_bytes:
+                    raise SyncError(f"GitHub response exceeds the {max_bytes}-byte safety limit")
+                return response.body
+            message = response.body.decode("utf-8", errors="replace")[:1000]
+            retry_after_raw = next(
+                (value for key, value in response.headers.items() if key.lower() == "retry-after"),
+                None,
+            )
+            retry_after = None
+            if retry_after_raw is not None:
+                try:
+                    retry_after = max(0.0, float(retry_after_raw))
+                except ValueError:
+                    pass
+            if response.status == 429 and retry_after is not None and attempt < self.max_retries:
+                self.sleeper(retry_after)
+                continue
+            if 500 <= response.status < 600 and attempt < self.max_retries:
+                self.sleeper(min(2.0**attempt, 5.0))
+                continue
+            raise GitHubAPIError(response.status, message, retry_after)
+        raise SyncError("GitHub binary request exhausted its bounded retry policy")
+
     def _page(self, path: str, cursor: str | None, collection_key: str | None, grant: str) -> Page:
         data, headers = self._request("GET", cursor or path, grant)
         if collection_key is not None:
@@ -334,6 +379,69 @@ class GitHubRESTPort:
     def list_check_runs(self, sha: str, cursor: str | None = None) -> Page:
         path = f"commits/{sha}/check-runs?per_page=100"
         return self._page(path, cursor, "check_runs", "read_actions")
+
+
+    def list_workflow_runs_for_commit(self, sha: str, cursor: str | None = None) -> Page:
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise ValueError("workflow run lookup requires a full lowercase commit SHA")
+        path = f"actions/runs?head_sha={sha}&per_page=100"
+        return self._page(path, cursor, "workflow_runs", "read_actions")
+
+    def list_workflow_jobs(self, run_id: int, cursor: str | None = None) -> Page:
+        if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id < 1:
+            raise ValueError("workflow run ID must be a positive integer")
+        path = f"actions/runs/{run_id}/jobs?per_page=100"
+        return self._page(path, cursor, "jobs", "read_actions")
+
+    def list_workflow_artifacts(self, run_id: int, cursor: str | None = None) -> Page:
+        if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id < 1:
+            raise ValueError("workflow run ID must be a positive integer")
+        path = f"actions/runs/{run_id}/artifacts?per_page=100"
+        return self._page(path, cursor, "artifacts", "read_artifacts")
+
+    def get_workflow_job_logs(self, job_id: int) -> str:
+        if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+            raise ValueError("workflow job ID must be a positive integer")
+        payload = self._request_bytes("GET", f"actions/jobs/{job_id}/logs", "read_logs", 5 * 1024 * 1024)
+        try:
+            with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                entries = archive.infolist()
+                if len(entries) > 30 or sum(item.file_size for item in entries) > 10 * 1024 * 1024:
+                    raise SyncError("Workflow log archive exceeds the expanded-size safety limit")
+                chunks = []
+                for item in entries:
+                    if item.is_dir():
+                        continue
+                    if item.file_size > 2 * 1024 * 1024:
+                        raise SyncError("A workflow log file exceeds the per-file safety limit")
+                    chunks.append(archive.read(item).decode("utf-8", errors="replace"))
+                return "\n".join(chunks)[-1_000_000:]
+        except zipfile.BadZipFile:
+            return payload.decode("utf-8", errors="replace")[-1_000_000:]
+
+    def rerun_failed_job(
+        self,
+        job_id: int,
+        *,
+        expected_head_sha: str,
+        current_head_sha: str,
+        run_head_sha: str,
+        job_conclusion: str,
+        classification: str,
+    ) -> None:
+        from .ci_feedback import retry_is_allowed
+
+        if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+            raise ValueError("workflow job ID must be a positive integer")
+        if not retry_is_allowed(
+            expected_head_sha=expected_head_sha,
+            current_head_sha=current_head_sha,
+            run_head_sha=run_head_sha,
+            job_conclusion=job_conclusion,
+            classification=classification,
+        ):
+            raise UnauthorizedActionError("Only a confirmed transient failed job on the current exact SHA may be retried")
+        self._request("POST", f"actions/jobs/{job_id}/rerun", "run_tests")
 
     def list_issue_comments(self, issue_number: int, cursor: str | None = None) -> Page:
         path = f"issues/{issue_number}/comments?per_page=100"
