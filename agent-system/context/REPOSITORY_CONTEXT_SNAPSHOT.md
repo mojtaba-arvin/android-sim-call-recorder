@@ -1,3 +1,13 @@
+# Exact context refresh — 2026-11-30
+
+**Captured at:** `2026-11-30`  
+**Source branch:** `chore/issue-80-commit-identity-enforcement`  
+**Source HEAD:** `651da928e418529926f5cd31a1d41120752ed60d`
+
+The context and benchmark are pinned to this exact branch head. All foundation changes for PR #92 are included in the source head; subsequent changes in this refresh are restricted to the context and benchmark files. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+
+---
+
 # Live state refresh — 2026-11-30T09:18:00Z
 
 **Captured at:** `2026-11-30T09:18:00Z`  
