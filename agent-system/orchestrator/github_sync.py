@@ -83,6 +83,8 @@ class ToolGrantPolicy:
     """An exact task-scoped allow-list. Empty grants deny all operations."""
 
     def __init__(self, grants: Sequence[str] = ()) -> None:
+        if len(set(grants)) != len(grants):
+            raise UnauthorizedActionError("Duplicate tool grants are denied")
         unknown = set(grants) - _ALLOWED_GRANTS
         if unknown:
             raise UnauthorizedActionError(f"Unknown tool grants are denied: {sorted(unknown)}")
@@ -234,7 +236,7 @@ class GitHubRESTPort:
         max_retries: int = 2,
         sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
-        if not owner or not repository or not token:
+        if not owner.strip() or not repository.strip() or not token.strip():
             raise ValueError("owner, repository, and token are required")
         if max_retries < 0:
             raise ValueError("max_retries cannot be negative")
@@ -346,8 +348,12 @@ class GitHubRESTPort:
         )
 
     def close_issue(self, issue_number: int, approval_gate: Mapping[str, str]) -> None:
-        if approval_gate.get("action") != "close_issue" or approval_gate.get("status") != "approved":
-            raise UnauthorizedActionError("Closing an issue requires an approved close_issue gate")
+        if (
+            approval_gate.get("action") != "close_issue"
+            or approval_gate.get("status") != "approved"
+            or not str(approval_gate.get("reason") or "").strip()
+        ):
+            raise UnauthorizedActionError("Closing an issue requires an approved close_issue gate with a reason")
         self._request(
             "PATCH",
             f"issues/{issue_number}",
@@ -548,7 +554,7 @@ class GitHubSyncService:
         self.policy.require("write_issue_progress")
         self.policy.require("read_issues")
         self.policy.require("read_repository")
-        if issue_number < 1 or not body.strip():
+        if issue_number < 1 or not isinstance(body, str) or not body.strip() or not head_ref.strip():
             raise ValueError("A positive issue number and non-empty progress body are required")
         if not re.fullmatch(r"[0-9a-f]{40}", expected_head_sha):
             raise StaleHeadError("Progress comments require an exact 40-character head SHA")
@@ -599,8 +605,14 @@ class GitHubSyncService:
         self.policy.require("read_actions")
         if head_ref:
             self.policy.require("read_repository")
-        if approval_gate.get("action") != "close_issue" or approval_gate.get("status") != "approved":
-            raise UnauthorizedActionError("Issue closure requires an explicit approved close_issue gate")
+        if (
+            approval_gate.get("action") != "close_issue"
+            or approval_gate.get("status") != "approved"
+            or not str(approval_gate.get("reason") or "").strip()
+        ):
+            raise UnauthorizedActionError("Issue closure requires an approved close_issue gate with a reason")
+        if issue_number < 1:
+            raise ValueError("Issue number must be positive")
         if not re.fullmatch(r"[0-9a-f]{40}", expected_head_sha):
             raise StaleHeadError("Issue closure requires an exact 40-character head SHA")
         if not acceptance_criteria or any(item.get("status") != "met" for item in acceptance_criteria):
