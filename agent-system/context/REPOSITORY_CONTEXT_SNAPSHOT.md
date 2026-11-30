@@ -1,3 +1,19 @@
+# Live state refresh — 2026-11-30T10:00:00Z
+
+**Captured at:** `2026-11-30T10:00:00Z`  
+**Source branch:** `test/issue-2-service-start-strategy-revalidation`  
+**Source HEAD:** `44f649907817f745a6ed2c225edd6df594a90a2e`
+
+## Current execution state
+
+- PR #88 is merged to main at `77b8af45437c8fdd213f47833cdb0363d357bd1b`; the commit-message contract and complete PR title/commit validation are integrated.
+- Issue #2 service-start revalidation is migrated from legacy PR #77 / branch `test/service-start-strategy-revalidation` to this canonical branch. The old branch and PR are retained until the replacement PR is opened and its exact-head checks are observed; no history is rewritten.
+- This branch extracts `CaptureRuntimeStarter` as the production service seam, calls it from the foreground service immediately before coordinator/backend startup, and adds two tests proving fresh profile capture, exact Shizuku backend invocation, and no microphone fallback when Shizuku readiness disappears.
+- Existing PR #73 already covers coordinator-level arm-to-OFFHOOK revalidation. The remaining Issue #2 acceptance review must verify persisted actual-mode/source metadata and UI behavior against the merged main implementation. Physical near/far cellular speech evidence remains a separate Issue #3 gate.
+- No physical-device support claim, signing, release, or publication is made.
+
+---
+
 # Live state refresh — 2026-11-30T03:30:00Z
 
 **Captured at:** `2026-11-30T03:27:00Z`  
