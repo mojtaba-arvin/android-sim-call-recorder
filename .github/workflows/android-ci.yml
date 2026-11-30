@@ -47,6 +47,11 @@ jobs:
       - name: Test commit message validator
         run: python3 -m unittest discover -s scripts/tests -p 'test_validate_commit_message.py' -v
 
+      - name: Test installed commit-msg hook
+        run: |
+          bash -n scripts/tests/test_commit_msg_hook.sh
+          bash scripts/tests/test_commit_msg_hook.sh
+
       - name: Verify multi-path classifier stdin handoff
         shell: bash
         run: |
