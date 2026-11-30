@@ -1,9 +1,9 @@
 # GitHub Tool Capability Inventory
 
 **Version:** 1.0.0  
-**Captured:** 2026-11-21 (refreshed 13:43 UTC)  
+**Captured:** 2026-11-30 (refreshed 07:35 UTC)  
 **Repository:** `mojtaba-arvin/android-sim-call-recorder`  
-**Foundation HEAD at capture:** `77ab12588e6d0cd7720b63754671362477557752`  
+**Foundation HEAD at capture:** `77b8af45437c8fdd213f47833cdb0363d357bd1b`  
 **Machine-readable inventory:** [`github-capability-map.v1.json`](github-capability-map.v1.json)
 
 ## Purpose and freshness
@@ -19,9 +19,9 @@ Before every orchestration session:
 
 This inventory is a capability map, not a standing grant to use every operation.
 
-### Freshness check — 2026-11-21 13:43 UTC
+### Freshness check — 2026-11-30 07:35 UTC
 
-The live GitHub tool catalog was re-enumerated during the current session. The machine-readable inventory has exact **89/89 name parity**: no new or stale tool names were found. This confirms name coverage only; descriptions and argument schemas must still be re-read for each task-relevant action. The machine-readable `captured_at` and `verification` fields record this refresh.
+The live GitHub tool catalog was re-enumerated on 2026-11-30 and compared programmatically with the machine-readable inventory: exact **89/89 name parity**, with 48 read, 30 mutation, 9 high-risk mutation, and 2 CI-retry tools. No new or stale names were found. This confirms name coverage only; descriptions and argument schemas must still be re-read for each task-relevant action. Current repository metadata reports admin permission, and generic GET confirms the active `Protect main` ruleset (ID `27531148`): only `Android CI / Required checks` is required, approvals are zero, review-thread resolution is required, and no bypass actors exist. No ruleset mutation is exposed. The branch-protection endpoint remains unavailable through this connector based on the last observed 403; do not infer more permissions from admin metadata.
 
 
 ## Connector surface
@@ -58,7 +58,7 @@ Important operational semantics:
 
 ## Permissions observed
 
-For the connected identity/repository at capture:
+For the connected identity/repository, revalidated on 2026-11-30 unless otherwise marked:
 - Repository metadata reported the connected identity with `admin` permission.
 - The generic `fetch` reader successfully retrieved the active `Protect main` ruleset.
 - The branch-protection endpoint returned HTTP 403 `Resource not accessible by integration`; admin metadata does not imply every administration endpoint is available through this connector.
