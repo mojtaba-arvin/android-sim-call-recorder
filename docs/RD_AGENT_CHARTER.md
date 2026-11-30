@@ -67,7 +67,7 @@ The system does not independently authorize:
 | Documentation Agent | Scoped docs updates on approved branch | Owning-doc changes and consistency report |
 | Release Readiness Reviewer | Read-only | Gate checklist and artifact/evidence assessment |
 
-No agent may grant itself permissions or expand its role. A specialist may reject or block a task when its required evidence or authority is missing.
+No agent may grant itself permissions or expand its role. A specialist may reject or block a task when its required evidence or authority is missing. The executable input/output schemas, role-specific grant ceilings, forbidden actions, and handoff conditions are versioned in `agent-system/contracts/specialist-roles.v1.json` and validated in CI.
 
 ## 6. Standard task lifecycle
 
