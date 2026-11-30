@@ -1,8 +1,18 @@
-# Live state refresh — 2026-11-30T08:21:00Z
+# Exact context refresh — 2026-11-30
 
-**Captured at:** `2026-11-30T08:21:00Z`  
-**Source branch:** `test/issue-2-service-start-strategy-revalidation`  
-**Source HEAD:** `71ff2c5e9912e3dc2b00c17e4b2c8e5c4196a75b`
+**Captured at:** `2026-11-30`  
+**Source branch:** `fix/issue-3-physical-evidence-source-validation`  
+**Source HEAD:** `e29504386de376d419e89270ebccec8f50f16fb5`
+
+The context and benchmark are pinned to this exact branch head. All foundation changes for PR #93 are included in the source head; subsequent changes in this refresh are restricted to the context and benchmark files. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+
+---
+
+# Live state refresh — 2026-11-30T09:18:00Z
+
+**Captured at:** `2026-11-30T09:18:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `6a656eb27c5444bfb79c0186dfba75c162f6314d`
 
 ## Current governance state
 
@@ -786,3 +796,9 @@ PR #89's service-start adapter takes a fresh capability snapshot immediately bef
 ## Issue #2 execution refresh — 2026-11-30
 
 PR #89 is synchronized with the latest main (including PR #106). The fresh-profile service-start adapter, no-fallback tests, persisted strategy diagnostics, and scrollable unavailable-recording details are in the branch. Previous API 26 Maven Central 429 was a transient dependency-service failure; exact-head CI is now rerunning.
+
+
+## Live execution update — 2026-11-30
+
+- PR #89 merged at `6a656eb27c5444bfb79c0186dfba75c162f6314d`; issue #2 closed after exact-head Agent System Contracts and complete Android CI/API 24/26/35 required checks passed.
+- PR #92 commit identity policy, PR #93 physical evidence validator, and PR #107 specialist contracts remain in active validation. Do not claim physical audio acceptance or release signing.
