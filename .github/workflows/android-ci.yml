@@ -46,7 +46,9 @@ jobs:
       - name: Test physical-device evidence validator
         run: python3 -m unittest discover -s scripts/tests -p 'test_validate_physical_device_evidence.py' -v
       - name: Validate pull request head branch name
-        if: github.event_name == 'pull_request'
+        # Dependabot refs are machine-generated and intentionally do not match the human issue-branch contract.
+        # Keep the validator strict; exempt only the trusted Dependabot actor from this one check.
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           PR_HEAD_REF: ${{ github.head_ref }}
         run: python3 scripts/validate_branch_name.py --branch "$PR_HEAD_REF"
