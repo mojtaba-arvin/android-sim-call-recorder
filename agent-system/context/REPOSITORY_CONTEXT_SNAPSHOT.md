@@ -1,6 +1,6 @@
-# Exact context refresh — 2026-12-01T18:35:00Z
+# Exact context refresh — 2026-12-01T18:31:35Z
 
-**Captured at:** `2026-12-01T18:35:00Z`  
+**Captured at:** `2026-12-01T18:31:35Z`  
 **Source branch:** `main`  
 **Source HEAD:** `b6c1c6c2619b7b4bde72b667b539938b453ea432`  
 **Integrated main HEAD:** `b6c1c6c2619b7b4bde72b667b539938b453ea432`
@@ -13,7 +13,7 @@
 - Open product acceptance issues: #3 physical-device/audio-route evidence (zero accepted handset trials); #38 production APK signing (owner-controlled Environment/secrets/fingerprint and manual workflow); #121 genuine agent-regression baseline (no approved behavior change plus authorized non-paid before/after run pair).
 - Open CI follow-up: #141 refresh the benchmark context after the PR #140 workflow changes merged. This refresh records the exact post-merge main SHA and preserves the freshness/ancestry validator.
 - Open pull requests: #137 (Dependabot actions/setup-python 7.1.0) and #138 (Dependabot actions/checkout 7.0.1). Both target `main`; their branch heads have been rebased onto this main SHA and require fresh exact-head checks before merge.
-- Branch inventory at capture: protected `main`; `dependabot/github_actions/actions/setup-python-7.1.0`; `dependabot/github_actions/actions/checkout-7.0.1`; and this issue's `ci/issue-141-refresh-benchmark-after-main-merge` branch. No active implementation branch exists for #3, #38, or #121.
+- Branch inventory at capture: protected `main`; `dependabot/github_actions/actions/setup-python-7.1.0`; `dependabot/github_actions/actions/checkout-7.0.1`; and this issue's `ci/issue-141-refresh-benchmark-after-main-merge` branch (PR #142). No active implementation branch exists for #3, #38, or #121.
 - PR #140 is merged at `b6c1c6c2619b7b4bde72b667b539938b453ea432`. It closes #139 and implements the narrow authenticated Dependabot author exemption in both Android CI and Agent System Contracts branch-name steps. The branch-name validator and its strict bot-ref rejection tests remain unchanged.
 - The previous PR #140 snapshot pinned `20bd18cecc1c273f51b6d9a90d6f7a152bbf5b5d`. After PR #140 merged, Agent System Contracts correctly rejected that stale snapshot because the merged workflow files changed after the pinned SHA. This refresh advances both the snapshot Source HEAD and benchmark `source_head_sha` to the exact merged main SHA above; it does not weaken the validator.
 - PRs #137 and #138 are unmerged Dependabot updates. Their previous exact-head runs failed before substantive checks because they predated the Dependabot exemption. Both branches have since been rebased onto the merged main SHA; validate the new exact heads and merge only after all required checks pass.
