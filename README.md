@@ -40,7 +40,7 @@ The recording engine is extracted into `:callrecorder-sdk`; `:app` consumes it w
 
 ### Downloadable releases
 
-No automatic tag-triggered release is enabled. The SDK AAR workflow is available only through manual dispatch from `main`, requires an existing version tag reachable from `main`, and publishes only when `confirm_publish=true`. It publishes the SDK AAR and SHA-256 checksum; it does not publish an app APK. The app module has no production signing configuration yet, and a debug APK must not be treated as a public release. APK publication remains blocked on production signing and physical-device acceptance (see [Issue #38](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38)).
+No automatic tag-triggered release is enabled. The SDK AAR workflow is available only through manual dispatch from `main`, requires an existing version tag reachable from `main`, and publishes only when `confirm_publish=true`. It publishes the SDK AAR and SHA-256 checksum; it does not publish an app APK. The app module now has a fail-closed production signing configuration and a manual-only workflow for creating a short-lived internal signed APK artifact. The workflow is not activated until the protected `android-production-signing` Environment, keystore secrets, and independently verified certificate fingerprint are configured; it does not publish an APK. A debug APK must not be treated as a public release. Public APK distribution remains blocked on verified production signing and physical-device acceptance (see [Issue #38](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38)).
 
 ## Build
 
