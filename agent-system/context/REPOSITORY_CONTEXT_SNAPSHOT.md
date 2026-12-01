@@ -1,3 +1,26 @@
+# Exact context refresh — 2026-12-01T03:11:00Z
+
+**Captured at:** `2026-12-01T03:11:00Z`  
+**Source branch:** `main`  
+**Source HEAD:** `de299db54c2229f5567a8dd2953c314e30f054b7`  
+**Integrated main HEAD:** `de299db54c2229f5567a8dd2953c314e30f054b7`
+
+## Current repository state
+
+- Product: native Android SIM call recorder with modular Kotlin SDK, Shizuku-based privileged capture, consent-gated automation, multi-SIM diagnostics, and local audio management.
+- The evidence-backed capture support matrix and fail-closed validator (#117 / PR #128) are integrated on `main`. Android CI passed on the merge SHA; the post-merge Agent System Contracts validator correctly rejected this stale context snapshot because the support-matrix integration changed files outside the snapshot/benchmark directories. This issue (#129) refreshes the exact context and benchmark pin; it does not weaken the validator.
+- Open physical-device gate #3: zero accepted physical handset/cellular trials. Do not claim two-way call audio or mark any device/route physical_verified from emulator or CI evidence. Acceptance requires repeated incoming and outgoing calls, separately assessed near-/far-end intelligibility, exact device/build/carrier/SIM/route/backend provenance, and reviewer sign-off.
+- Open production-signing gate #38: implementation is integrated, but the owner must configure the protected `android-production-signing` Environment, provision approved keystore secrets/variables outside the repository, verify the expected certificate fingerprint, and run the manual workflow for an exact `main` SHA. No signed APK, signing run, release, or publication is claimed.
+- Open agent-evaluation gate #121: the regression runner and evidence validator are integrated, but no genuine prompt/tool/skill behavior change and no authorized non-paid baseline/candidate execution pair exist. Fixtures and CI are not live evaluation evidence; no skill-lift claim is made.
+- #117 is complete through merged PR #128. The support matrix currently has no `physical_verified` rows; Shizuku and microphone strategies remain implemented-but-unverified for real cellular two-way capture. API 24/26/35 CI coverage is software compatibility evidence only.
+- Current branch inventory before this fix contained only protected `main`; no open PRs remained. This fix is isolated on `fix/issue-129-refresh-benchmark-context-after-support-matrix`.
+- Latest mainline Android CI run [#46465798382](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46465798382) passed on this exact SHA. Agent System Contracts run [#46465798381](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46465798381) failed only at the final repository validator because the benchmark snapshot was stale; all preceding validator unit suites passed.
+- Preserve protected `main`; never push directly, bypass rules, or weaken checks. No release tags, signing, APK/AAR publication, or production distribution are authorized by this refresh.
+
+More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
+
+---
+
 # Exact context refresh — 2026-11-30T14:01:00Z
 
 **Captured at:** `2026-11-30T14:01:00Z`  
