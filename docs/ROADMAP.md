@@ -23,8 +23,9 @@ A recording is accepted as successful only when the file is finalized, persisted
 ## Operational readiness snapshot — 2026-12-01
 
 - Current `main` head at this snapshot (verified against the live `main` ref on 2026-12-01): `3f1dbacb0716802d267c091ca00fc785454d3f6c` (PR #134, merged 2026-12-01).
-- Branch inventory: `main` only. No issue-specific or integration branches remain. Open pull requests: none.
-- Open issues: #3 (physical-device/audio-route acceptance), #38 (production APK signing owner setup), and #121 (genuine agent regression baseline). All other issues returned by the repository-wide open-issue search are closed.
+- Branch inventory: `main` plus `docs/issue-133-refresh-roadmap-main-head` (PR #136; head `e8ffc6e3a6b1bdb8d15112dc9e8ece20b6877028`). The latter is a documentation branch for closed tracking issue #133; no active implementation branch exists for the three remaining acceptance issues.
+- Open pull requests: PR #136 only, targeting `main`; its documentation-only change has exact-head Android CI run [#46671155230](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46671155230) successful, including `Android CI / Required checks`. API/emulator and signing-probe jobs were correctly skipped for this documentation-only change.
+- Open issues: #3 (physical-device/audio-route acceptance), #38 (production APK signing owner setup), and #121 (genuine agent regression baseline). Repository-wide open-issue search returned these three issues only; all other issues are closed.
 - PR #131 corrected the README's description of the fail-closed production signing configuration and manual-only internal signed-APK workflow. It is documentation-only and does not satisfy #38's operational gates.
 - PR #128 integrated the evidence-backed capture support matrix. Its registry contains no accepted physical-device records; API/emulator/CI results remain software-only evidence.
 - Issue #3 remains open: physical-device evidence is zero. Do not mark any device/build/carrier/SIM/route supported until repeated incoming and outgoing calls independently demonstrate intelligible near-end and far-end speech and receive reviewer sign-off.
