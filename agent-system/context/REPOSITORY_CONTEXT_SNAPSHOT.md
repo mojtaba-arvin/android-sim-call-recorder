@@ -1,29 +1,28 @@
-# Exact context refresh — 2026-12-01T17:01:00Z
+# Exact context refresh — 2026-12-01T18:35:00Z
 
-**Captured at:** `2026-12-01T17:01:00Z`  
+**Captured at:** `2026-12-01T18:35:00Z`  
 **Source branch:** `main`  
-**Source HEAD:** `20bd18cecc1c273f51b6d9a90d6f7a152bbf5b5d`  
-**Integrated main HEAD:** `20bd18cecc1c273f51b6d9a90d6f7a152bbf5b5d`
+**Source HEAD:** `b6c1c6c2619b7b4bde72b667b539938b453ea432`  
+**Integrated main HEAD:** `b6c1c6c2619b7b4bde72b667b539938b453ea432`
 
 ## Current repository state
 
 - Product: native Kotlin Android SIM-call recorder with a reusable SDK, Jetpack Compose host app, Shizuku privileged `VOICE_CALL` candidate, consent-gated automatic strategy selection, Room persistence, and app-private WAV storage.
 - Public release status: no public APK or SDK release has been published. The SDK AAR has a manual, main-only publication path; the app's production-signed APK workflow is manual-only and gated by the protected `android-production-signing` Environment, owner-provisioned keystore secrets, and an independently verified certificate fingerprint. No debug APK is a public release.
 - Capture claims remain conservative: Shizuku `VOICE_CALL` and Speakerphone + MIC are implementation candidates, not proof of two-way cellular audio. No physical device/route is marked verified.
-- Open product acceptance issues: #3 physical-device/audio-route evidence (zero accepted handset trials); #38 production APK signing (owner-controlled environment/secrets/fingerprint and manual workflow); #121 genuine agent-regression baseline (no approved behavior change plus authorized non-paid before/after run pair).
-- Open CI follow-ups: #139 narrow Dependabot exception for the human-authored branch-name check; #141 refresh the benchmark context after README/roadmap changes. Both are implemented in PR #140 but remain open until that PR passes exact-head checks and merges.
-- Open pull requests: #137 (Dependabot actions/setup-python 7.1.0), #138 (Dependabot actions/checkout 7.0.1), and #140 (trusted Dependabot branch-name workflow exception plus context refresh). All target `main`.
-- Branch inventory: protected `main`; `dependabot/github_actions/actions/setup-python-7.1.0`; `dependabot/github_actions/actions/checkout-7.0.1`; and `ci/issue-139-dependabot-branch-policy`. The latter is six commits ahead of `main` and has no divergence behind it. No active implementation branch exists for #3, #38, or #121.
-- PR #140's Agent System Contracts run #46687159031 failed because the earlier context snapshot/benchmark pin was stale relative to README.md and docs/ROADMAP.md. The branch now updates the context snapshot and benchmark source pin to the exact current main SHA above; the old failure is stale evidence and must not be used to accept or reject the updated head. Android CI run #46687159194 completed successfully, including `Android CI / Required checks`, but it predates the current context refresh. Obtain fresh exact-head Agent System Contracts and Android CI required-check results before merge.
-- PR #140 preserves strict human branch-name validation: the authenticated PR author `dependabot[bot]` is exempt only from the human branch-name step. Validator tests, commit identity, PR title/commit message validation, all substantive CI and branch protection remain enabled.
-- PRs #137 and #138 remain unmerged Dependabot updates. Revalidate each exact PR head after #140 merges; merge only if their full required checks pass.
-- PR #136's roadmap refresh is integrated in main at this source SHA. The README and roadmap both state that physical near-end/far-end acceptance and independent review remain outstanding.
-- The evidence-backed compatibility matrix and fail-closed validator (#117 / PR #128) remain integrated. API 24/26/35 emulator and CI results are software evidence only; they cannot establish modem/HAL two-way call audio.
+- Open product acceptance issues: #3 physical-device/audio-route evidence (zero accepted handset trials); #38 production APK signing (owner-controlled Environment/secrets/fingerprint and manual workflow); #121 genuine agent-regression baseline (no approved behavior change plus authorized non-paid before/after run pair).
+- Open CI follow-up: #141 refresh the benchmark context after the PR #140 workflow changes merged. This refresh records the exact post-merge main SHA and preserves the freshness/ancestry validator.
+- Open pull requests: #137 (Dependabot actions/setup-python 7.1.0) and #138 (Dependabot actions/checkout 7.0.1). Both target `main`; their branch heads have been rebased onto this main SHA and require fresh exact-head checks before merge.
+- Branch inventory at capture: protected `main`; `dependabot/github_actions/actions/setup-python-7.1.0`; `dependabot/github_actions/actions/checkout-7.0.1`; and this issue's `ci/issue-141-refresh-benchmark-after-main-merge` branch. No active implementation branch exists for #3, #38, or #121.
+- PR #140 is merged at `b6c1c6c2619b7b4bde72b667b539938b453ea432`. It closes #139 and implements the narrow authenticated Dependabot author exemption in both Android CI and Agent System Contracts branch-name steps. The branch-name validator and its strict bot-ref rejection tests remain unchanged.
+- The previous PR #140 snapshot pinned `20bd18cecc1c273f51b6d9a90d6f7a152bbf5b5d`. After PR #140 merged, Agent System Contracts correctly rejected that stale snapshot because the merged workflow files changed after the pinned SHA. This refresh advances both the snapshot Source HEAD and benchmark `source_head_sha` to the exact merged main SHA above; it does not weaken the validator.
+- PRs #137 and #138 are unmerged Dependabot updates. Their previous exact-head runs failed before substantive checks because they predated the Dependabot exemption. Both branches have since been rebased onto the merged main SHA; validate the new exact heads and merge only after all required checks pass.
+- The evidence-backed compatibility matrix and fail-closed validator remain integrated. Emulator and CI results are software evidence only; they cannot establish modem/HAL two-way call audio.
 - Dependabot commit authors require the existing `allow-automation-commits` PR label.
 - No physical-device evidence, signing credentials, signed APK, release tag, publication, or genuine agent benchmark is claimed. Do not close #3, #38, or #121 administratively.
 - Preserve protected `main`; do not bypass rules, simulate independent human review, weaken tests, upload call audio/personal identifiers/secrets, or publish artifacts without the required owner gates.
+- This is a fresh base-main context capture. Refresh again before future mutations if more than 30 minutes elapse or the main SHA, issues, PRs, branches, or relevant workflow state changes.
 
-This snapshot is a fresh base-main context capture. Refresh again before any future mutation if more than 30 minutes elapse or the main SHA, issues, PRs, branches, or relevant workflow state changes.
 
 ---
 
