@@ -20,17 +20,17 @@ A recording is accepted as successful only when the file is finalized, persisted
 - API 24 is an experimental software compatibility floor, not a promise of cellular audio compatibility.
 - The agent workflow is governed by the repository-root `AGENTS.md`; detailed history-derived process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
-## Operational readiness snapshot — 2026-11-26
+## Operational readiness snapshot — 2026-12-01
 
-- PR [#65](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/65) is the sole integration candidate to `main`, now **Ready for review** (not Draft), current source head `8ca35979ef153e4e3d122fc7f8a0f0ab2b060ef0`. PR #1 is closed as superseded after verifying PR #65 contains all 164 files from #1 plus two CI retry helper/test files (166 total); its discussion remains available.
-- Android CI [run #45808314726](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/45808314726) passed all seven jobs on the exact current head: SDK/app tests, lint, SDK Release AAR, consumer smoke, diagnostic debug APK assembly, API 24/26/35 emulator instrumentation, API 36 Shell permission probe, and Required checks.
-- Agent System Contracts [run #45808314740](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/45808314740) passed on the same exact current head.
-- API 35 emulator process-death and recovery-race markers are software lifecycle evidence only. They do not prove physical SIM or two-way cellular-audio capture.
-- The active Protect main ruleset #27531148 requires the `Android CI / Required checks` status, resolved review threads, and approval of the most recent reviewable push. Required checks are green and there are no unresolved review threads; no approving review exists. The last-push approval rule is the remaining merge blocker. No bypass actors are configured; do not weaken or bypass this rule.
-- Issue #3 remains open: no physical handset evidence is recorded. Keep device/build/carrier/SIM/route support unknown until consented incoming and outgoing calls demonstrate intelligible near-end and far-end speech independently.
-- Issue #38 remains open: production signing material, protected signing Environment, and independently verified certificate fingerprint are not configured. Do not distribute an app APK, create a tag, or publish a release. This is a distribution gate, not a reason to misrepresent emulator evidence.
-- Issues #2 and #7 retain product/API acceptance work; #10 and #12–#15 retain unfinished R&D deliverables. Do not close milestones or issues merely to make integration appear complete.
-- Branches remain `main`, `bootstrap/native-android-foundation`, and `temp-main-from-origin`. Keep both integration branches until PR #65 is merged; then verify no dependent PRs/workflows before deleting obsolete branches.
+- Current `main` head at audit start: `81174b68dfeea5ae68936138b0caa69664abb079` (PR #131, merged 2026-12-01).
+- Branch inventory: `main` only. No issue-specific or integration branches remain. Open pull requests: none.
+- Open issues: #3 (physical-device/audio-route acceptance), #38 (production APK signing owner setup), and #121 (genuine agent regression baseline). All other issues returned by the repository-wide open-issue search are closed.
+- PR #131 corrected the README's description of the fail-closed production signing configuration and manual-only internal signed-APK workflow. It is documentation-only and does not satisfy #38's operational gates.
+- PR #128 integrated the evidence-backed capture support matrix. Its registry contains no accepted physical-device records; API/emulator/CI results remain software-only evidence.
+- Issue #3 remains open: physical-device evidence is zero. Do not mark any device/build/carrier/SIM/route supported until repeated incoming and outgoing calls independently demonstrate intelligible near-end and far-end speech and receive reviewer sign-off.
+- Issue #38 remains open: the protected `android-production-signing` Environment, keystore secrets, and independently verified certificate fingerprint are owner-controlled prerequisites. No signed APK, release tag, or public APK publication is claimed or authorized by this audit.
+- Issue #121 remains open: no genuine approved prompt/tool/skill change and no authorized before/after execution pair exist. Fixtures and CI tests are not live agent evaluation.
+- The three remaining issues are independently tracked but currently require external physical-device or owner-controlled inputs. There is no code branch or open PR to merge for them. Do not fabricate evidence, bypass branch protection, self-approve, or close these issues administratively.
 
 ## Execution plan and acceptance gates
 
@@ -105,8 +105,8 @@ The agent platform is tracked separately from product implementation under umbre
 
 ## Immediate next actions
 
-1. Obtain an independent approval of PR #65's latest push from a repository collaborator other than the last pusher. Do not self-approve or simulate a review.
-2. Once GitHub reports the branch protection requirements satisfied, merge PR #65 with a merge commit to preserve its existing history.
-3. After merge, verify `main` contains the exact merge result and Required checks pass; then delete `bootstrap/native-android-foundation` and `temp-main-from-origin` only after checking dependent PRs/workflows.
-4. Continue Issue #3 physical-device acceptance and Issue #38 production-signing governance as separate post-merge release gates. Keep both open until their own evidence is complete.
-5. Continue Issues #2/#7 and R&D #10/#12–#15 by their documented acceptance criteria; do not claim all milestones complete.
+1. For #3, execute the documented consented incoming/outgoing call protocol on physical handsets, preserve device/build/carrier/SIM/route/backend provenance, assess near-end and far-end intelligibility separately, and obtain independent reviewer sign-off. Keep unsupported combinations unknown.
+2. For #38, have the repository owner configure the protected `android-production-signing` Environment and documented secrets/fingerprint out-of-band; then manually dispatch the signing workflow with explicit confirmation only after exact-main-SHA required checks pass. Keep public APK distribution blocked until #3 and separate owner authorization are complete.
+3. For #121, wait for a genuine approved agent prompt/tool/skill behavior change and an authorized non-paid execution path; then capture both complete versioned runs, validate evidence, and retain a non-overwriting comparison report.
+4. Re-audit issue/branch/PR state whenever any external prerequisite becomes available. Do not create speculative implementation branches while the remaining acceptance criteria require physical devices, owner-held signing material, or genuine live evaluation.
+
