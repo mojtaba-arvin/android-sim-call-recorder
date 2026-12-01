@@ -22,7 +22,7 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 ## Operational readiness snapshot — 2026-12-01
 
-- Current `main` head at this snapshot: `3f1dbacb0716802d267c091ca00fc785454d3f6c` (PR #134, merged 2026-12-01).
+- Current `main` head at this snapshot (verified against the live `main` ref on 2026-12-01): `3f1dbacb0716802d267c091ca00fc785454d3f6c` (PR #134, merged 2026-12-01).
 - Branch inventory: `main` only. No issue-specific or integration branches remain. Open pull requests: none.
 - Open issues: #3 (physical-device/audio-route acceptance), #38 (production APK signing owner setup), and #121 (genuine agent regression baseline). All other issues returned by the repository-wide open-issue search are closed.
 - PR #131 corrected the README's description of the fail-closed production signing configuration and manual-only internal signed-APK workflow. It is documentation-only and does not satisfy #38's operational gates.
