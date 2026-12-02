@@ -97,7 +97,7 @@ class ImportedAudioStore(
     internal suspend fun fileFor(id: String): File? = withContext(Dispatchers.IO) {
         mutex.withLock {
             val item = reconcileLocked().firstOrNull { it.id == id } ?: return@withLock null
-            File(directory, item.id + ".wav").takeIf(File::isFile)
+            File(directory, item.id + ".wav").takeIf { it.isFile }
         }
     }
 
