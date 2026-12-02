@@ -266,7 +266,7 @@ class ImportedAudioStore(
             }
             // Compare the exact frame duration before integer-millisecond truncation. Otherwise
             // a file just over four hours could round down to the accepted upper bound.
-            require(dataBytes <= byteRate * (MAX_DURATION_MILLIS / 1_000L)) {
+            require(isWithinMaximumWavDuration(dataBytes, byteRate)) {
                 "WAV duration must not exceed 4 hours."
             }
             val duration = dataBytes * 1_000L / byteRate
@@ -321,3 +321,12 @@ class ImportedAudioStore(
 }
 
 private fun ByteArray.toHex(): String = joinToString("") { byte -> "%02x".format(byte) }
+
+
+/** Exact PCM payload-duration bound, evaluated before integer-millisecond truncation. */
+internal fun isWithinMaximumWavDuration(dataBytes: Long, byteRate: Long): Boolean {
+    if (dataBytes <= 0L || byteRate <= 0L) return false
+    return dataBytes <= byteRate * MAX_SUPPORTED_DURATION_SECONDS
+}
+
+private const val MAX_SUPPORTED_DURATION_SECONDS = 4L * 60L * 60L
