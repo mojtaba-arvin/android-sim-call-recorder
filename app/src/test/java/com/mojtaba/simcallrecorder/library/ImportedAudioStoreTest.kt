@@ -76,6 +76,61 @@ class ImportedAudioStoreTest {
         assertFalse(File(File(context.filesDir, "imported-audio"), item.id + ".wav").exists())
     }
 
+    @Test
+    fun metadataAndVerifiedPrivateCopySurviveStoreRecreation() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val firstStore = ImportedAudioStore(context.filesDir) { 5678L }
+        val imported = firstStore.importFromStream(ByteArrayInputStream(pcmWav()), "persistent.wav")
+
+        val reopenedStore = ImportedAudioStore(context.filesDir)
+        assertEquals(imported, reopenedStore.list().single())
+        assertNotNull(reopenedStore.fileFor(imported.id))
+    }
+
+    @Test
+    fun rejectsNonPcmEncodingAndTruncatedPayload() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val store = ImportedAudioStore(context.filesDir)
+        val floatingPoint = pcmWav().also { it[20] = 3 }
+        val truncated = pcmWav().copyOf(pcmWav().size - 2)
+
+        assertTrue(runCatching {
+            store.importFromStream(ByteArrayInputStream(floatingPoint), "float.wav")
+        }.isFailure)
+        assertTrue(runCatching {
+            store.importFromStream(ByteArrayInputStream(truncated), "truncated.wav")
+        }.isFailure)
+        assertTrue(store.list().isEmpty())
+    }
+
+    @Test
+    fun interruptedInputStreamLeavesNoVisiblePartialImport() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val store = ImportedAudioStore(context.filesDir)
+        val broken = object : java.io.InputStream() {
+            private var delivered = false
+            override fun read(): Int {
+                if (!delivered) {
+                    delivered = true
+                    return 1
+                }
+                throw java.io.IOException("simulated source failure")
+            }
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (!delivered) {
+                    delivered = true
+                    buffer[offset] = 1
+                    return 1
+                }
+                throw java.io.IOException("simulated source failure")
+            }
+        }
+
+        assertTrue(runCatching { store.importFromStream(broken, "interrupted.wav") }.isFailure)
+        assertTrue(store.list().isEmpty())
+        assertTrue(File(context.filesDir, "imported-audio").listFiles().orEmpty().isEmpty())
+    }
+
     private fun pcmWav(): ByteArray {
         val payload = ByteArray(32) { (it + 1).toByte() }
         return ByteBuffer.allocate(44 + payload.size).order(ByteOrder.LITTLE_ENDIAN).apply {
