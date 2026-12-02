@@ -24,14 +24,14 @@ It does **not** own the Ghif backend, account system, remote storage implementat
 
 ## Current repository state (2026-12-02)
 
-- Open product/operations issues: [#3 physical-device evidence](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/3), [#38 production APK signing](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38), [#121 agent regression baseline](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/121).
+- Open product/operations issues: [#3 physical-device evidence](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/3), [#38 production APK signing](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38), [#121 agent regression baseline](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/121), [#143 reproducible Gradle Wrapper](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/143), and [#144 provisional Remote Vault](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/144).
 - [#3 remains blocked by zero accepted physical-device evidence](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/3). Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS and green CI do not satisfy it.
 - [#38 remains owner-controlled](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38): protected signing Environment, secrets and certificate fingerprint are not configured/verified by this work; public APK distribution remains blocked on #3 and owner authorization.
 - [#121 is deferred](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/121) until a real prompt/tool/skill behavior change and an authorized non-paid before/after execution pair exist.
 - Open dependency PRs #137 and #138 are separate maintenance work, not product features.
 - The repository does not currently include a Gradle Wrapper; [#143](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/143) tracks reproducible wrapper setup.
 - [#144](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/144) tracks optional provider-neutral Remote Vault sync, not started.
-- Current branch inventory is `main` plus the two Dependabot branches associated with PRs #137/#138; no active product implementation branch is present.
+- Current branch inventory is `main`, the two Dependabot branches associated with PRs #137/#138, and `build/issue-143-gradle-wrapper` for the active P0 build-foundation implementation.
 
 ## Delivery roadmap
 

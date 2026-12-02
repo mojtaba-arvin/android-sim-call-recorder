@@ -34,6 +34,8 @@ chmod +x "$tmp/bin/gradle"
 
 export PATH="$tmp/bin:$PATH"
 export GRADLE_MOCK_CALLS="$tmp/gradle-calls.log"
+# Exercise the retry helper against the PATH mock rather than the repository Wrapper.
+export GRADLE_COMMAND=gradle
 export GRADLE_MAVEN_RETRY_BACKOFF_SECONDS=0
 source "$repo_root/scripts/ci/gradle-maven-retry.sh"
 
