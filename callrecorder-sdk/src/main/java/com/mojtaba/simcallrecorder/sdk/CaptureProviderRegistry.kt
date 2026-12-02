@@ -1,7 +1,6 @@
 package com.mojtaba.simcallrecorder.sdk
 
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.lock
 import javax.inject.Inject
 import javax.inject.Singleton
 
