@@ -25,7 +25,6 @@ enum class CapturePermission {
 }
 
 enum class CaptureConsentPolicy {
-    NONE,
     RECORDING_AUTHORIZATION,
     ALL_PARTICIPANTS,
 }

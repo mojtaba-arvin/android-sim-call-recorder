@@ -94,9 +94,37 @@ class CaptureProviderRegistryTest {
         assertFalse(registry.providerIds().contains("example.missing"))
     }
 
+    @Test
+    fun providerFailureIsPropagatedWithoutTryingAnotherProvider() = runTest {
+        val failing = FakeProvider("example.failing", startFailure = true)
+        val available = FakeProvider("example.other")
+        val registry = CaptureProviderRegistry(setOf(failing, available))
+
+        try {
+            registry.start("example.failing", request)
+            fail("Expected the selected provider failure to propagate.")
+        } catch (error: CaptureProviderException) {
+            assertEquals(CaptureProviderErrorCode.PROVIDER_FAILURE, error.code)
+        }
+
+        assertEquals(1, failing.startCount)
+        assertEquals(0, available.startCount)
+    }
+
+    @Test
+    fun duplicateProviderIdsAreRejectedAtRegistryConstruction() {
+        try {
+            CaptureProviderRegistry(setOf(FakeProvider("example.duplicate"), FakeProvider("example.duplicate")))
+            fail("Expected duplicate provider IDs to be rejected.")
+        } catch (error: IllegalArgumentException) {
+            assertTrue(error.message.orEmpty().contains("unique"))
+        }
+    }
+
     private class FakeProvider(
         id: String,
         private val availability: CaptureProviderAvailability = CaptureProviderAvailability.AVAILABLE,
+        private val startFailure: Boolean = false,
     ) : CaptureProvider {
         override val descriptor = CaptureProviderDescriptor(
             id = id,
@@ -109,6 +137,9 @@ class CaptureProviderRegistryTest {
 
         override suspend fun start(request: CaptureRequest): CaptureSession {
             startCount++
+            if (startFailure) {
+                throw CaptureProviderException(CaptureProviderErrorCode.PROVIDER_FAILURE, "fixture failure")
+            }
             return object : CaptureSession {
                 override suspend fun stop(): CaptureOutput = object : CaptureOutput {
                     override val audioFormat = request.audioFormat

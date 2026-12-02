@@ -11,7 +11,7 @@ The SDK exposes a provider-neutral extension point in
 - `inspect()` reports readiness, typed missing-permission categories and an explanation.
 - Capabilities describe the kind of input a provider can attempt to capture. They do not
   establish that both cellular call directions are audible or that a device is compatible.
-- Permission and participant-consent requirements must be satisfied before `start()`.
+- Recording authorization is always required before `start()`. Providers may additionally require participant consent; there is no policy that silently disables recording authorization.
 - `start(providerId, request)` resolves exactly the requested provider. It never falls back
   to a different provider if the provider is unavailable or throws.
 - A session is stopped to finalize output or cancelled to discard it. Implementations must
@@ -43,5 +43,7 @@ is already complete.
 ## Versioning
 
 The initial source/API surface is recorded in `api/callrecorder-sdk-public-api.txt`.
-Before the first stable 1.0.0 AAR, the project must add an automated bytecode compatibility
-check and review all public facade DTOs for stable typed contracts and privacy-safe handles.
+The Kotlin binary compatibility validator is now configured at the root and its initial `apiDump`
+is generated in CI as a bootstrap step. The generated `.api` file must be committed and CI must
+switch to `apiCheck` before this criterion is complete. Public facade DTOs still need review for
+stable typed contracts and privacy-safe handles.

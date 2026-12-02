@@ -25,8 +25,8 @@ class CaptureProviderRegistry @Inject constructor(
 
     suspend fun inspect(): List<CaptureProviderStatus> = providersById.values.map { provider ->
         val status = provider.inspect()
-        require(status.descriptor.id == provider.descriptor.id) {
-            "Provider status ID must match its registered descriptor ID."
+        require(status.descriptor == provider.descriptor) {
+            "Provider status descriptor must match its registered descriptor."
         }
         status
     }
@@ -39,8 +39,8 @@ class CaptureProviderRegistry @Inject constructor(
             )
 
         val status = provider.inspect()
-        require(status.descriptor.id == provider.descriptor.id) {
-            "Provider status ID must match its registered descriptor ID."
+        require(status.descriptor == provider.descriptor) {
+            "Provider status descriptor must match its registered descriptor."
         }
         if (status.availability != CaptureProviderAvailability.AVAILABLE ||
             status.missingPermissions.isNotEmpty()
@@ -52,26 +52,19 @@ class CaptureProviderRegistry @Inject constructor(
             )
         }
 
-        when (provider.descriptor.consentPolicy) {
-            CaptureConsentPolicy.NONE -> Unit
-            CaptureConsentPolicy.RECORDING_AUTHORIZATION -> {
-                if (!request.authorization.recordingAuthorizationConfirmed) {
-                    throw CaptureProviderException(
-                        CaptureProviderErrorCode.AUTHORIZATION_REQUIRED,
-                        "Recording authorization must be confirmed before capture starts.",
-                    )
-                }
-            }
-            CaptureConsentPolicy.ALL_PARTICIPANTS -> {
-                if (!request.authorization.recordingAuthorizationConfirmed ||
-                    !request.authorization.participantConsentConfirmed
-                ) {
-                    throw CaptureProviderException(
-                        CaptureProviderErrorCode.AUTHORIZATION_REQUIRED,
-                        "Recording authorization and required participant consent must be confirmed.",
-                    )
-                }
-            }
+        if (!request.authorization.recordingAuthorizationConfirmed) {
+            throw CaptureProviderException(
+                CaptureProviderErrorCode.AUTHORIZATION_REQUIRED,
+                "Recording authorization must be confirmed before capture starts.",
+            )
+        }
+        if (provider.descriptor.consentPolicy == CaptureConsentPolicy.ALL_PARTICIPANTS &&
+            !request.authorization.participantConsentConfirmed
+        ) {
+            throw CaptureProviderException(
+                CaptureProviderErrorCode.AUTHORIZATION_REQUIRED,
+                "Required participant consent must be confirmed before capture starts.",
+            )
         }
 
         // Intentionally do not catch and retry: provider failures must remain visible to callers.

@@ -1,8 +1,10 @@
 # callrecorder-sdk public API baseline — initial 0.x SPI
 
-This is the reviewed source-level baseline for the first public Capture Provider extension.
-It is not yet an automated JVM binary-compatibility dump; Issue #152 remains open until the
-bytecode/API validator is wired into CI and the Shizuku-free core artifact is verified.
+This is the human-reviewed contract index for the first public Capture Provider extension.
+The Kotlin binary compatibility validator (0.18.2) is wired at the root and CI now generates the
+initial JVM `.api` dump. Commit that generated dump and switch CI to `apiCheck` before treating
+binary compatibility validation as active. Issue #152 remains open until that baseline is checked
+in and the Shizuku-free core artifact is verified.
 
 Package: com.mojtaba.simcallrecorder.sdk
 
@@ -10,7 +12,7 @@ Public types introduced:
 - CaptureCapability
 - CaptureProviderAvailability
 - CapturePermission
-- CaptureConsentPolicy
+- CaptureConsentPolicy (RECORDING_AUTHORIZATION, ALL_PARTICIPANTS; authorization is always required)
 - CaptureAudioEncoding
 - CaptureAudioFormat(sampleRateHz, channelCount, encoding)
 - CaptureProviderDescriptor(id, displayName, version, capabilities, consentPolicy)
