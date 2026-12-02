@@ -177,8 +177,9 @@ class CaptureProviderRegistryTest {
     private class FakeProvider(
         id: String,
         private val availability: CaptureProviderAvailability = CaptureProviderAvailability.AVAILABLE,
-        private val startFailure: Boolean = false,
+        startFailure: Boolean = false,
     ) : CaptureProvider {
+        private var failNextStart = startFailure
         override val descriptor = CaptureProviderDescriptor(
             id = id,
             displayName = id,
@@ -190,7 +191,8 @@ class CaptureProviderRegistryTest {
 
         override suspend fun start(request: CaptureRequest): CaptureSession {
             startCount++
-            if (startFailure) {
+            if (failNextStart) {
+                failNextStart = false
                 throw CaptureProviderException(CaptureProviderErrorCode.PROVIDER_FAILURE, "fixture failure")
             }
             return object : CaptureSession {
