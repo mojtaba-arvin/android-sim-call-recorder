@@ -45,8 +45,9 @@ class ImportedAudioStore(
     /** Test seam; production callers should use importDocument. */
     internal suspend fun importFromStream(input: InputStream, displayName: String): ImportedAudioItem =
         withContext(Dispatchers.IO) {
-            mutex.withLock {
-                check(directory.exists() || directory.mkdirs()) { "Could not create the private import directory." }
+            try {
+                mutex.withLock {
+                    check(directory.exists() || directory.mkdirs()) { "Could not create the private import directory." }
                 reconcileLocked()
                 val id = UUID.randomUUID().toString()
                 val partial = File(directory, id + ".wav.part")
@@ -75,6 +76,9 @@ class ImportedAudioStore(
                     finalFile.delete()
                     throw failure
                 }
+            } finally {
+                // Also close the SAF stream if directory recovery fails before copyAndHash starts.
+                runCatching { input.close() }
             }
         }
 
