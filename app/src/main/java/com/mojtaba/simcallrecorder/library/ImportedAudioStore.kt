@@ -47,34 +47,41 @@ class ImportedAudioStore(
         withContext(Dispatchers.IO) {
             try {
                 mutex.withLock {
-                    check(directory.exists() || directory.mkdirs()) { "Could not create the private import directory." }
-                reconcileLocked()
-                val id = UUID.randomUUID().toString()
-                val partial = File(directory, id + ".wav.part")
-                val finalFile = File(directory, id + ".wav")
-                try {
-                    val copied = copyAndHash(input, partial)
-                    val wav = validatePcmWav(partial)
-                    val verifiedHash = sha256(partial)
-                    require(verifiedHash == copied.sha256) { "The imported file changed while it was being verified." }
-                    require(partial.renameTo(finalFile)) { "Could not atomically finalize the imported audio file." }
+                    check(directory.exists() || directory.mkdirs()) {
+                        "Could not create the private import directory."
+                    }
+                    reconcileLocked()
+                    val id = UUID.randomUUID().toString()
+                    val partial = File(directory, id + ".wav.part")
+                    val finalFile = File(directory, id + ".wav")
+                    try {
+                        val copied = copyAndHash(input, partial)
+                        val wav = validatePcmWav(partial)
+                        val verifiedHash = sha256(partial)
+                        require(verifiedHash == copied.sha256) {
+                            "The imported file changed while it was being verified."
+                        }
+                        require(partial.renameTo(finalFile)) {
+                            "Could not atomically finalize the imported audio file."
+                        }
 
-                    val item = ImportedAudioItem(
-                        id = id,
-                        displayName = safeDisplayName(displayName),
-                        importedAtEpochMillis = nowEpochMillis(),
-                        byteCount = copied.byteCount,
-                        sha256 = verifiedHash,
-                        sampleRateHz = wav.sampleRateHz,
-                        channelCount = wav.channelCount,
-                        durationMillis = wav.durationMillis,
-                    )
-                    writeItems(readItems() + item)
-                    item
-                } catch (failure: Throwable) {
-                    partial.delete()
-                    finalFile.delete()
-                    throw failure
+                        val item = ImportedAudioItem(
+                            id = id,
+                            displayName = safeDisplayName(displayName),
+                            importedAtEpochMillis = nowEpochMillis(),
+                            byteCount = copied.byteCount,
+                            sha256 = verifiedHash,
+                            sampleRateHz = wav.sampleRateHz,
+                            channelCount = wav.channelCount,
+                            durationMillis = wav.durationMillis,
+                        )
+                        writeItems(readItems() + item)
+                        item
+                    } catch (failure: Throwable) {
+                        partial.delete()
+                        finalFile.delete()
+                        throw failure
+                    }
                 }
             } finally {
                 // Also close the SAF stream if directory recovery fails before copyAndHash starts.
