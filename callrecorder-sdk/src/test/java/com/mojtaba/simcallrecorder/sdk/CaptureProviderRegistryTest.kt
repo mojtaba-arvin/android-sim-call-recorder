@@ -2,9 +2,12 @@ package com.mojtaba.simcallrecorder.sdk
 
 import java.io.ByteArrayInputStream
 import java.io.InputStream
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -109,6 +112,36 @@ class CaptureProviderRegistryTest {
 
         assertEquals(1, failing.startCount)
         assertEquals(0, available.startCount)
+    }
+
+    @Test
+    fun serializesSessionsPerProviderUntilTheFirstSessionIsCancelled() = runTest {
+        val provider = FakeProvider("example.serial")
+        val registry = CaptureProviderRegistry(setOf(provider))
+        val firstSession = registry.start("example.serial", request)
+
+        val secondStart = async { registry.start("example.serial", request) }
+        runCurrent()
+        assertFalse("A second session must wait while the first is active.", secondStart.isCompleted)
+        assertEquals(1, provider.startCount)
+
+        firstSession.cancel()
+        val secondSession = secondStart.await()
+        assertEquals(2, provider.startCount)
+        secondSession.stop()
+    }
+
+    @Test
+    fun stoppingASessionReleasesItsSlotExactlyOnce() = runTest {
+        val provider = FakeProvider("example.stop")
+        val registry = CaptureProviderRegistry(setOf(provider))
+        val firstSession = registry.start("example.stop", request)
+
+        assertEquals(0L, firstSession.stop()!!.byteCount)
+        assertEquals(null, firstSession.stop())
+        val secondSession = registry.start("example.stop", request)
+        assertEquals(2, provider.startCount)
+        secondSession.cancel()
     }
 
     @Test
