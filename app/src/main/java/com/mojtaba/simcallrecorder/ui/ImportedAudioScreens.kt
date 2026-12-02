@@ -131,7 +131,7 @@ fun ImportedAudioPlayerScreen(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onBack) { Text("← Back to imported audio") }
+        TextButton(onClick = onBack) { Text("Back to imported audio") }
         Text("Imported audio", style = MaterialTheme.typography.headlineSmall)
         Text(item.displayName, style = MaterialTheme.typography.titleMedium)
         Text(
