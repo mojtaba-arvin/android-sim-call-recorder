@@ -1,9 +1,9 @@
 # callrecorder-sdk public API baseline — initial 0.x SPI
 
 This is the human-reviewed contract index for the first public Capture Provider extension.
-The Kotlin binary compatibility validator (0.18.2) is wired at the root and CI now generates the
-initial JVM `.api` dump. Commit that generated dump and switch CI to `apiCheck` before treating
-binary compatibility validation as active. Issue #152 remains open until that baseline is checked
+The Kotlin Gradle plugin's built-in ABI validation is configured for the SDK package. CI runs
+`updateKotlinAbi` to bootstrap the dump. Commit that generated ABI file and switch CI to
+`checkKotlinAbi` before treating binary compatibility validation as active. Issue #152 remains open until that baseline is checked
 in and the Shizuku-free core artifact is verified.
 
 Package: com.mojtaba.simcallrecorder.sdk

@@ -185,7 +185,7 @@ jobs:
 
       - name: Generate SDK binary API signature baseline (bootstrap)
         run: |
-          ./gradlew --console=plain :callrecorder-sdk:apiDump
+          ./gradlew --console=plain :callrecorder-sdk:updateKotlinAbi
           find . -type f -name '*.api' -print -exec cat {} \;
 
       # Run the complete SDK suite once. The previous filtered class/method invocations

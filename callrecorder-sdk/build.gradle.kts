@@ -55,6 +55,16 @@ android {
     }
 }
 
+kotlin {
+    abiValidation {
+        filters {
+            included {
+                byNames.add("com.mojtaba.simcallrecorder.sdk.**")
+            }
+        }
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

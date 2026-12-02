@@ -52,7 +52,7 @@ remove those runtime dependencies.
 ## Versioning
 
 The reviewed provider API contract is recorded in `api/callrecorder-sdk-public-api.txt`.
-The Kotlin binary compatibility validator is now configured at the root and its initial `apiDump`
-is generated in CI as a bootstrap step. The generated `.api` file must be committed and CI must
-switch to `apiCheck` before this criterion is complete. Public facade DTOs still need review for
+The Kotlin Gradle plugin's built-in ABI validation is configured in the Android SDK module with
+an allowlist for the SDK package. CI runs `updateKotlinAbi` as a bootstrap step; the generated
+ABI dump must be committed and CI must switch to `checkKotlinAbi` before this criterion is complete. Public facade DTOs still need review for
 stable typed contracts and privacy-safe handles.
