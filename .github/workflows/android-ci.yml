@@ -134,10 +134,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle 9.6.0
+      - name: Set up Gradle from checked-in Wrapper
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
         with:
-          gradle-version: "9.6.0"
+          gradle-version: "wrapper"
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
       - name: Set up Android SDK
@@ -147,7 +147,7 @@ jobs:
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Verify resolved AAR metadata and manifest merge
-        run: gradle --console=plain :callrecorder-sdk:checkDebugAarMetadata :app:checkDebugAarMetadata
+        run: ./gradlew --console=plain :callrecorder-sdk:checkDebugAarMetadata :app:checkDebugAarMetadata
 
       - name: Verify sample app consumes only the SDK public boundary
         run: bash scripts/verify-sdk-boundary.sh
@@ -176,7 +176,7 @@ jobs:
           set -euo pipefail
           output="$(mktemp)"
           if env -u ANDROID_KEYSTORE_PATH -u ANDROID_KEYSTORE_PASSWORD -u ANDROID_KEY_ALIAS -u ANDROID_KEY_PASSWORD \
-            gradle --console=plain :app:packageRelease >"$output" 2>&1; then
+            ./gradlew --console=plain :app:packageRelease >"$output" 2>&1; then
             cat "$output"
             echo "Release signing guard unexpectedly accepted missing credentials." >&2
             exit 1
@@ -192,7 +192,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          timeout 15m gradle --info --console=plain :callrecorder-sdk:testDebugUnitTest &
+          timeout 15m ./gradlew --info --console=plain :callrecorder-sdk:testDebugUnitTest &
           gradle_timeout_pid="$!"
 
           # Capture the worker's live stacks while the full suite is still blocked.
@@ -219,7 +219,7 @@ jobs:
           exit "$status"
 
       - name: Run app unit tests, lint, and assemble artifacts
-        run: gradle --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :app:checkDebugAarMetadata :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug
+        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :app:checkDebugAarMetadata :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug
 
       - name: Upload unit test and lint reports
         if: always()
@@ -285,10 +285,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Gradle 9.6.0
+      - name: Set up Gradle from checked-in Wrapper
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
         with:
-          gradle-version: "9.6.0"
+          gradle-version: "wrapper"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd

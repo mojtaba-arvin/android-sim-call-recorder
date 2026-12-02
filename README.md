@@ -44,13 +44,13 @@ No automatic tag-triggered release is enabled. The SDK AAR workflow is available
 
 ## Build
 
-Requirements: JDK 21, Android SDK Platform 37, Build Tools 37.0.0, and Gradle 9.6.0.
+Requirements: JDK 21, Android SDK Platform 37.2, and Build Tools 37.0.0. A system-wide Gradle installation is **not** required; use the checked-in Gradle Wrapper.
 
 ```bash
-gradle --no-daemon :callrecorder-sdk:testDebugUnitTest :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug
+./gradlew --no-daemon :callrecorder-sdk:testDebugUnitTest :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug
 ```
 
-GitHub Actions runs JUnit/Robolectric tests in both modules, lint, SDK release-AAR assembly, app debug-APK assembly, and Compose UI instrumentation tests on Android emulators for pull requests to `main` and pushes to `main`. A Gradle Wrapper is not checked in yet; CI pins Gradle 9.6.0.
+See [Building from a clean checkout](docs/BUILDING.md) for Windows commands, wrapper integrity, SDK setup, and troubleshooting. The Wrapper pins Gradle 9.6.0 and verifies the official distribution SHA-256. GitHub Actions uses wrapper mode and validates the checked-in Wrapper JAR before executing builds. The CI pipeline runs SDK/app unit tests, lint, SDK AAR and debug APK assembly, the independent SDK consumer compile check, and Compose UI instrumentation on Android emulators.
 
 ## Call-audio capture
 
