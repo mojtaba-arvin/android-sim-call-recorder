@@ -1,0 +1,35 @@
+# callrecorder-sdk public API baseline — initial 0.x SPI
+
+This is the reviewed source-level baseline for the first public Capture Provider extension.
+It is not yet an automated JVM binary-compatibility dump; Issue #152 remains open until the
+bytecode/API validator is wired into CI and the Shizuku-free core artifact is verified.
+
+Package: com.mojtaba.simcallrecorder.sdk
+
+Public types introduced:
+- CaptureCapability
+- CaptureProviderAvailability
+- CapturePermission
+- CaptureConsentPolicy
+- CaptureAudioEncoding
+- CaptureAudioFormat(sampleRateHz, channelCount, encoding)
+- CaptureProviderDescriptor(id, displayName, version, capabilities, consentPolicy)
+- CaptureProviderStatus(descriptor, availability, missingPermissions, explanation)
+- CaptureAuthorization(recordingAuthorizationConfirmed, participantConsentConfirmed)
+- CaptureRequest(audioFormat, authorization)
+- CaptureProvider.inspect(): CaptureProviderStatus
+- CaptureProvider.start(CaptureRequest): CaptureSession
+- CaptureSession.stop(): CaptureOutput?
+- CaptureSession.cancel()
+- CaptureOutput.audioFormat, byteCount, openStream()
+- CaptureProviderException(code, message, recoverable, cause)
+- CaptureProviderRegistry.providerIds(), inspect(), start(providerId, request)
+- CaptureProviderBindings empty multibinding for SingletonComponent
+
+Compatibility policy:
+- Do not change or remove a published public signature in a minor release.
+- Additive enum values and data-class constructor changes can still affect exhaustive
+  consumer when-expressions and binary callers; treat them as compatibility-sensitive.
+- Provider IDs are persistent identifiers and must not be renamed after publication.
+- Never expose absolute paths, phone numbers, SIM identifiers, Shizuku classes or internal
+  repository/DI types as mandatory provider API.

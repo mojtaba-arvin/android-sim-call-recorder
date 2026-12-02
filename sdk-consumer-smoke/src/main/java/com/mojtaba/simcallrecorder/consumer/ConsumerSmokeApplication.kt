@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.widget.TextView
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
+import com.mojtaba.simcallrecorder.sdk.CaptureProviderRegistry
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
@@ -33,6 +34,8 @@ class ConsumerSmokeActivity : ComponentActivity() {
             SimCallRecorderSdkEntryPoint::class.java,
         ).simCallRecorderSdk()
         check(entryPointSdk === sdk) { "Hilt injection and the documented SDK entry point must resolve the same singleton." }
+        val providerRegistry: CaptureProviderRegistry = sdk.captureProviderRegistry
+        val providerIds: Set<String> = providerRegistry.providerIds()
         val status: StateFlow<String> = sdk.recordingStatus
         val automaticArmed: StateFlow<Boolean> = sdk.automaticRecordingArmed
         val recordings: StateFlow<List<CallRecord>> = sdk.recordedItems
@@ -55,7 +58,8 @@ class ConsumerSmokeActivity : ComponentActivity() {
                     "status=${status.value}, armed=${automaticArmed.value}, " +
                     "recordings=${recordings.value.size}, filtered=${filtered.javaClass.simpleName}, " +
                     "permissions=${permissionNames.size}, missing=${missing.size}, " +
-                    "strategies=${strategy.options.size}, intents=${stopIntent.action}/${startIntent.action}"
+                    "strategies=${strategy.options.size}, providers=${providerIds.size}, " +
+                    "intents=${stopIntent.action}/${startIntent.action}"
             },
         )
     }
