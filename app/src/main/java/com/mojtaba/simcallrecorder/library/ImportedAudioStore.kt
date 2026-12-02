@@ -54,7 +54,6 @@ class ImportedAudioStore(
                 try {
                     val copied = copyAndHash(input, partial)
                     val wav = validatePcmWav(partial)
-                    require(wav.byteCount == copied.byteCount) { "WAV payload length does not match the copied file." }
                     val verifiedHash = sha256(partial)
                     require(verifiedHash == copied.sha256) { "The imported file changed while it was being verified." }
                     require(partial.renameTo(finalFile)) { "Could not atomically finalize the imported audio file." }
@@ -111,7 +110,7 @@ class ImportedAudioStore(
             if (!isSafeId(item.id)) return@filter false
             val file = File(directory, item.id + ".wav")
             file.isFile && file.length() == item.byteCount &&
-                runCatching { validatePcmWav(file).byteCount == item.byteCount }.getOrDefault(false) &&
+                runCatching { validatePcmWav(file); true }.getOrDefault(false) &&
                 runCatching { sha256(file) == item.sha256 }.getOrDefault(false)
         }
         if (valid != previous) writeItems(valid)
@@ -253,7 +252,7 @@ class ImportedAudioStore(
             }
             val duration = dataBytes * 1_000L / byteRate
             require(duration in 1L..MAX_DURATION_MILLIS) { "WAV duration must be between 1 ms and 4 hours." }
-            return WavInfo(sampleRate.toInt(), channels, dataBytes, duration)
+            return WavInfo(sampleRate.toInt(), channels, duration)
         }
     }
 
@@ -283,7 +282,6 @@ class ImportedAudioStore(
     private data class WavInfo(
         val sampleRateHz: Int,
         val channelCount: Int,
-        val byteCount: Long,
         val durationMillis: Long,
     )
 
