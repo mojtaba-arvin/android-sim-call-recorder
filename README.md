@@ -117,3 +117,8 @@ Robolectric can verify framework callback wiring, state transitions, service pol
 - Recording currently starts from a visible user action and shows an ongoing foreground notification with Stop. The accepted target is consent-gated automatic best-eligible capture on OFFHOOK; see [the automatic lifecycle design](docs/AUTO_RECORDING_LIFECYCLE.md).
 - A Shizuku authorization is an additional privilege grant and must be understood by the user.
 - A permission grant is not consent from every call participant. The user must comply with applicable local law and obtain all required consent.
+
+
+## Current product direction (2026-12)
+
+The current local-first product boundary, reproducible-build plan, physical-device evidence gate, release tracks and optional provider-neutral Remote Vault integration are documented in [Android product direction and delivery plan](docs/PRODUCT_DIRECTION_2026-12.md). The app and SDK remain independent of Ghif and must continue to work without a network or account.

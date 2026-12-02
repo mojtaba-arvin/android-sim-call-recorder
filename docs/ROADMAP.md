@@ -111,3 +111,10 @@ The agent platform is tracked separately from product implementation under umbre
 3. For #121, wait for a genuine approved agent prompt/tool/skill behavior change and an authorized non-paid execution path; then capture both complete versioned runs, validate evidence, and retain a non-overwriting comparison report.
 4. Re-audit issue/branch/PR state whenever any external prerequisite becomes available. Do not create speculative implementation branches while the remaining acceptance criteria require physical devices, owner-held signing material, or genuine live evaluation.
 
+
+
+---
+
+## Product-direction refresh — 2026-12-02
+
+See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for the current project boundary, current Issue/PR inventory, Gradle Wrapper gap, optional Remote Vault integration and release gates. This refresh supersedes the older operational snapshot in this file: the currently observed open issues are #3, #38 and #121; open PRs #137/#138 are Dependabot maintenance; current branch inventory is main plus their two dependency branches. Physical-device evidence remains the product acceptance gate.
