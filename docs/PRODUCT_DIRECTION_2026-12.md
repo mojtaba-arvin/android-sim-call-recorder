@@ -24,14 +24,14 @@ It does **not** own the Ghif backend, account system, remote storage implementat
 
 ## Current repository state (2026-12-02)
 
-- Open product/operations issues: [#3 physical-device evidence](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/3), [#38 production APK signing](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38), [#121 agent regression baseline](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/121), [#143 reproducible Gradle Wrapper](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/143), and [#144 provisional Remote Vault](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/144).
+- Open product/operations issues: [#3 physical-device evidence](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/3), [#38 production APK signing](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38), [#121 agent regression baseline](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/121), [#143 reproducible Gradle Wrapper](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/143), [#144 provisional Remote Vault](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/144), [#150 local audio import](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/150), [#151 local WAV export](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/151), and [#152 public SDK/Capture Provider contract](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/152).
 - [#3 remains blocked by zero accepted physical-device evidence](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/3). Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS and green CI do not satisfy it.
 - [#38 remains owner-controlled](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38): protected signing Environment, secrets and certificate fingerprint are not configured/verified by this work; public APK distribution remains blocked on #3 and owner authorization.
 - [#121 is deferred](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/121) until a real prompt/tool/skill behavior change and an authorized non-paid before/after execution pair exist.
 - Open dependency PRs #137 and #138 are separate maintenance work, not product features.
-- The repository does not currently include a Gradle Wrapper; [#143](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/143) tracks reproducible wrapper setup.
+- [#143](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/143) tracks reproducible wrapper setup; [PR #147](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/147) is the implementation and exact-head acceptance record.
 - [#144](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/144) tracks optional provider-neutral Remote Vault sync, not started.
-- Current branch inventory is `main`, the two Dependabot branches associated with PRs #137/#138, and `build/issue-143-gradle-wrapper` for the active P0 build-foundation implementation.
+- At this audit snapshot, branch inventory is `main`, retained `docs/product-direction-2026-12` (merged PR #146), the two Dependabot branches associated with PRs #137/#138, and `build/issue-143-gradle-wrapper` for the active P0 build-foundation implementation.
 
 ## Delivery roadmap
 
@@ -45,8 +45,8 @@ It does **not** own the Ghif backend, account system, remote storage implementat
 
 ### A1 — Local-first SDK and app reliability
 
-- Keep SDK/app module boundary stable.
-- Verify atomic WAV finalization, metadata consistency, app-private storage, crash/process-death recovery, playback/export/delete and retention.
+- Keep SDK/app module boundary stable and define the public Capture Provider extension/API compatibility contract in [#152](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/152).
+- Verify atomic WAV finalization, metadata consistency, app-private storage, crash/process-death recovery, playback/export/delete and retention. The missing import/export workflows are tracked separately in [#150](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/150) and [#151](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/151).
 - Maintain permission, foreground-service, Shizuku authorization and fail-closed privilege boundaries.
 - Keep diagnostics useful while excluding phone numbers, ICCIDs, subscriber IDs, call content and audio from public telemetry.
 
