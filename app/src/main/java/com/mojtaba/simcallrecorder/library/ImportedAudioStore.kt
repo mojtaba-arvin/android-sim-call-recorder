@@ -147,7 +147,8 @@ class ImportedAudioStore(
     }
 
     private fun readItems(): List<ImportedAudioItem> {
-        if (!metadataPath.isFile) return emptyList()
+        // Always delegate backup restoration to AtomicFile.openRead(); checking only the base
+        // file first would miss a valid .bak after a crash between backup and replacement.
         return runCatching {
             val root = metadata.openRead().use { JSONObject(it.readBytes().toString(Charsets.UTF_8)) }
             require(root.getInt("schemaVersion") == METADATA_SCHEMA_VERSION)

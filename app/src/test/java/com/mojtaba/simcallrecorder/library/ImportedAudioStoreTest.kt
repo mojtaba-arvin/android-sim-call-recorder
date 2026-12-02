@@ -131,6 +131,21 @@ class ImportedAudioStoreTest {
         assertTrue(File(context.filesDir, "imported-audio").listFiles().orEmpty().isEmpty())
     }
 
+    @Test
+    fun atomicMetadataBackupIsRestoredAfterInterruptedReplacement() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val store = ImportedAudioStore(context.filesDir)
+        val item = store.importFromStream(ByteArrayInputStream(pcmWav()), "atomic.wav")
+        val metadata = File(context.filesDir, "imported-audio-library.json")
+        val backup = File(metadata.path + ".bak")
+        metadata.copyTo(backup, overwrite = true)
+        assertTrue(metadata.delete())
+
+        val reopenedStore = ImportedAudioStore(context.filesDir)
+        assertEquals(item, reopenedStore.list().single())
+        assertTrue(metadata.isFile)
+    }
+
     private fun pcmWav(): ByteArray {
         val payload = ByteArray(32) { (it + 1).toByte() }
         return ByteBuffer.allocate(44 + payload.size).order(ByteOrder.LITTLE_ENDIAN).apply {
