@@ -7,6 +7,7 @@ run_gradle_with_maven_rate_limit_retry() {
   local log_file="$1"
   shift
   local attempt_log
+  local gradle_command="${GRADLE_COMMAND:-./gradlew}"
   local status=0
   local max_retries="${GRADLE_MAVEN_RETRY_MAX_ATTEMPTS:-3}"
   local backoff_seconds="${GRADLE_MAVEN_RETRY_BACKOFF_SECONDS:-15}"
@@ -18,7 +19,7 @@ run_gradle_with_maven_rate_limit_retry() {
   fi
 
   attempt_log="$(mktemp)"
-  if gradle --console=plain "$@" > "$attempt_log" 2>&1; then
+  if "$gradle_command" --console=plain "$@" > "$attempt_log" 2>&1; then
     cat "$attempt_log" >> "$log_file"
     rm -f "$attempt_log"
     return 0
@@ -40,7 +41,7 @@ run_gradle_with_maven_rate_limit_retry() {
     fi
 
     : > "$attempt_log"
-    if gradle --console=plain "$@" > "$attempt_log" 2>&1; then
+    if "$gradle_command" --console=plain "$@" > "$attempt_log" 2>&1; then
       cat "$attempt_log" >> "$log_file"
       rm -f "$attempt_log"
       return 0

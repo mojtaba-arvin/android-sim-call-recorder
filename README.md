@@ -44,13 +44,13 @@ No automatic tag-triggered release is enabled. The SDK AAR workflow is available
 
 ## Build
 
-Requirements: JDK 21, Android SDK Platform 37, Build Tools 37.0.0, and Gradle 9.6.0.
+Requirements: JDK 21, Android SDK Platform 37.2, and Build Tools 37.0.0. A system-wide Gradle installation is **not** required; use the checked-in Gradle Wrapper.
 
 ```bash
-gradle --no-daemon :callrecorder-sdk:testDebugUnitTest :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug
+./gradlew --no-daemon :callrecorder-sdk:testDebugUnitTest :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug
 ```
 
-GitHub Actions runs JUnit/Robolectric tests in both modules, lint, SDK release-AAR assembly, app debug-APK assembly, and Compose UI instrumentation tests on Android emulators for pull requests to `main` and pushes to `main`. A Gradle Wrapper is not checked in yet; CI pins Gradle 9.6.0.
+See [Building from a clean checkout](docs/BUILDING.md) for Windows commands, wrapper integrity, SDK setup, and troubleshooting. The Wrapper pins Gradle 9.6.0 and verifies the official distribution SHA-256. GitHub Actions uses wrapper mode and validates the checked-in Wrapper JAR before executing builds. The CI pipeline runs SDK/app unit tests, lint, SDK AAR and debug APK assembly, the independent SDK consumer compile check, and Compose UI instrumentation on Android emulators.
 
 ## Call-audio capture
 
@@ -117,3 +117,8 @@ Robolectric can verify framework callback wiring, state transitions, service pol
 - Recording currently starts from a visible user action and shows an ongoing foreground notification with Stop. The accepted target is consent-gated automatic best-eligible capture on OFFHOOK; see [the automatic lifecycle design](docs/AUTO_RECORDING_LIFECYCLE.md).
 - A Shizuku authorization is an additional privilege grant and must be understood by the user.
 - A permission grant is not consent from every call participant. The user must comply with applicable local law and obtain all required consent.
+
+
+## Current product direction (2026-12)
+
+The current local-first product boundary, reproducible-build plan, physical-device evidence gate, release tracks and optional provider-neutral Remote Vault integration are documented in [Android product direction and delivery plan](docs/PRODUCT_DIRECTION_2026-12.md). The app and SDK remain independent of Ghif and must continue to work without a network or account.
