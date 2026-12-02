@@ -147,6 +147,17 @@ class ImportedAudioStoreTest {
         assertTrue(metadata.isFile)
     }
 
+    @Test
+    fun enforcesExactFourHourPcmDurationBoundaryWithoutRounding() {
+        val byteRate = 32_000L
+        val maximumPayload = byteRate * 4L * 60L * 60L
+
+        assertTrue(isWithinMaximumWavDuration(maximumPayload, byteRate))
+        assertFalse(isWithinMaximumWavDuration(maximumPayload + 1L, byteRate))
+        assertFalse(isWithinMaximumWavDuration(0L, byteRate))
+        assertFalse(isWithinMaximumWavDuration(maximumPayload, 0L))
+    }
+
     private fun pcmWav(): ByteArray {
         val payload = ByteArray(32) { (it + 1).toByte() }
         return ByteBuffer.allocate(44 + payload.size).order(ByteOrder.LITTLE_ENDIAN).apply {
