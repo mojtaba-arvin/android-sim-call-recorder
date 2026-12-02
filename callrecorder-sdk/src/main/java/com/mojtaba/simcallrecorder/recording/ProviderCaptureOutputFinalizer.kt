@@ -28,7 +28,6 @@ internal object ProviderCaptureOutputFinalizer {
                 channels = format.channelCount,
             )
         } catch (failure: Throwable) {
-            destination.delete()
             File(destination.parentFile, destination.name + ".part").delete()
             throw failure
         }
