@@ -163,6 +163,7 @@ class ImportedAudioStore(
                     add(
                         ImportedAudioItem(
                             id = json.getString("id"),
+                            origin = ImportedAudioOrigin.valueOf(json.getString("origin")),
                             displayName = json.getString("displayName"),
                             importedAtEpochMillis = json.getLong("importedAtEpochMillis"),
                             byteCount = json.getLong("byteCount"),
@@ -184,6 +185,7 @@ class ImportedAudioStore(
                 items.forEach { item ->
                     put(JSONObject()
                         .put("id", item.id)
+                        .put("origin", item.origin.name)
                         .put("displayName", item.displayName)
                         .put("importedAtEpochMillis", item.importedAtEpochMillis)
                         .put("byteCount", item.byteCount)

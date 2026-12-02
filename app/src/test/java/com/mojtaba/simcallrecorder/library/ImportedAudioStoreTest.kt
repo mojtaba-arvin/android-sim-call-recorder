@@ -23,6 +23,7 @@ class ImportedAudioStoreTest {
         val store = ImportedAudioStore(context.filesDir) { 1234L }
         val bytes = pcmWav()
         val item = store.importFromStream(ByteArrayInputStream(bytes), "voice note.wav")
+        assertEquals(ImportedAudioOrigin.USER_SELECTED_DOCUMENT, item.origin)
         assertEquals("voice note.wav", item.displayName)
         assertEquals(bytes.size.toLong(), item.byteCount)
         assertEquals(16_000, item.sampleRateHz)
