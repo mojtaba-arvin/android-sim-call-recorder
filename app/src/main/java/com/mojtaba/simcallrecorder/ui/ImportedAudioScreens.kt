@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,22 +43,24 @@ fun ImportedAudioLibraryScreen(
     onOpen: (ImportedAudioItem) -> Unit,
     onDelete: (ImportedAudioItem) -> Unit,
 ) {
-    Column(
+    LazyColumn(
         Modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Imported audio", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text(
-            "Import your own PCM WAV files. Copies stay in app-private storage and work offline. " +
-                "Imported audio is kept separate from call recordings and has no SIM or call metadata.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("Import WAV audio") }
-        status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        item {
+            Text("Imported audio", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Import your own PCM WAV files. Copies stay in app-private storage and work offline. " +
+                    "Imported audio is kept separate from call recordings and has no SIM or call metadata.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("Import WAV audio") }
+            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
         if (items.isEmpty()) {
-            Text("No imported audio yet.", style = MaterialTheme.typography.bodyMedium)
+            item { Text("No imported audio yet.", style = MaterialTheme.typography.bodyMedium) }
         } else {
-            items.forEach { item ->
+            items(items, key = { it.id }) { item ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(
                         Modifier.padding(14.dp),
