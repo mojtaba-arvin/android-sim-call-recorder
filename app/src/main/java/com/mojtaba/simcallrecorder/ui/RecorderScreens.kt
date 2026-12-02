@@ -1,6 +1,7 @@
 package com.mojtaba.simcallrecorder.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -84,6 +85,9 @@ fun RecorderRootScreen(
     onDeleteImportedAudio: (ImportedAudioItem) -> Unit,
 ) {
     var destination by remember { mutableStateOf(RecorderDestination.RECORDINGS) }
+    BackHandler(enabled = destination == RecorderDestination.IMPORTED_PLAYER) {
+        destination = RecorderDestination.IMPORTED_AUDIO
+    }
     Scaffold(
         bottomBar = {
             if (destination != RecorderDestination.PLAYER && destination != RecorderDestination.IMPORTED_PLAYER) {
