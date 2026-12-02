@@ -36,7 +36,7 @@ permissions.
 
 ## Provenance and privacy
 
-Imported media is stored in a separate app-owned model and metadata index. It is never inserted
+Imported media is stored in a separate app-owned model and metadata index with the explicit USER_SELECTED_DOCUMENT origin discriminator. It is never inserted
 into the cellular call-record table and is never labelled as a call recording. The import path
 does not invent call state, SIM slot, phone number, capture mode, participant consent or
 two-sided capture evidence.
