@@ -145,6 +145,26 @@ class CaptureProviderRegistryTest {
     }
 
     @Test
+    fun failedProviderStartReleasesItsSessionSlot() = runTest {
+        val provider = FakeProvider("example.retry", startFailure = true)
+        val registry = CaptureProviderRegistry(setOf(provider))
+
+        try {
+            registry.start("example.retry", request)
+            fail("Expected provider start to fail.")
+        } catch (error: CaptureProviderException) {
+            assertEquals(CaptureProviderErrorCode.PROVIDER_FAILURE, error.code)
+        }
+
+        // A later call must not remain blocked by a lock leaked from the failed start.
+        val nextAttempt = async { registry.start("example.retry", request) }
+        runCurrent()
+        assertTrue(nextAttempt.isCompleted)
+        assertEquals(2, provider.startCount)
+        nextAttempt.await().cancel()
+    }
+
+    @Test
     fun duplicateProviderIdsAreRejectedAtRegistryConstruction() {
         try {
             CaptureProviderRegistry(setOf(FakeProvider("example.duplicate"), FakeProvider("example.duplicate")))
