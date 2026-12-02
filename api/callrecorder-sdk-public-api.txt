@@ -8,6 +8,10 @@ in and the Shizuku-free core artifact is verified.
 
 Package: com.mojtaba.simcallrecorder.sdk
 
+Legacy sample facade methods that expose CallRecord/call-state/SIM/Shizuku values are deprecated
+and are not considered the stable provider extension contract. Their replacement remains a
+pre-1.0.0 requirement.
+
 Public types introduced:
 - CaptureCapability
 - CaptureProviderAvailability

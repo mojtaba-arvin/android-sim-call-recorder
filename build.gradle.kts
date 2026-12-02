@@ -14,7 +14,6 @@ apiValidation {
     publicPackages.addAll(
         listOf(
             "com.mojtaba.simcallrecorder.sdk",
-            "com.mojtaba.simcallrecorder.domain.model",
         ),
     )
 }

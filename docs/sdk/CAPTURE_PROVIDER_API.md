@@ -40,9 +40,18 @@ dependencies. A core-only artifact with a separate optional Shizuku provider art
 an explicit release blocker tracked by Issue #152; this document does not claim that separation
 is already complete.
 
+## Legacy facade boundary
+
+The older sample-app facade still contains deprecated methods returning `CallRecord`, call-state,
+SIM-slot and Shizuku-specific values. These are legacy app integration APIs, not part of the new
+provider extension contract, and are explicitly marked deprecated. The next facade revision must
+replace them with typed, privacy-safe recording handles and optional integration modules before
+1.0.0. The current core AAR still has Shizuku implementation references; deprecation does not
+remove those runtime dependencies.
+
 ## Versioning
 
-The initial source/API surface is recorded in `api/callrecorder-sdk-public-api.txt`.
+The reviewed provider API contract is recorded in `api/callrecorder-sdk-public-api.txt`.
 The Kotlin binary compatibility validator is now configured at the root and its initial `apiDump`
 is generated in CI as a bootstrap step. The generated `.api` file must be committed and CI must
 switch to `apiCheck` before this criterion is complete. Public facade DTOs still need review for

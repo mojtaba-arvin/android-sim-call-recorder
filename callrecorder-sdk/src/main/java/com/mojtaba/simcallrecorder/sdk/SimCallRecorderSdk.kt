@@ -146,6 +146,7 @@ class SimCallRecorderSdk @Inject internal constructor(
     fun refreshShizukuConnection() = shizukuClient.refreshConnectionStatus()
     fun connectShizuku() = shizukuClient.connectOrRequestPermission()
 
+    @Deprecated("Legacy sample integration only; the stable provider SPI does not expose SIM-slot identifiers.")
     fun createStartRecordingIntent(
         mode: SdkRecordingMode,
         simSlotIndex: Int,
