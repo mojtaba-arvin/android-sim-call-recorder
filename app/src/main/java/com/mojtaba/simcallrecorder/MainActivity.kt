@@ -49,6 +49,7 @@ import com.mojtaba.simcallrecorder.library.ImportedAudioItem
 import com.mojtaba.simcallrecorder.library.ImportedAudioStore
 import java.io.File
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
@@ -181,6 +182,8 @@ class MainActivity : ComponentActivity() {
                         val item = importedAudioStore.importDocument(uri, contentResolver)
                         importedAudioItems = importedAudioStore.list()
                         importedAudioStatus = "Imported " + item.displayName + "; SHA-256 verified."
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (failure: Exception) {
                         importedAudioStatus = "Import failed: " + (failure.message ?: "unsupported or unreadable audio")
                     }
