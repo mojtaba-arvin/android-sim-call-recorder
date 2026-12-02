@@ -182,6 +182,8 @@ class RecorderScreensInstrumentedTest {
         composeRule.onNodeWithText("Play").performClick()
         composeRule.onNodeWithText("Back to imported audio").assertIsDisplayed()
         composeRule.onNodeWithText("offline voice note.wav").assertIsDisplayed()
+        // Exercise the ExoPlayer play control with a valid local PCM WAV fixture.
+        composeRule.onNodeWithText("Play").performClick()
 
         // Exercise Android's Back dispatcher, not only the in-screen back button.
         composeRule.activity.onBackPressedDispatcher.onBackPressed()
