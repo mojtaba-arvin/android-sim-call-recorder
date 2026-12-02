@@ -1,0 +1,306 @@
+package com.mojtaba.simcallrecorder.library
+
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.util.AtomicFile
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.RandomAccessFile
+import java.security.MessageDigest
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Offline app-private store for imported PCM WAV files. Imports are not inserted into call_records
+ * and receive no call state, SIM slot, phone number, capture mode or consent metadata.
+ */
+class ImportedAudioStore(
+    privateDirectory: File,
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+) {
+    private val directory = File(privateDirectory, DIRECTORY_NAME)
+    private val metadataPath = File(privateDirectory, METADATA_NAME)
+    private val metadata = AtomicFile(metadataPath)
+    private val mutex = Mutex()
+
+    /** SAF entry point. The selected URI is copied immediately; no URI grant is retained. */
+    suspend fun importDocument(uri: Uri, resolver: ContentResolver): ImportedAudioItem {
+        val displayName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            ?: "Imported audio"
+        val input = resolver.openInputStream(uri)
+            ?: throw IOException("The selected document could not be opened.")
+        return importFromStream(input, displayName)
+    }
+
+    /** Test seam; production callers should use importDocument. */
+    internal suspend fun importFromStream(input: InputStream, displayName: String): ImportedAudioItem =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                check(directory.exists() || directory.mkdirs()) { "Could not create the private import directory." }
+                reconcileLocked()
+                val id = UUID.randomUUID().toString()
+                val partial = File(directory, id + ".wav.part")
+                val finalFile = File(directory, id + ".wav")
+                try {
+                    val copied = copyAndHash(input, partial)
+                    val wav = validatePcmWav(partial)
+                    require(wav.byteCount == copied.byteCount) { "WAV payload length does not match the copied file." }
+                    val verifiedHash = sha256(partial)
+                    require(verifiedHash == copied.sha256) { "The imported file changed while it was being verified." }
+                    require(partial.renameTo(finalFile)) { "Could not atomically finalize the imported audio file." }
+
+                    val item = ImportedAudioItem(
+                        id = id,
+                        displayName = safeDisplayName(displayName),
+                        importedAtEpochMillis = nowEpochMillis(),
+                        byteCount = copied.byteCount,
+                        sha256 = verifiedHash,
+                        sampleRateHz = wav.sampleRateHz,
+                        channelCount = wav.channelCount,
+                        durationMillis = wav.durationMillis,
+                    )
+                    writeItems(readItems() + item)
+                    item
+                } catch (failure: Throwable) {
+                    partial.delete()
+                    finalFile.delete()
+                    throw failure
+                }
+            }
+        }
+
+    /** Returns only entries whose private file, PCM WAV structure and persisted digest agree. */
+    suspend fun list(): List<ImportedAudioItem> = withContext(Dispatchers.IO) {
+        mutex.withLock { reconcileLocked() }
+    }
+
+    internal suspend fun fileFor(id: String): File? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val item = reconcileLocked().firstOrNull { it.id == id } ?: return@withLock null
+            File(directory, item.id + ".wav").takeIf(File::isFile)
+        }
+    }
+
+    suspend fun delete(id: String): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (!isSafeId(id)) return@withLock false
+            val items = readItems()
+            val item = items.firstOrNull { it.id == id } ?: return@withLock false
+            val file = File(directory, id + ".wav")
+            if (file.exists() && !file.delete()) return@withLock false
+            writeItems(items.filterNot { it.id == item.id })
+            true
+        }
+    }
+
+    /** Idempotent crash recovery for partial copies and rename-before-metadata-commit crashes. */
+    private fun reconcileLocked(): List<ImportedAudioItem> {
+        if (!directory.exists() && !directory.mkdirs()) return emptyList()
+        val previous = readItems()
+        val valid = previous.filter { item ->
+            if (!isSafeId(item.id)) return@filter false
+            val file = File(directory, item.id + ".wav")
+            file.isFile && file.length() == item.byteCount &&
+                runCatching { validatePcmWav(file).byteCount == item.byteCount }.getOrDefault(false) &&
+                runCatching { sha256(file) == item.sha256 }.getOrDefault(false)
+        }
+        if (valid != previous) writeItems(valid)
+        val referenced = valid.mapTo(mutableSetOf()) { it.id + ".wav" }
+        directory.listFiles().orEmpty().forEach { candidate ->
+            if (candidate.name.endsWith(".part") ||
+                (candidate.name.endsWith(".wav") && candidate.name !in referenced)
+            ) candidate.delete()
+        }
+        return valid.sortedByDescending { it.importedAtEpochMillis }
+    }
+
+    private fun copyAndHash(input: InputStream, destination: File): CopyResult {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var count = 0L
+        input.use { source ->
+            FileOutputStream(destination).use { output ->
+                val buffer = ByteArray(COPY_BUFFER_BYTES)
+                while (true) {
+                    val read = source.read(buffer)
+                    if (read < 0) break
+                    if (read == 0) continue
+                    count += read
+                    require(count <= MAX_IMPORT_BYTES) { "The selected audio exceeds the 512 MiB import limit." }
+                    digest.update(buffer, 0, read)
+                    output.write(buffer, 0, read)
+                }
+                output.flush()
+                output.fd.sync()
+            }
+        }
+        require(count > 0L) { "The selected audio file is empty." }
+        return CopyResult(count, digest.digest().toHex())
+    }
+
+    private fun readItems(): List<ImportedAudioItem> {
+        if (!metadataPath.isFile) return emptyList()
+        return runCatching {
+            val root = metadata.openRead().use { JSONObject(it.readBytes().toString(Charsets.UTF_8)) }
+            require(root.getInt("schemaVersion") == METADATA_SCHEMA_VERSION)
+            val array = root.getJSONArray("items")
+            buildList {
+                for (index in 0 until array.length()) {
+                    val json = array.getJSONObject(index)
+                    add(
+                        ImportedAudioItem(
+                            id = json.getString("id"),
+                            displayName = json.getString("displayName"),
+                            importedAtEpochMillis = json.getLong("importedAtEpochMillis"),
+                            byteCount = json.getLong("byteCount"),
+                            sha256 = json.getString("sha256"),
+                            sampleRateHz = json.getInt("sampleRateHz"),
+                            channelCount = json.getInt("channelCount"),
+                            durationMillis = json.getLong("durationMillis"),
+                        ),
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun writeItems(items: List<ImportedAudioItem>) {
+        val root = JSONObject()
+            .put("schemaVersion", METADATA_SCHEMA_VERSION)
+            .put("items", JSONArray().apply {
+                items.forEach { item ->
+                    put(JSONObject()
+                        .put("id", item.id)
+                        .put("displayName", item.displayName)
+                        .put("importedAtEpochMillis", item.importedAtEpochMillis)
+                        .put("byteCount", item.byteCount)
+                        .put("sha256", item.sha256)
+                        .put("sampleRateHz", item.sampleRateHz)
+                        .put("channelCount", item.channelCount)
+                        .put("durationMillis", item.durationMillis))
+                }
+            })
+        val output = metadata.startWrite()
+        try {
+            output.write(root.toString().toByteArray(Charsets.UTF_8))
+            output.flush()
+            output.fd.sync()
+            metadata.finishWrite(output)
+        } catch (failure: Throwable) {
+            metadata.failWrite(output)
+            throw failure
+        }
+    }
+
+    /** Strictly accepts canonical RIFF/WAVE PCM16: RIFF/WAVE/fmt(16)/data with exact lengths. */
+    private fun validatePcmWav(file: File): WavInfo {
+        require(file.isFile && file.length() in (WAV_HEADER_BYTES + 1)..MAX_IMPORT_BYTES) {
+            "The selected file is not a supported non-empty WAV."
+        }
+        RandomAccessFile(file, "r").use { wav ->
+            fun ascii(size: Int): String {
+                val bytes = ByteArray(size)
+                wav.readFully(bytes)
+                return String(bytes, Charsets.US_ASCII)
+            }
+            fun u16(): Int = wav.readUnsignedByte() or (wav.readUnsignedByte() shl 8)
+            fun u32(): Long =
+                wav.readUnsignedByte().toLong() or
+                    (wav.readUnsignedByte().toLong() shl 8) or
+                    (wav.readUnsignedByte().toLong() shl 16) or
+                    (wav.readUnsignedByte().toLong() shl 24)
+
+            val fileLength = wav.length()
+            wav.seek(0L)
+            require(ascii(4) == "RIFF") { "Unsupported audio: missing RIFF header." }
+            require(u32() == fileLength - 8L) { "Malformed WAV: RIFF length does not match the file." }
+            require(ascii(4) == "WAVE") { "Unsupported audio: missing WAVE signature." }
+            require(ascii(4) == "fmt " && u32() == 16L) {
+                "Only canonical PCM WAV files with a 16-byte fmt chunk are supported."
+            }
+            val encoding = u16()
+            val channels = u16()
+            val sampleRate = u32()
+            val byteRate = u32()
+            val blockAlign = u16()
+            val bitsPerSample = u16()
+            require(encoding == PCM_ENCODING && channels in 1..2 && bitsPerSample == 16) {
+                "Only mono/stereo signed 16-bit PCM WAV is supported."
+            }
+            require(sampleRate in MIN_SAMPLE_RATE..MAX_SAMPLE_RATE) {
+                "WAV sample rate is outside the supported 8–192 kHz range."
+            }
+            val expectedBlockAlign = channels * BYTES_PER_SAMPLE
+            require(blockAlign == expectedBlockAlign && byteRate == sampleRate * expectedBlockAlign) {
+                "WAV byte rate or block alignment is inconsistent."
+            }
+            require(ascii(4) == "data") { "Unsupported WAV chunk layout; expected data immediately after fmt." }
+            val dataBytes = u32()
+            require(dataBytes > 0L && dataBytes % blockAlign == 0L) {
+                "WAV payload is empty or not aligned to complete PCM frames."
+            }
+            require(fileLength == WAV_HEADER_BYTES + dataBytes) {
+                "WAV payload length is truncated or contains unsupported trailing data."
+            }
+            val duration = dataBytes * 1_000L / byteRate
+            require(duration in 1L..MAX_DURATION_MILLIS) { "WAV duration must be between 1 ms and 4 hours." }
+            return WavInfo(sampleRate.toInt(), channels, dataBytes, duration)
+        }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(COPY_BUFFER_BYTES)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (read > 0) digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().toHex()
+    }
+
+    private fun safeDisplayName(value: String): String =
+        value.substringAfterLast('/').substringAfterLast('\\')
+            .filterNot { it.isISOControl() }
+            .trim()
+            .take(MAX_DISPLAY_NAME_LENGTH)
+            .ifBlank { "Imported audio" }
+
+    private fun isSafeId(id: String): Boolean = id.matches(Regex("[0-9a-fA-F-]{36}"))
+
+    private data class CopyResult(val byteCount: Long, val sha256: String)
+    private data class WavInfo(
+        val sampleRateHz: Int,
+        val channelCount: Int,
+        val byteCount: Long,
+        val durationMillis: Long,
+    )
+
+    private companion object {
+        const val DIRECTORY_NAME = "imported-audio"
+        const val METADATA_NAME = "imported-audio-library.json"
+        const val METADATA_SCHEMA_VERSION = 1
+        const val COPY_BUFFER_BYTES = 64 * 1024
+        const val MAX_IMPORT_BYTES = 512L * 1024L * 1024L
+        const val MAX_DURATION_MILLIS = 4L * 60L * 60L * 1_000L
+        const val MAX_DISPLAY_NAME_LENGTH = 100
+        const val WAV_HEADER_BYTES = 44L
+        const val PCM_ENCODING = 1
+        const val BYTES_PER_SAMPLE = 2
+        const val MIN_SAMPLE_RATE = 8_000L
+        const val MAX_SAMPLE_RATE = 192_000L
+    }
+}
+
+private fun ByteArray.toHex(): String = joinToString("") { byte -> "%02x".format(byte) }
