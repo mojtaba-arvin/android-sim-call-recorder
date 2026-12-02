@@ -138,7 +138,7 @@ class CaptureProviderRegistryTest {
         val firstSession = registry.start("example.stop", request)
 
         assertEquals(0L, firstSession.stop()!!.byteCount)
-        assertEquals(null, firstSession.stop())
+        assertNull(firstSession.stop())
         val secondSession = registry.start("example.stop", request)
         assertEquals(2, provider.startCount)
         secondSession.cancel()
