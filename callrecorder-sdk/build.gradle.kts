@@ -56,9 +56,10 @@ android {
 }
 
 kotlin {
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
     abiValidation {
         filters {
-            included {
+            include {
                 byNames.add("com.mojtaba.simcallrecorder.sdk.**")
             }
         }
