@@ -264,8 +264,13 @@ class ImportedAudioStore(
             require(fileLength == WAV_HEADER_BYTES + dataBytes) {
                 "WAV payload length is truncated or contains unsupported trailing data."
             }
+            // Compare the exact frame duration before integer-millisecond truncation. Otherwise
+            // a file just over four hours could round down to the accepted upper bound.
+            require(dataBytes <= byteRate * (MAX_DURATION_MILLIS / 1_000L)) {
+                "WAV duration must not exceed 4 hours."
+            }
             val duration = dataBytes * 1_000L / byteRate
-            require(duration in 1L..MAX_DURATION_MILLIS) { "WAV duration must be between 1 ms and 4 hours." }
+            require(duration >= 1L) { "WAV duration must be at least 1 ms." }
             return WavInfo(sampleRate.toInt(), channels, duration)
         }
     }
