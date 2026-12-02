@@ -98,3 +98,8 @@ Continue #121 only when there is a genuine versioned prompt/tool/skill change an
 - Broad OEM/carrier support claims before exact tuple evidence.
 - Agent benchmark work without a genuine behavior change.
 - Any Ghif-specific SDK dependency or backend coupling.
+
+
+## Contributor branch naming
+
+Use the repository's issue-linked branch policy: `docs/issue-<number>-<slug>` for documentation work. The roadmap PR must validate the branch name as well as the documentation content.
