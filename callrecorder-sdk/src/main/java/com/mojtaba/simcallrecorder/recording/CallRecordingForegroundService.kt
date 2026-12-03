@@ -353,7 +353,7 @@ internal class CallRecordingForegroundService : Service() {
         }
 
         if (!stateMachine.beginStart(request)) {
-            rejectStart("Recording requires an active SIM call and explicit participant-consent confirmation.")
+            rejectStart("The selected provider requires explicit recording authorization and participant-consent confirmation; SIM capture also requires an active call.")
             return
         }
 
@@ -480,7 +480,14 @@ internal class CallRecordingForegroundService : Service() {
                 if (startedMode == null || ownsCleanup) {
                     val cleanupMode = startedMode ?: request.mode
                     val finalized = withContext(NonCancellable) {
-                        runCatching { recordingCoordinator.stop(cleanupMode) }.getOrNull()
+                        runCatching {
+                            if (cleanupMode == RecordingMode.EXTERNAL_PROVIDER) {
+                                recordingCoordinator.cancel(cleanupMode)
+                                null
+                            } else {
+                                recordingCoordinator.stop(cleanupMode)
+                            }
+                        }.getOrNull()
                     }
                     if (insertedRecordId != null) {
                         if (finalized != null) {
@@ -522,7 +529,14 @@ internal class CallRecordingForegroundService : Service() {
                     // the state machine is still STARTING and has no activeMode visible to onDestroy.
                     NonCancellableCleanup.run {
                         if (startedMode != null) {
-                            val finalized = runCatching { recordingCoordinator.stop(startedMode) }.getOrNull()
+                            val finalized = runCatching {
+                                if (startedMode == RecordingMode.EXTERNAL_PROVIDER) {
+                                    recordingCoordinator.cancel(startedMode)
+                                    null
+                                } else {
+                                    recordingCoordinator.stop(startedMode)
+                                }
+                            }.getOrNull()
                             if (insertedRecordId != null) {
                                 if (finalized != null) {
                                     runCatching {
