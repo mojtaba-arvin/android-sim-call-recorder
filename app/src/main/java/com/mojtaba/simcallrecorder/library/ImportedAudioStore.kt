@@ -163,6 +163,11 @@ class ImportedAudioStore(
         val visibleItems = (valid + recoveredOrphans).sortedByDescending { it.importedAtEpochMillis }
         val referenced = visibleItems.mapTo(mutableSetOf()) { it.id + ".wav" }
         val invalidKnownIds = invalidKnownItems.mapTo(mutableSetOf()) { it.id }
+        integrityWarning = if (invalidKnownItems.isNotEmpty()) {
+            "Some imported audio files failed integrity verification and were preserved."
+        } else {
+            null
+        }
         directory.listFiles().orEmpty().forEach { candidate ->
             if (candidate.name.endsWith(".part") ||
                 (candidate.name.endsWith(".wav") &&
