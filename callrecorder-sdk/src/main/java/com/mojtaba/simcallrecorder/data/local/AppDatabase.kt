@@ -7,6 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mojtaba.simcallrecorder.data.local.dao.CallRecordDao
 import com.mojtaba.simcallrecorder.data.local.entity.CallRecordEntity
 import com.mojtaba.simcallrecorder.recording.FinalizedWavInspector
+import com.mojtaba.simcallrecorder.recording.WavPcmFileWriter
 
 @Database(
     entities = [CallRecordEntity::class],
@@ -58,12 +59,21 @@ internal class StaleRecordingRecoveryCallback(
         // previous process, including the crash window before its RECORDING row was inserted.
         root.listFiles()
             .orEmpty()
-            .filter { it.isFile && it.name.endsWith(".wav.part") }
+            .filter {
+                it.isFile && (it.name.endsWith(".wav.part") || it.name.endsWith(".wav.sha256.part"))
+            }
             .forEach { partial ->
                 runCatching {
                     val canonical = partial.canonicalFile
                     if (canonical.parentFile == root && canonical.isFile) canonical.delete()
                 }
+            }
+        // A digest staged before WAV promotion is orphaned if the process died before rename.
+        root.listFiles().orEmpty()
+            .filter { it.isFile && it.name.endsWith(".wav.sha256") }
+            .forEach { sidecar ->
+                val wav = File(root, sidecar.name.removeSuffix(".sha256"))
+                if (!wav.isFile) runCatching { sidecar.delete() }
             }
     }
 
@@ -85,7 +95,14 @@ internal class StaleRecordingRecoveryCallback(
                 val file = runCatching { supplied.canonicalFile }.getOrNull() ?: continue
                 // Recovery is restricted to direct regular files owned by this app directory.
                 if (file.parentFile != root || supplied.absoluteFile != file || !file.isFile) continue
-                val metadata = runCatching { FinalizedWavInspector.inspect(file) }.getOrNull() ?: continue
+                val sidecar = File(root, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
+                val expectedSha256 = runCatching { sidecar.readText(Charsets.US_ASCII).trim() }
+                    .getOrNull()
+                    ?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }
+                    ?: continue
+                val metadata = runCatching {
+                    FinalizedWavInspector.inspect(file, expectedSha256)
+                }.getOrNull() ?: continue
                 db.execSQL(
                     """
                     UPDATE call_records
@@ -120,6 +137,20 @@ internal class StaleRecordingRecoveryCallback(
         }
     }
 
+    /** Sidecars are staging records; Room owns the durable digest after commit. */
+    private fun cleanupCommittedDigestSidecars(db: SupportSQLiteDatabase) {
+        val root = recordingDirectory?.let { runCatching { it.canonicalFile }.getOrNull() } ?: return
+        db.query("SELECT filePath FROM call_records WHERE status IN ('COMPLETED', 'RECOVERED')").use { cursor ->
+            while (cursor.moveToNext()) {
+                val supplied = File(cursor.getString(0))
+                val file = runCatching { supplied.canonicalFile }.getOrNull() ?: continue
+                if (file.parentFile != root || supplied.absoluteFile != file) continue
+                val sidecar = File(root, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
+                if (sidecar.isFile) runCatching { sidecar.delete() }
+            }
+        }
+    }
+
     override fun onOpen(db: SupportSQLiteDatabase) {
         super.onOpen(db)
         synchronized(recoveryLock) {
@@ -134,6 +165,7 @@ internal class StaleRecordingRecoveryCallback(
                     """.trimIndent(),
                 )
                 recoverPromotedWavs(db)
+                cleanupCommittedDigestSidecars(db)
                 recoveryCompleted = true
             }
         }
