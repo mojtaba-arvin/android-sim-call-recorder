@@ -142,6 +142,7 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
     @Test
     fun recoveryAcceptsPrivateFilesReachedThroughAndroidFilesDirAlias() = runBlocking {
         val aliasDirectory = File(context.cacheDir, "recordings-private-alias")
+        Files.deleteIfExists(aliasDirectory.toPath())
         Files.createSymbolicLink(aliasDirectory.toPath(), recordingDirectory.canonicalFile.toPath())
         try {
             val aliasedWav = File(aliasDirectory, "aliased-promoted.wav")
