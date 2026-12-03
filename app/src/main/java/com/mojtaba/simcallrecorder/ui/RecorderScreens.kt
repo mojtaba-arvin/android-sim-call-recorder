@@ -352,7 +352,9 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit, onExport:
             if (record.isSilent == true) {
                 Text("No usable audio signal detected", color = MaterialTheme.colorScheme.error)
             }
-            if (record.status in setOf("COMPLETED", "RECOVERED")) {
+            if (record.status == "COMPLETED" ||
+                (record.status == "RECOVERED" && !record.fileSha256.isNullOrBlank())
+            ) {
                 OutlinedButton(onClick = onExport) { Text("Export WAV") }
             }
         }
