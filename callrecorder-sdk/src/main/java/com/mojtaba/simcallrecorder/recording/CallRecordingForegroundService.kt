@@ -78,10 +78,14 @@ internal class CallRecordingForegroundService : Service() {
 
         // Promote immediately, before profile discovery or backend selection. Android 14+
         // enforces the foreground-service startup deadline for microphone capture.
-        if (intent?.action == ACTION_START || intent?.action == ACTION_ARM_AUTOMATIC) {
-            val requestedMode = intent.getStringExtra(EXTRA_RECORDING_MODE)
-                ?.let { runCatching { RecordingMode.valueOf(it) }.getOrNull() }
-                ?: RecordingMode.SHIZUKU_VOICE_CALL
+        if (intent?.action == ACTION_START || intent?.action == ACTION_ARM_AUTOMATIC || intent?.action == ACTION_START_PROVIDER) {
+            val requestedMode = if (intent.action == ACTION_START_PROVIDER) {
+                RecordingMode.EXTERNAL_PROVIDER
+            } else {
+                intent.getStringExtra(EXTRA_RECORDING_MODE)
+                    ?.let { runCatching { RecordingMode.valueOf(it) }.getOrNull() }
+                    ?: RecordingMode.SHIZUKU_VOICE_CALL
+            }
             try {
                 startForegroundCompat(
                     buildNotification("Starting ${automaticModeLabel(requestedMode)} service"),
@@ -96,7 +100,7 @@ internal class CallRecordingForegroundService : Service() {
         }
 
         when (intent?.action) {
-            ACTION_START -> startCapture(intent)
+            ACTION_START, ACTION_START_PROVIDER -> startCapture(intent)
             ACTION_ARM_AUTOMATIC -> armAutomaticMonitoring(intent)
             ACTION_STOP -> {
                 crashAfterPromotionForTest =
@@ -305,15 +309,32 @@ internal class CallRecordingForegroundService : Service() {
         ) return
 
         val request = try {
-            val mode = RecordingMode.valueOf(
-                intent.getStringExtra(EXTRA_RECORDING_MODE) ?: RecordingMode.SHIZUKU_VOICE_CALL.name,
-            )
-            val callState = CallState.valueOf(intent.getStringExtra(EXTRA_CALL_STATE).orEmpty())
+            val mode = if (intent.action == ACTION_START_PROVIDER) {
+                RecordingMode.EXTERNAL_PROVIDER
+            } else {
+                RecordingMode.valueOf(
+                    intent.getStringExtra(EXTRA_RECORDING_MODE) ?: RecordingMode.SHIZUKU_VOICE_CALL.name,
+                )
+            }
+            val callState = if (mode == RecordingMode.EXTERNAL_PROVIDER) {
+                CallState.IDLE
+            } else {
+                CallState.valueOf(intent.getStringExtra(EXTRA_CALL_STATE).orEmpty())
+            }
             RecordingStartRequest(
                 mode = mode,
                 callState = callState,
-                simSlotIndex = intent.getIntExtra(EXTRA_SIM_SLOT_INDEX, -1),
+                simSlotIndex = if (mode == RecordingMode.EXTERNAL_PROVIDER) -1 else intent.getIntExtra(EXTRA_SIM_SLOT_INDEX, -1),
                 participantConsentConfirmed = intent.getBooleanExtra(EXTRA_PARTICIPANT_CONSENT, false),
+                providerId = intent.getStringExtra(EXTRA_PROVIDER_ID),
+                providerSampleRateHz = intent.takeIf { mode == RecordingMode.EXTERNAL_PROVIDER }
+                    ?.getIntExtra(EXTRA_PROVIDER_SAMPLE_RATE, -1)?.takeIf { it > 0 },
+                providerChannelCount = intent.takeIf { mode == RecordingMode.EXTERNAL_PROVIDER }
+                    ?.getIntExtra(EXTRA_PROVIDER_CHANNEL_COUNT, -1)?.takeIf { it > 0 },
+                recordingAuthorizationConfirmed = intent.getBooleanExtra(
+                    EXTRA_PROVIDER_RECORDING_AUTHORIZATION,
+                    intent.getBooleanExtra(EXTRA_PARTICIPANT_CONSENT, false),
+                ),
             )
         } catch (exception: Exception) {
             rejectStart("Invalid recording request: ${exception.message}")
@@ -367,13 +388,15 @@ internal class CallRecordingForegroundService : Service() {
                         simSlotIndex = request.simSlotIndex,
                         filePath = output.absolutePath,
                         recordingMode = request.mode.name,
-                        audioSource = recordingCoordinator.audioSourceLabel(request.mode),
-                        sampleRate = if (request.mode == RecordingMode.SHIZUKU_VOICE_CALL) 48_000 else 16_000,
-                        channelCount = if (request.mode == RecordingMode.SHIZUKU_VOICE_CALL) {
-                            recorderClient.currentCaptureChannels()
+                        audioSource = if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
+                            request.providerId ?: "EXTERNAL_PROVIDER"
                         } else {
-                            1
+                            recordingCoordinator.audioSourceLabel(request.mode)
                         },
+                        sampleRate = request.providerSampleRateHz
+                            ?: if (request.mode == RecordingMode.SHIZUKU_VOICE_CALL) 48_000 else 16_000,
+                        channelCount = request.providerChannelCount
+                            ?: if (request.mode == RecordingMode.SHIZUKU_VOICE_CALL) recorderClient.currentCaptureChannels() else 1,
                         dataBytes = 0L,
                         peakSample = 0,
                         rmsSample = 0,
@@ -398,8 +421,13 @@ internal class CallRecordingForegroundService : Service() {
                 activeRecordId = insertedRecordId
                 check(stateMachine.recordingStarted()) { "Recording state transition was rejected." }
                 val fallbackLabel = selectedFallbackReason?.let { " · fallback: $it" }.orEmpty()
+                val sourceLabel = if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
+                    "provider ${request.providerId}"
+                } else {
+                    "SIM ${request.simSlotIndex + 1}"
+                }
                 updateNotification(
-                    "Recording active · ${automaticModeLabel(request.mode)} · ${output.name} · SIM ${request.simSlotIndex + 1}$fallbackLabel",
+                    "Recording active · ${automaticModeLabel(request.mode)} · ${output.name} · $sourceLabel$fallbackLabel",
                 )
                 if (stopRequestedDuringStart) {
                     stopRequestedDuringStart = false
@@ -440,7 +468,7 @@ internal class CallRecordingForegroundService : Service() {
                 val disableCallEndWatchForTest =
                     applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 &&
                         intent.getBooleanExtra(EXTRA_TEST_DISABLE_CALL_END_WATCH, false)
-                if (!disableCallEndWatchForTest) watchCallEnd(request.simSlotIndex)
+                if (!disableCallEndWatchForTest && request.simSlotIndex >= 0) watchCallEnd(request.simSlotIndex)
             } catch (cancelled: CancellationException) {
                 // Backend start may have crossed its native/binder side-effect boundary before the
                 // coroutine was cancelled. Stop the requested backend even when start() did not
@@ -538,6 +566,7 @@ internal class CallRecordingForegroundService : Service() {
 
     private fun automaticModeLabel(mode: RecordingMode): String = when (mode) {
         RecordingMode.SHIZUKU_VOICE_CALL -> "Shizuku privileged VOICE_CALL"
+        RecordingMode.EXTERNAL_PROVIDER -> "External capture provider"
         RecordingMode.SPEAKERPHONE_MIC -> "Speakerphone + MIC acoustic capture"
         else -> mode.name
     }
@@ -685,7 +714,7 @@ internal class CallRecordingForegroundService : Service() {
 
     private fun startForegroundCompat(notification: Notification, mode: RecordingMode) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val serviceType = if (mode == RecordingMode.SHIZUKU_VOICE_CALL) {
+            val serviceType = if (mode == RecordingMode.SHIZUKU_VOICE_CALL || mode == RecordingMode.EXTERNAL_PROVIDER) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
             } else {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
@@ -811,6 +840,7 @@ internal class CallRecordingForegroundService : Service() {
         const val ACTION_START = "com.mojtaba.simcallrecorder.action.START_CALL_CAPTURE"
         const val ACTION_ARM_AUTOMATIC = "com.mojtaba.simcallrecorder.action.ARM_AUTOMATIC_CAPTURE"
         const val ACTION_STOP = "com.mojtaba.simcallrecorder.action.STOP_CALL_CAPTURE"
+        const val ACTION_START_PROVIDER = "com.mojtaba.simcallrecorder.action.START_PROVIDER_CAPTURE"
 
         private val _automaticMonitoringState = MutableStateFlow(false)
         val automaticMonitoringState: StateFlow<Boolean> = _automaticMonitoringState.asStateFlow()
@@ -825,6 +855,10 @@ internal class CallRecordingForegroundService : Service() {
         const val EXTRA_CALL_STATE = "com.mojtaba.simcallrecorder.extra.CALL_STATE"
         const val EXTRA_SIM_SLOT_INDEX = "com.mojtaba.simcallrecorder.extra.SIM_SLOT_INDEX"
         const val EXTRA_PARTICIPANT_CONSENT = "com.mojtaba.simcallrecorder.extra.PARTICIPANT_CONSENT"
+        const val EXTRA_PROVIDER_ID = "com.mojtaba.simcallrecorder.extra.PROVIDER_ID"
+        const val EXTRA_PROVIDER_SAMPLE_RATE = "com.mojtaba.simcallrecorder.extra.PROVIDER_SAMPLE_RATE"
+        const val EXTRA_PROVIDER_CHANNEL_COUNT = "com.mojtaba.simcallrecorder.extra.PROVIDER_CHANNEL_COUNT"
+        const val EXTRA_PROVIDER_RECORDING_AUTHORIZATION = "com.mojtaba.simcallrecorder.extra.PROVIDER_RECORDING_AUTHORIZATION"
         const val EXTRA_AUTOMATIC_TRIGGER = "com.mojtaba.simcallrecorder.extra.AUTOMATIC_TRIGGER"
         const val EXTRA_TEST_DISABLE_CALL_END_WATCH = "com.mojtaba.simcallrecorder.extra.TEST_DISABLE_CALL_END_WATCH"
         const val EXTRA_TEST_CRASH_AFTER_PROMOTION = "com.mojtaba.simcallrecorder.extra.TEST_CRASH_AFTER_PROMOTION"
