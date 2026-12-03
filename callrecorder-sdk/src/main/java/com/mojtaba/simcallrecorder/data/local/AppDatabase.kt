@@ -6,6 +6,7 @@ import java.io.File
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mojtaba.simcallrecorder.data.local.dao.CallRecordDao
 import com.mojtaba.simcallrecorder.data.local.entity.CallRecordEntity
+import com.mojtaba.simcallrecorder.recording.FinalizedWavInspector
 
 @Database(
     entities = [CallRecordEntity::class],
@@ -66,6 +67,59 @@ internal class StaleRecordingRecoveryCallback(
             }
     }
 
+    /**
+     * A finalized WAV is fsynced and atomically promoted before Room completion is committed.
+     * If the process died in that narrow window, validate the exact file and reconcile only
+     * rows carrying this callback's interruption reason. Invalid/missing files remain hidden.
+     */
+    private fun recoverPromotedWavs(db: SupportSQLiteDatabase) {
+        val root = recordingDirectory?.let { runCatching { it.canonicalFile }.getOrNull() } ?: return
+        db.query(
+            "SELECT id, filePath FROM call_records WHERE status = 'INTERRUPTED' AND failureReason = ?",
+            arrayOf(PROCESS_INTERRUPTED_REASON),
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val suppliedPath = cursor.getString(1)
+                val supplied = File(suppliedPath)
+                val file = runCatching { supplied.canonicalFile }.getOrNull() ?: continue
+                // Recovery is restricted to direct regular files owned by this app directory.
+                if (file.parentFile != root || supplied.absoluteFile != file || !file.isFile) continue
+                val metadata = runCatching { FinalizedWavInspector.inspect(file) }.getOrNull() ?: continue
+                db.execSQL(
+                    """
+                    UPDATE call_records
+                    SET durationMillis = ?,
+                        dataBytes = ?,
+                        sampleRate = ?,
+                        channelCount = ?,
+                        peakSample = ?,
+                        rmsSample = ?,
+                        isSilent = ?,
+                        fileSha256 = ?,
+                        status = 'RECOVERED',
+                        failureReason = 'Recovered after interruption; WAV integrity verified'
+                    WHERE id = ?
+                      AND status = 'INTERRUPTED'
+                      AND failureReason = ?
+                    """.trimIndent(),
+                    arrayOf(
+                        metadata.durationMillis,
+                        metadata.dataBytes,
+                        metadata.sampleRateHz,
+                        metadata.channelCount,
+                        metadata.peakSample,
+                        metadata.rmsSample,
+                        if (metadata.isSilent) 1 else 0,
+                        metadata.sha256,
+                        id,
+                        PROCESS_INTERRUPTED_REASON,
+                    ),
+                )
+            }
+        }
+    }
+
     override fun onOpen(db: SupportSQLiteDatabase) {
         super.onOpen(db)
         synchronized(recoveryLock) {
@@ -75,12 +129,17 @@ internal class StaleRecordingRecoveryCallback(
                     """
                     UPDATE call_records
                     SET status = 'INTERRUPTED',
-                        failureReason = 'Process stopped before finalization'
+                        failureReason = '$PROCESS_INTERRUPTED_REASON'
                     WHERE status = 'RECORDING'
                     """.trimIndent(),
                 )
+                recoverPromotedWavs(db)
                 recoveryCompleted = true
             }
         }
+    }
+
+    private companion object {
+        const val PROCESS_INTERRUPTED_REASON = "Process stopped before finalization"
     }
 }
