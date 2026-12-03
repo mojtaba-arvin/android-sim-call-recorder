@@ -22,6 +22,8 @@ import com.mojtaba.simcallrecorder.domain.repository.CallRecordRepository
 import com.mojtaba.simcallrecorder.domain.repository.DeviceDiagnosticsRepository
 import com.mojtaba.simcallrecorder.domain.repository.RecorderSettingsRepository
 import com.mojtaba.simcallrecorder.recording.shizuku.ShizukuAudioRecorderClient
+import com.mojtaba.simcallrecorder.sdk.CaptureCapability
+import com.mojtaba.simcallrecorder.sdk.CaptureProviderRegistry
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -47,6 +49,7 @@ internal class CallRecordingForegroundService : Service() {
     @Inject lateinit var diagnosticsRepository: DeviceDiagnosticsRepository
     @Inject lateinit var callRecordRepository: CallRecordRepository
     @Inject lateinit var recorderSettingsRepository: RecorderSettingsRepository
+    @Inject lateinit var captureProviderRegistry: CaptureProviderRegistry
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     // WAV finalization must outlive service-scope cancellation during onDestroy().
@@ -88,10 +91,12 @@ internal class CallRecordingForegroundService : Service() {
                     ?: RecordingMode.SHIZUKU_VOICE_CALL
             }
             try {
-                startForegroundCompat(
-                    buildNotification("Starting ${automaticModeLabel(requestedMode)} service"),
-                    requestedMode,
-                )
+                val notification = buildNotification("Starting ${automaticModeLabel(requestedMode)} service")
+                if (requestedMode == RecordingMode.EXTERNAL_PROVIDER) {
+                    startForegroundProviderCompat(notification, intent.getStringExtra(EXTRA_PROVIDER_ID))
+                } else {
+                    startForegroundCompat(notification, requestedMode)
+                }
             } catch (exception: Exception) {
                 Log.e(TAG, "FOREGROUND_PROMOTION_FAILED action=${intent.action} mode=$requestedMode", exception)
                 updateNotification("Recording service could not start · ${exception.message}")
@@ -354,10 +359,12 @@ internal class CallRecordingForegroundService : Service() {
         }
 
         try {
-            startForegroundCompat(
-                buildNotification("Preparing ${automaticModeLabel(request.mode)} capture"),
-                request.mode,
-            )
+            val notification = buildNotification("Preparing ${automaticModeLabel(request.mode)} capture")
+            if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
+                startForegroundProviderCompat(notification, request.providerId)
+            } else {
+                startForegroundCompat(notification, request.mode)
+            }
         } catch (exception: Exception) {
             if (automaticArmed) disarmAutomaticMonitoring()
             rejectStart("Foreground service start was denied: ${exception.message ?: exception::class.java.simpleName}")
@@ -783,10 +790,28 @@ internal class CallRecordingForegroundService : Service() {
 
     private fun startForegroundCompat(notification: Notification, mode: RecordingMode) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val serviceType = if (mode == RecordingMode.SHIZUKU_VOICE_CALL || mode == RecordingMode.EXTERNAL_PROVIDER) {
+            val serviceType = if (mode == RecordingMode.SHIZUKU_VOICE_CALL) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
             } else {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            }
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun startForegroundProviderCompat(notification: Notification, providerId: String?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val capabilities = providerId?.let(captureProviderRegistry::descriptor)?.capabilities.orEmpty()
+            val requiresMicrophone = capabilities.any {
+                it == CaptureCapability.ACOUSTIC_MICROPHONE ||
+                    it == CaptureCapability.PLATFORM_VOICE_RECOGNITION
+            }
+            val serviceType = if (requiresMicrophone) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
             }
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType)
         } else {
