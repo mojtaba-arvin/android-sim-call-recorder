@@ -50,6 +50,43 @@ lifecycleScope.launch {
 
 Use `createArmAutomaticRecordingIntent` only after the host UI has obtained the required Android permissions and explicit participant-consent confirmation. Start the returned intent with `ContextCompat.startForegroundService`. Use `createStopRecordingIntent` for the visible Stop action.
 
+### External provider recording lifecycle
+
+Register a CaptureProvider through the public Hilt multibinding and inspect it with
+inspectCaptureProviders(). For production recording, use the SDK-owned foreground-service
+path rather than directly owning a provider session:
+
+```kotlin
+val request = CaptureRequest(
+    audioFormat = CaptureAudioFormat(sampleRateHz = 16_000, channelCount = 1),
+    authorization = CaptureAuthorization(
+        recordingAuthorizationConfirmed = true,
+        participantConsentConfirmed = true,
+    ),
+)
+val startIntent = recorderSdk.createStartProviderRecordingIntent("com.example.capture", request)
+ContextCompat.startForegroundService(this, startIntent)
+
+// User-visible Stop action: stop the provider and finalize a verified WAV in the SDK library.
+startService(recorderSdk.createStopRecordingIntent())
+
+// Explicit Cancel action: cancel provider resources and discard the uncommitted recording.
+startService(recorderSdk.createCancelProviderRecordingIntent())
+```
+
+Launch the start intent from a visible, user-initiated host interaction and retain the persistent
+foreground notification while capture is active. The SDK starts only the named provider, applies
+provider-specific participant-consent policy in addition to mandatory recording authorization,
+and never falls back to another source. Provider start/stop/cancel operations have bounded
+15/30/5-second timeouts.
+
+The SDK owns the recording path, WAV header, exact declared-byte-count check, SHA-256 sidecar,
+Room row, and process-death recovery. Providers return a PCM16 stream, not a path. External-provider
+records are labelled as such and use no SIM slot or phone-number metadata. A completed/recovered
+record is visible only after WAV structure and digest verification. Direct
+captureProviderRegistry.start() remains a low-level SPI for consumers that deliberately own
+their own storage/finalization; it does not create an SDK library record.
+
 Capture backends, Room entities/DAOs, repositories, services, platform adapters, and Hilt modules use Kotlin `internal` visibility. The public integration surface is the `SimCallRecorderSdk` facade and the public domain models/recording-mode enum. The SDK does not promise a specific cellular audio route: Shizuku `VOICE_CALL` depends on shell/root permission and OEM audio-HAL behavior, while Speakerphone + MIC is acoustic capture.
 
 ## Validation
