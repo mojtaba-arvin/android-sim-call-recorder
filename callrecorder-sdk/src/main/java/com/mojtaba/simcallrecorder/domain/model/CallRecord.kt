@@ -21,6 +21,8 @@ data class CallRecord(
     val captureDiagnostics: String? = null,
     /** Why the selected backend differs from the user's preferred/privileged path, if applicable. */
     val fallbackReason: String? = null,
+    /** SHA-256 of the complete finalized WAV; null for legacy or unverified records. */
+    val fileSha256: String? = null,
 )
 
 data class CallRecordFilter(
@@ -32,6 +34,7 @@ data class CallRecordFilter(
 )
 
 internal data class CallRecordCompletion(
+    /** Session elapsed-time hint; the repository persists duration derived from the WAV payload. */
     val durationMillis: Long,
     val dataBytes: Long,
     val peakSample: Int,
