@@ -2,7 +2,6 @@ package com.mojtaba.simcallrecorder
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -112,7 +111,7 @@ class RecorderScreensInstrumentedTest {
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Recording integrity check failed").assertIsDisplayed()
-            composeRule.onNodeWithText("Play").assertDoesNotExist()
+            composeRule.onAllNodesWithText("Play").assertCountEquals(0)
         } finally {
             audioFile.delete()
         }
