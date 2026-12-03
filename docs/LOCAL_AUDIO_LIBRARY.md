@@ -28,7 +28,13 @@ content is validated before it can appear in the library.
 
 On library load, recovery removes abandoned .part files and unreferenced final files, restores
 AtomicFile metadata backups, and hides entries whose file, WAV structure, byte count or SHA-256
-no longer matches the committed metadata. Recovery is idempotent.
+no longer matches the committed metadata. Recovery is idempotent. If the metadata index exists
+but cannot be parsed or has an unsupported schema, the library fails closed and leaves private
+WAV files untouched rather than treating corruption as an empty index and deleting user audio.
+
+Repeated selections are independent imports: duplicate display names and identical audio content
+are allowed as separate items with distinct opaque IDs. Imports never overwrite or silently
+deduplicate an existing item.
 
 Imported items remain app-private and playable offline after the source document provider or
 URI is unavailable. The app does not retain URI grants and does not request broad storage
