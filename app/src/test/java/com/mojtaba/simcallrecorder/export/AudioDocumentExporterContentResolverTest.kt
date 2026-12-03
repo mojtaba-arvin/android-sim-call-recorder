@@ -45,6 +45,7 @@ class AudioDocumentExporterContentResolverTest {
         assertEquals("audio/wav", intent.type)
         assertEquals("recording-20261203-100000-sim1.wav", intent.getStringExtra(Intent.EXTRA_TITLE))
         assertEquals(true, intent.categories?.contains(Intent.CATEGORY_OPENABLE))
+        assertNull(ActivityResultContracts.CreateDocument("audio/wav").parseResult(Activity.RESULT_CANCELED, null))
     }
 
     @Test
