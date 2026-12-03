@@ -76,7 +76,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
 
         val updated = dao.markCompleted(
             recordId = recordId,
-            durationMillis = completion.durationMillis,
+            durationMillis = metadata.durationMillis,
             dataBytes = metadata.dataBytes,
             peakSample = metadata.peakSample,
             rmsSample = metadata.rmsSample,
