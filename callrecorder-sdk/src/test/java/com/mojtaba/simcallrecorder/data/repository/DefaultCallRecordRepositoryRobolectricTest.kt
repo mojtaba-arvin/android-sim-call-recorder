@@ -49,7 +49,12 @@ class DefaultCallRecordRepositoryRobolectricTest {
     fun createsCompletesFiltersAndDeletesPrivateRecording() = runBlocking {
         val folder = File(context.filesDir, "recordings").apply { mkdirs() }
         val audio = File(folder, "repository-test.wav")
-        WavPcmFileWriter.copyPcm(ByteArrayInputStream(ByteArray(192_000)), audio, 48_000, 2)
+        val pcm = ByteArray(192_000).also { bytes ->
+            for (index in bytes.indices step 2) bytes[index] = 120
+            bytes[0] = 0x84.toByte()
+            bytes[1] = 0x03
+        }
+        val capture = WavPcmFileWriter.copyPcm(ByteArrayInputStream(pcm), audio, 48_000, 2)
         val id = repository.createActiveRecording(
             CallRecord(
                 startedAtEpochMillis = 100_000L,
@@ -77,11 +82,11 @@ class DefaultCallRecordRepositoryRobolectricTest {
             repository.completeRecording(
                 id,
                 CallRecordCompletion(
-                    durationMillis = 2_500L,
-                    dataBytes = 192_000L,
-                    peakSample = 900,
-                    rmsSample = 120,
-                    isSilent = false,
+                    durationMillis = 2_500L, // Session elapsed time is not the WAV payload duration.
+                    dataBytes = capture.dataBytes,
+                    peakSample = capture.peakSample,
+                    rmsSample = capture.rmsSample,
+                    isSilent = capture.isSilent,
                 ),
             ),
         )
@@ -91,7 +96,7 @@ class DefaultCallRecordRepositoryRobolectricTest {
 
         assertEquals(1, results.size)
         assertEquals("COMPLETED", results.single().status)
-        assertEquals(2_500L, results.single().durationMillis)
+        assertEquals(1_000L, results.single().durationMillis)
         assertEquals("api=35; device=Test Emulator; recordAudio=true", results.single().captureProfile)
         assertEquals("[1000] session=7; clientSilenced=false\n[2000] session=7; clientSilenced=true", results.single().captureDiagnostics)
         assertFalse(results.single().isSilent ?: true)
@@ -127,8 +132,8 @@ class DefaultCallRecordRepositoryRobolectricTest {
         val completion = CallRecordCompletion(
             durationMillis = 1_000L,
             dataBytes = 4L,
-            peakSample = 10,
-            rmsSample = 5,
+            peakSample = 2,
+            rmsSample = 1,
             isSilent = false,
         )
 
@@ -314,10 +319,10 @@ class DefaultCallRecordRepositoryRobolectricTest {
         val folder = File(context.filesDir, "recordings").apply { mkdirs() }
         val oldestFile = File(folder, "oldest.wav")
         val newestFile = File(folder, "newest.wav")
-        WavPcmFileWriter.copyPcm(ByteArrayInputStream(ByteArray(4) { 1 }), oldestFile, 48_000, 2)
-        WavPcmFileWriter.copyPcm(ByteArrayInputStream(ByteArray(8) { 2 }), newestFile, 48_000, 2)
+        val oldestCapture = WavPcmFileWriter.copyPcm(ByteArrayInputStream(ByteArray(4) { 1 }), oldestFile, 48_000, 2)
+        val newestCapture = WavPcmFileWriter.copyPcm(ByteArrayInputStream(ByteArray(8) { 2 }), newestFile, 48_000, 2)
 
-        suspend fun createCompleted(file: File, start: Long, bytes: Long): Long {
+        suspend fun createCompleted(file: File, start: Long, capture: com.mojtaba.simcallrecorder.recording.WavCaptureResult): Long {
             val id = repository.createActiveRecording(
                 CallRecord(
                     startedAtEpochMillis = start,
@@ -342,18 +347,18 @@ class DefaultCallRecordRepositoryRobolectricTest {
                     id,
                     CallRecordCompletion(
                         durationMillis = 1_000,
-                        dataBytes = bytes,
-                        peakSample = 20,
-                        rmsSample = 10,
-                        isSilent = false,
+                        dataBytes = capture.dataBytes,
+                        peakSample = capture.peakSample,
+                        rmsSample = capture.rmsSample,
+                        isSilent = capture.isSilent,
                     ),
                 ),
             )
             return id
         }
 
-        val oldestId = createCompleted(oldestFile, 1_000L, 4L)
-        val newestId = createCompleted(newestFile, 2_000L, 8L)
+        val oldestId = createCompleted(oldestFile, 1_000L, oldestCapture)
+        val newestId = createCompleted(newestFile, 2_000L, newestCapture)
 
         assertEquals(1, repository.enforceStorageLimit(newestFile.length()))
         assertFalse(oldestFile.exists())
@@ -427,7 +432,8 @@ class DefaultCallRecordRepositoryRobolectricTest {
             currentProcessRepository.prepareForCapture()
 
             val recovered = currentProcessDatabase.callRecordDao().findById(staleId)
-            assertEquals("INTERRUPTED", recovered?.status)
+            assertEquals("RECOVERED", recovered?.status)
+            assertEquals(64, recovered?.fileSha256?.length)
             assertTrue("A promoted WAV must survive the Room-commit crash window.", promotedWav.isFile)
             assertEquals("RIFF", promotedWav.readBytes().let { String(it, 0, 4, Charsets.US_ASCII) })
             assertFalse("An orphaned partial WAV from the old process must be removed.", orphanPart.exists())
