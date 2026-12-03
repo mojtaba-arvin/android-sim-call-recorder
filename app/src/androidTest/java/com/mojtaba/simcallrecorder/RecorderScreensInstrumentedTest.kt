@@ -24,6 +24,7 @@ import com.mojtaba.simcallrecorder.ui.RecordingPlayerScreen
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 import androidx.compose.runtime.mutableStateOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -95,6 +96,86 @@ class RecorderScreensInstrumentedTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeRule.onAllNodesWithText("Fallback reason").assertCountEquals(0)
+    }
+
+    @Test
+    fun playerRefusesToPlayAFileWhoseFinalizedDigestDoesNotMatch() {
+        val audioFile = File.createTempFile("tampered-recording", ".wav").apply {
+            writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6))
+        }
+        val tamperedRecord = record(5L, audioFile.name, 0, 5_000L).copy(
+            filePath = audioFile.absolutePath,
+            fileSha256 = "0".repeat(64),
+        )
+        try {
+            composeRule.setContent {
+                MaterialTheme {
+                    RecordingPlayerScreen(tamperedRecord, onBack = {}, onDelete = {})
+                }
+            }
+
+            composeRule.waitUntil(5_000L) {
+                composeRule.onAllNodesWithText("Recording integrity check failed")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Recording integrity check failed").assertIsDisplayed()
+            composeRule.onAllNodesWithText("Play").assertCountEquals(0)
+        } finally {
+            audioFile.delete()
+        }
+    }
+
+    @Test
+    fun verifiedRecoveredRecordingShowsPlaybackAndDeleteControls() {
+        val audioFile = File.createTempFile("recovered-recording", ".wav").apply {
+            writeBytes(
+                ByteBuffer.allocate(48).order(ByteOrder.LITTLE_ENDIAN).apply {
+                    put("RIFF".toByteArray(Charsets.US_ASCII))
+                    putInt(40)
+                    put("WAVE".toByteArray(Charsets.US_ASCII))
+                    put("fmt ".toByteArray(Charsets.US_ASCII))
+                    putInt(16)
+                    putShort(1)
+                    putShort(1)
+                    putInt(16_000)
+                    putInt(32_000)
+                    putShort(2)
+                    putShort(16)
+                    put("data".toByteArray(Charsets.US_ASCII))
+                    putInt(4)
+                    putShort(100)
+                    putShort((-100).toShort())
+                }.array(),
+            )
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(audioFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        val recoveredRecord = record(6L, audioFile.name, 0, 5_000L).copy(
+            filePath = audioFile.absolutePath,
+            status = "RECOVERED",
+            fileSha256 = digest,
+            dataBytes = 4L,
+            sampleRate = 16_000,
+            channelCount = 1,
+        )
+        try {
+            composeRule.setContent {
+                MaterialTheme {
+                    RecordingPlayerScreen(recoveredRecord, onBack = {}, onDelete = {})
+                }
+            }
+
+            composeRule.waitUntil(5_000L) {
+                composeRule.onAllNodesWithText("Recovered after interruption · WAV integrity verified")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Recovered after interruption · WAV integrity verified").assertIsDisplayed()
+            composeRule.onNodeWithText("Play").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText("Delete recording").performScrollTo().assertIsDisplayed()
+        } finally {
+            audioFile.delete()
+        }
     }
 
     @Test
