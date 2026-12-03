@@ -19,6 +19,7 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class AudioDocumentExporterTest {
@@ -148,13 +149,13 @@ class AudioDocumentExporterTest {
             openDestinationInput = { ByteArrayInputStream(byteArrayOf()) },
         )
 
-        try {
+        val exportJob = launch {
             exporter.export(source, sha256(sourceBytes), Uri.parse("content://test/cancel"))
-            fail("Expected cancellation.")
-        } catch (expected: CancellationException) {
-            assertTrue(sourceClosed)
-            assertTrue(outputClosed)
         }
+        exportJob.join()
+        assertTrue(exportJob.isCancelled)
+        assertTrue(sourceClosed)
+        assertTrue(outputClosed)
         assertArrayEquals(sourceBytes, source.readBytes())
     }
 
