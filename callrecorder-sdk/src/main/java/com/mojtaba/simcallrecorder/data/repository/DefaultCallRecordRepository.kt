@@ -7,6 +7,7 @@ import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallRecordCompletion
 import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.repository.CallRecordRepository
+import com.mojtaba.simcallrecorder.recording.WavPcmFileWriter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -58,15 +59,24 @@ internal class DefaultCallRecordRepository @Inject constructor(
         if (!isValidFinalizedWav(file, record.sampleRate, record.channelCount, completion.dataBytes)) {
             return@withContext false
         }
-        dao.markCompleted(
+        val digest = sha256(file)
+        val sidecar = File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
+        if (sidecar.exists()) {
+            val expected = runCatching { sidecar.readText(Charsets.US_ASCII).trim() }.getOrNull()
+                ?: return@withContext false
+            if (expected != digest) return@withContext false
+        }
+        val updated = dao.markCompleted(
             recordId = recordId,
             durationMillis = completion.durationMillis,
             dataBytes = completion.dataBytes,
             peakSample = completion.peakSample,
             rmsSample = completion.rmsSample,
             isSilent = completion.isSilent,
-            fileSha256 = sha256(file),
+            fileSha256 = digest,
         ) == 1
+        if (updated && sidecar.exists()) runCatching { sidecar.delete() }
+        updated
     }
 
     override suspend fun markRecordingFailed(recordId: Long, reason: String): Boolean =
@@ -83,6 +93,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
         if (file != null) {
             val partial = File(file.parentFile, file.name + ".part")
             if (file.exists() && !file.delete()) return@withContext false
+            runCatching { File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).delete() }
             if (partial.exists() && !partial.delete()) return@withContext false
         }
         dao.deleteById(recordId) == 1
@@ -100,6 +111,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
             val file = resolvePrivateRecordingPath(record.filePath) ?: continue
             val size = if (file.isFile) file.length() else 0L
             if (file.exists() && !file.delete()) continue
+            runCatching { File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).delete() }
             if (dao.deleteById(record.id) == 1) {
                 usedBytes = (usedBytes - size).coerceAtLeast(0L)
                 removed++
@@ -127,7 +139,9 @@ internal class DefaultCallRecordRepository @Inject constructor(
             if (!file.isFile || !file.extension.equals("wav", ignoreCase = true)) return@forEach
             if (file.absolutePath !in referencedPaths) {
                 // Best effort. A failed unlink must not mutate Room state or block capture.
-                file.delete()
+                if (file.delete()) {
+                    runCatching { File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).delete() }
+                }
             }
         }
     }
