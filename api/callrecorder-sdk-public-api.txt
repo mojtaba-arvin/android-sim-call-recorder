@@ -28,7 +28,7 @@ Public types introduced:
 - CaptureSession.cancel()
 - CaptureOutput.audioFormat, byteCount, openStream()
 - CaptureProviderException(code, message, recoverable, cause)
-- CaptureProviderRegistry.providerIds(), inspect(), start(providerId, request)
+- CaptureProviderRegistry.providerIds(), descriptor(providerId), inspect(), start(providerId, request)
 - CaptureProviderBindings empty multibinding for SingletonComponent
 
 Compatibility policy:
