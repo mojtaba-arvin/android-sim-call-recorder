@@ -5,6 +5,7 @@ import com.mojtaba.simcallrecorder.recording.CallAudioRecordingBackend
 import com.mojtaba.simcallrecorder.recording.SpeakerphoneMicCallCaptureStrategy
 import com.mojtaba.simcallrecorder.recording.OemVoiceRecognitionCaptureStrategy
 import com.mojtaba.simcallrecorder.recording.AccessibilityVoiceRecognitionCaptureStrategy
+import com.mojtaba.simcallrecorder.recording.ExternalCaptureProviderBackend
 import com.mojtaba.simcallrecorder.recording.RecordingCoordinator
 import com.mojtaba.simcallrecorder.recording.ShizukuVoiceCallRecordingBackend
 import com.mojtaba.simcallrecorder.recording.StandardCallRecordingBackend
@@ -47,6 +48,12 @@ internal abstract class RecordingBackendBindings {
     @IntoSet
     abstract fun bindAccessibilityVoiceRecognitionBackend(
         implementation: AccessibilityVoiceRecognitionCaptureStrategy,
+    ): CallAudioRecordingBackend
+
+    @Binds
+    @IntoSet
+    abstract fun bindExternalCaptureProviderBackend(
+        implementation: ExternalCaptureProviderBackend,
     ): CallAudioRecordingBackend
 
     companion object {
