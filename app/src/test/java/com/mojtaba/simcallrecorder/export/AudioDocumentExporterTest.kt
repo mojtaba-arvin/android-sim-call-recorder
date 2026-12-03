@@ -29,13 +29,6 @@ class AudioDocumentExporterTest {
     fun successfulExportVerifiesSourceAndDestinationBytes() = runTest {
         val sourceBytes = pcmWav()
         val source = sourceFile(sourceBytes)
-        var destinationBytes = byteArrayOf()
-        val exporter = AudioDocumentExporter(
-            openSource = { FileInputStream(it) },
-            openDestinationOutput = { ByteArrayOutputStream().also { stream -> destinationBytes = stream.toByteArray() } },
-            openDestinationInput = { ByteArrayInputStream(destinationBytes) },
-        )
-        // Use a stream whose bytes remain available after close.
         val output = RetainedOutputStream { destinationBytes = it }
         val realExporter = AudioDocumentExporter(
             openSource = { FileInputStream(it) },
@@ -49,8 +42,6 @@ class AudioDocumentExporterTest {
         assertEquals(sha256(sourceBytes), receipt.sha256)
         assertArrayEquals(sourceBytes, output.bytes())
         assertArrayEquals(sourceBytes, source.readBytes())
-        // Keep the first exporter constructed to verify the injected seams are usable.
-        assertTrue(exporter !== realExporter)
     }
 
     @Test
@@ -215,7 +206,7 @@ class AudioDocumentExporterTest {
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private class RetainedOutputStream(
+    private open class RetainedOutputStream(
         private val onClose: ((ByteArray) -> Unit)? = null,
     ) : ByteArrayOutputStream() {
         override fun close() {
