@@ -30,7 +30,6 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
     private var activeSession: com.mojtaba.simcallrecorder.sdk.CaptureSession? = null
     private var destination: File? = null
     private var startedAtEpochMillis: Long = 0L
-    private var activeProviderId: String? = null
 
     override suspend fun start(request: RecordingStartRequest): File = mutex.withLock {
         check(activeSession == null) { "An external provider recording is already active." }
@@ -60,7 +59,6 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         activeSession = session
         destination = file
         startedAtEpochMillis = System.currentTimeMillis()
-        activeProviderId = providerId
         file
     }
 
@@ -70,7 +68,6 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         val startedAt = startedAtEpochMillis
         activeSession = null
         destination = null
-        activeProviderId = null
         try {
             val output = session.stop() ?: run {
                 file.delete()
