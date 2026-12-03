@@ -27,7 +27,7 @@ class CallRecordDaoRobolectricTest {
         database = Room.inMemoryDatabaseBuilder(
             RuntimeEnvironment.getApplication(),
             AppDatabase::class.java,
-        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
     }
 
     @After
@@ -99,6 +99,7 @@ class CallRecordDaoRobolectricTest {
                 peakSample = 1200,
                 rmsSample = 220,
                 isSilent = false,
+                fileSha256 = "a".repeat(64),
             ),
         )
         val completed = dao.findById(id)
@@ -193,6 +194,7 @@ class CallRecordDaoRobolectricTest {
             peakSample = 100,
             rmsSample = 50,
             isSilent = false,
+            fileSha256 = "b".repeat(64),
         )
         previousProcess.close()
 
