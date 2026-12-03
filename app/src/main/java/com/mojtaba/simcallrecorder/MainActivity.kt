@@ -108,6 +108,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 importedAudioItems = importedAudioStore.list()
+                importedAudioStatus = importedAudioStore.integrityWarning.orEmpty()
             } catch (failure: Exception) {
                 importedAudioStatus = "Imported library metadata could not be read; existing audio files were preserved."
             }
@@ -245,9 +246,12 @@ class MainActivity : ComponentActivity() {
                                 try {
                                     val resolved = importedAudioStore.fileFor(item.id)
                                     selectedImportedAudioFile = resolved
+                                    importedAudioStatus = importedAudioStore.integrityWarning.orEmpty()
                                     if (resolved == null) {
                                         selectedImportedAudio = null
-                                        importedAudioStatus = "Imported audio is missing or failed integrity verification."
+                                        if (importedAudioStatus.isBlank()) {
+                                            importedAudioStatus = "Imported audio is missing or failed integrity verification."
+                                        }
                                     }
                                 } catch (failure: Exception) {
                                     selectedImportedAudio = null
@@ -264,7 +268,8 @@ class MainActivity : ComponentActivity() {
                                         selectedImportedAudio = null
                                         selectedImportedAudioFile = null
                                     }
-                                    importedAudioStatus = if (removed) "Imported audio deleted." else "Imported audio could not be deleted."
+                                    importedAudioStatus = importedAudioStore.integrityWarning
+                                        ?: if (removed) "Imported audio deleted." else "Imported audio could not be deleted."
                                 } catch (failure: Exception) {
                                     importedAudioStatus = "Delete failed; imported audio files were preserved."
                                 }
