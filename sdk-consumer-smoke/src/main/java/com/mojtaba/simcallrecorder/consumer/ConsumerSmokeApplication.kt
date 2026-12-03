@@ -6,7 +6,10 @@ import android.os.Bundle
 import android.widget.TextView
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
+import com.mojtaba.simcallrecorder.sdk.CaptureAudioFormat
+import com.mojtaba.simcallrecorder.sdk.CaptureAuthorization
 import com.mojtaba.simcallrecorder.sdk.CaptureProviderRegistry
+import com.mojtaba.simcallrecorder.sdk.CaptureRequest
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
@@ -36,6 +39,16 @@ class ConsumerSmokeActivity : ComponentActivity() {
         check(entryPointSdk === sdk) { "Hilt injection and the documented SDK entry point must resolve the same singleton." }
         val providerRegistry: CaptureProviderRegistry = sdk.captureProviderRegistry
         val providerIds: Set<String> = providerRegistry.providerIds()
+        val providerDescriptor = requireNotNull(providerRegistry.descriptor("example.consumer-smoke"))
+        val providerRequest = CaptureRequest(
+            audioFormat = CaptureAudioFormat(sampleRateHz = 16_000, channelCount = 1),
+            authorization = CaptureAuthorization(
+                recordingAuthorizationConfirmed = true,
+                participantConsentConfirmed = true,
+            ),
+        )
+        val providerStartIntent = sdk.createStartProviderRecordingIntent(providerDescriptor.id, providerRequest)
+        val providerCancelIntent = sdk.createCancelProviderRecordingIntent()
         val status: StateFlow<String> = sdk.recordingStatus
         val automaticArmed: StateFlow<Boolean> = sdk.automaticRecordingArmed
         val recordings: StateFlow<List<CallRecord>> = sdk.recordedItems
@@ -59,7 +72,7 @@ class ConsumerSmokeActivity : ComponentActivity() {
                     "recordings=${recordings.value.size}, filtered=${filtered.javaClass.simpleName}, " +
                     "permissions=${permissionNames.size}, missing=${missing.size}, " +
                     "strategies=${strategy.options.size}, providers=${providerIds.size}, " +
-                    "intents=${stopIntent.action}/${startIntent.action}"
+                    "intents=${stopIntent.action}/${startIntent.action}/${providerStartIntent.action}/${providerCancelIntent.action}"
             },
         )
     }
