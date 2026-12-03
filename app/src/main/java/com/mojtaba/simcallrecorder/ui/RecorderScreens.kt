@@ -321,7 +321,9 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}" else "SIM unknown",
+                    if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}"
+                    else if (record.recordingMode == "EXTERNAL_PROVIDER") "External provider"
+                    else "SIM unknown",
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge,
                 )
