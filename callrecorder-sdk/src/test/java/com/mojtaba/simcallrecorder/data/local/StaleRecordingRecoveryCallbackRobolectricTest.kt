@@ -63,7 +63,7 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
         // Models a crash after the temporary file was promoted but before the Room commit.
         val promotedBeforeCommitWav = File(recordingDirectory, "promoted-before-commit.wav")
         WavPcmFileWriter.copyPcm(
-            ByteArrayInputStream(byteArrayOf(1, 0, 2, 0)),
+            ByteArrayInputStream(ByteArray(192_000)),
             promotedBeforeCommitWav,
             sampleRate = 48_000,
             channels = 2,
@@ -100,7 +100,15 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
         assertEquals(3, records.size)
         assertEquals("INTERRUPTED", records.single { it.startedAtEpochMillis == 100L }.status)
         assertEquals("COMPLETED", records.single { it.startedAtEpochMillis == 200L }.status)
-        assertEquals("INTERRUPTED", records.single { it.startedAtEpochMillis == 300L }.status)
+        val recovered = records.single { it.startedAtEpochMillis == 300L }
+        assertEquals("RECOVERED", recovered.status)
+        assertEquals(1_000L, recovered.durationMillis)
+        assertEquals(192_000L, recovered.dataBytes)
+        assertEquals(48_000, recovered.sampleRate)
+        assertEquals(2, recovered.channelCount)
+        assertEquals(true, recovered.isSilent)
+        assertEquals(64, recovered.fileSha256?.length)
+        assertEquals("Recovered after interruption; WAV integrity verified", recovered.failureReason)
         assertFalse(activePart.exists())
         assertFalse(orphanPart.exists())
         assertFalse(completedPart.exists())
