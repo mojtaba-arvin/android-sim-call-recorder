@@ -159,6 +159,22 @@ class SimCallRecorderSdk @Inject internal constructor(
         .putExtra(CallRecordingForegroundService.EXTRA_SIM_SLOT_INDEX, simSlotIndex)
         .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
 
+    /**
+     * Starts a registered third-party provider through the SDK-owned foreground recording service.
+     * Stop or cancel it with the corresponding service lifecycle action; output is validated,
+     * finalized and persisted by the SDK rather than exposed as a provider-owned file path.
+     */
+    fun createStartProviderRecordingIntent(providerId: String, request: CaptureRequest): Intent {
+        require(providerId.isNotBlank()) { "Provider ID must not be blank." }
+        return Intent(context, CallRecordingForegroundService::class.java)
+            .setAction(CallRecordingForegroundService.ACTION_START_PROVIDER)
+            .putExtra(CallRecordingForegroundService.EXTRA_PROVIDER_ID, providerId)
+            .putExtra(CallRecordingForegroundService.EXTRA_PROVIDER_SAMPLE_RATE, request.audioFormat.sampleRateHz)
+            .putExtra(CallRecordingForegroundService.EXTRA_PROVIDER_CHANNEL_COUNT, request.audioFormat.channelCount)
+            .putExtra(CallRecordingForegroundService.EXTRA_PROVIDER_RECORDING_AUTHORIZATION, request.authorization.recordingAuthorizationConfirmed)
+            .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, request.authorization.participantConsentConfirmed)
+    }
+
     fun createArmAutomaticRecordingIntent(mode: SdkRecordingMode, participantConsentConfirmed: Boolean): Intent =
         Intent(context, CallRecordingForegroundService::class.java)
             .setAction(CallRecordingForegroundService.ACTION_ARM_AUTOMATIC)
