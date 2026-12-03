@@ -24,10 +24,15 @@ internal class RecordingServiceStateMachine {
     fun beginStart(request: RecordingStartRequest): Boolean {
         if (state != State.IDLE && state != State.FAILED) return false
         if (!request.participantConsentConfirmed) return false
-        if (request.callState != CallState.OFFHOOK || request.simSlotIndex < 0) return false
-
-        activeSimSlotIndex = request.simSlotIndex
-        hasObservedOffhook = true
+        if (request.mode == com.mojtaba.simcallrecorder.domain.model.RecordingMode.EXTERNAL_PROVIDER) {
+            if (request.providerId.isNullOrBlank() || request.providerSampleRateHz == null || request.providerChannelCount == null) return false
+            activeSimSlotIndex = null
+            hasObservedOffhook = false
+        } else {
+            if (request.callState != CallState.OFFHOOK || request.simSlotIndex < 0) return false
+            activeSimSlotIndex = request.simSlotIndex
+            hasObservedOffhook = true
+        }
         state = State.STARTING
         return true
     }
