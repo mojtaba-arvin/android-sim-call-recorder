@@ -9,7 +9,7 @@ import com.mojtaba.simcallrecorder.data.local.entity.CallRecordEntity
 
 @Database(
     entities = [CallRecordEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 internal abstract class AppDatabase : RoomDatabase() {
