@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
                             expectedSha256 = pending.expectedSha256,
                             destination = uri,
                         )
-                        importedAudioStatus = "Export verified: ${receipt.byteCount} bytes copied; SHA-256 matched."
+                        importedAudioStatus = "Exported ${pending.suggestedName}: ${receipt.byteCount} bytes copied; SHA-256 matched."
                     } catch (cancelled: CancellationException) {
                         importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
                         throw cancelled
@@ -426,13 +426,17 @@ class MainActivity : ComponentActivity() {
             return
         }
         val expectedRoot = File(filesDir, "recordings").canonicalFile
-        val source = runCatching { File(record.filePath).canonicalFile }.getOrNull()
-        if (source == null || source.parentFile != expectedRoot || !source.isFile || !source.canRead()) {
+        val supplied = File(record.filePath)
+        val source = runCatching { supplied.canonicalFile }.getOrNull()
+        if (source == null || supplied.absoluteFile != source || source.parentFile != expectedRoot ||
+            !source.isFile || !source.canRead() || !source.extension.equals("wav", ignoreCase = true)
+        ) {
             importedAudioStatus = "The app-private recording source is missing or unsafe; no export was started."
             return
         }
         val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(record.startedAtEpochMillis))
-        val suggestedName = "recording-${timestamp}-sim${record.simSlotIndex + 1}.wav"
+        val simSuffix = if (record.simSlotIndex >= 0) "-sim${record.simSlotIndex + 1}" else ""
+        val suggestedName = "recording-${timestamp}${simSuffix}.wav"
         pendingAudioExport = PendingAudioExport(source, record.fileSha256, suggestedName)
         exportAudioLauncher.launch(suggestedName)
     }
