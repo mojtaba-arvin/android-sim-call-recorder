@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ContentProvider
 import android.content.Intent
 import android.content.ContentValues
-import android.content.Context
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
