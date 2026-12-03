@@ -3,8 +3,12 @@ package com.mojtaba.simcallrecorder
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mojtaba.simcallrecorder.sdk.CaptureAudioFormat
+import com.mojtaba.simcallrecorder.sdk.CaptureAuthorization
+import com.mojtaba.simcallrecorder.sdk.CaptureRequest
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdkEntryPoint
 import dagger.hilt.android.EntryPointAccessors
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,6 +63,35 @@ class SimCallRecorderSdkIntegrationTest {
 
         assertTrue(activity.exported)
         org.junit.Assert.assertEquals(Manifest.permission.DUMP, activity.permission)
+    }
+
+    @Test
+    fun publicFacadeBuildsProviderStartAndCancelIntentsForTheSdkService() {
+        val context = androidx.test.platform.app.InstrumentationRegistry
+            .getInstrumentation().targetContext.applicationContext
+        val sdk = EntryPointAccessors.fromApplication(
+            context,
+            SimCallRecorderSdkEntryPoint::class.java,
+        ).simCallRecorderSdk()
+        val request = CaptureRequest(
+            audioFormat = CaptureAudioFormat(sampleRateHz = 16_000, channelCount = 1),
+            authorization = CaptureAuthorization(
+                recordingAuthorizationConfirmed = true,
+                participantConsentConfirmed = false,
+            ),
+        )
+
+        val start = sdk.createStartProviderRecordingIntent("test.external-provider", request)
+        assertTrue(start.component?.className?.endsWith("CallRecordingForegroundService") == true)
+        assertEquals("com.mojtaba.simcallrecorder.action.START_PROVIDER_CAPTURE", start.action)
+        assertEquals("test.external-provider", start.getStringExtra("com.mojtaba.simcallrecorder.extra.PROVIDER_ID"))
+        assertEquals(16_000, start.getIntExtra("com.mojtaba.simcallrecorder.extra.PROVIDER_SAMPLE_RATE", -1))
+        assertEquals(1, start.getIntExtra("com.mojtaba.simcallrecorder.extra.PROVIDER_CHANNEL_COUNT", -1))
+        assertTrue(start.getBooleanExtra("com.mojtaba.simcallrecorder.extra.PROVIDER_RECORDING_AUTHORIZATION", false))
+        assertTrue(!start.getBooleanExtra("com.mojtaba.simcallrecorder.extra.PARTICIPANT_CONSENT", true))
+
+        val cancel = sdk.createCancelProviderRecordingIntent()
+        assertEquals("com.mojtaba.simcallrecorder.action.CANCEL_PROVIDER_CAPTURE", cancel.action)
     }
 
 }
