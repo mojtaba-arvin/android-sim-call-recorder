@@ -188,7 +188,8 @@ class MainActivity : ComponentActivity() {
                     try {
                         val item = importedAudioStore.importDocument(uri, contentResolver)
                         importedAudioItems = importedAudioStore.list()
-                        importedAudioStatus = "Imported " + item.displayName + "; SHA-256 verified."
+                        importedAudioStatus = importedAudioStore.integrityWarning
+                            ?: ("Imported " + item.displayName + "; SHA-256 verified.")
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
