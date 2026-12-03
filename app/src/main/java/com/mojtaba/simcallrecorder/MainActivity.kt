@@ -47,6 +47,7 @@ import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.ui.RecorderRootScreen
 import com.mojtaba.simcallrecorder.library.ImportedAudioItem
 import com.mojtaba.simcallrecorder.library.ImportedAudioStore
+import com.mojtaba.simcallrecorder.export.AudioDocumentExporter
 import java.io.File
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
@@ -59,6 +60,12 @@ import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
+private data class PendingAudioExport(
+    val source: File,
+    val expectedSha256: String?,
+    val suggestedName: String,
+)
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject
@@ -67,6 +74,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var permissionLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var importAudioLauncher: ActivityResultLauncher<Array<String>>
+    private lateinit var exportAudioLauncher: ActivityResultLauncher<String>
+    private var pendingAudioExport by mutableStateOf<PendingAudioExport?>(null)
     private var monitorJob: Job? = null
     private var pendingMicrophoneStart: Boolean = false
     private var pendingAutomaticArm: Boolean = false
@@ -128,7 +137,37 @@ class MainActivity : ComponentActivity() {
         permissionLauncher = registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { grants ->
-            automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
+            exportAudioLauncher = registerForActivityResult(
+            ActivityResultContracts.CreateDocument("audio/wav"),
+        ) { uri ->
+            val pending = pendingAudioExport
+            pendingAudioExport = null
+            if (uri == null) {
+                importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
+            } else if (pending == null) {
+                importedAudioStatus = "Export request expired; original audio and metadata were unchanged."
+            } else {
+                lifecycleScope.launch {
+                    importedAudioStatus = "Verifying and exporting WAV…"
+                    try {
+                        val receipt = AudioDocumentExporter(contentResolver).export(
+                            source = pending.source,
+                            expectedSha256 = pending.expectedSha256,
+                            destination = uri,
+                        )
+                        importedAudioStatus = "Export verified: ${receipt.byteCount} bytes copied; SHA-256 matched."
+                    } catch (cancelled: CancellationException) {
+                        importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        importedAudioStatus = "Export failed; original audio and metadata were preserved. " +
+                            (failure.message ?: "Destination verification failed.")
+                    }
+                }
+            }
+        }
+
+        automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
             refreshPermissionState()
             refreshDiagnostics()
             recorderSdk.refreshShizukuConnection()
@@ -242,6 +281,8 @@ class MainActivity : ComponentActivity() {
                         selectedImportedAudioFile = selectedImportedAudioFile,
                         importedAudioStatus = importedAudioStatus,
                         onImportAudio = { importAudioLauncher.launch(arrayOf("audio/*")) },
+                        onExportRecord = ::requestCapturedAudioExport,
+                        onExportImportedAudio = ::requestImportedAudioExport,
                         onOpenImportedAudio = { item ->
                             selectedImportedAudio = item
                             selectedImportedAudioFile = null
@@ -373,6 +414,46 @@ class MainActivity : ComponentActivity() {
         stopMonitoring()
         recordsJob?.cancel()
         super.onDestroy()
+    }
+
+    private fun requestCapturedAudioExport(record: CallRecord) {
+        if (record.status !in setOf("COMPLETED", "RECOVERED")) {
+            importedAudioStatus = "Only completed or verified recovered WAVs can be exported."
+            return
+        }
+        if (record.status == "RECOVERED" && record.fileSha256.isNullOrBlank()) {
+            importedAudioStatus = "Recovered WAV has no verified digest and cannot be exported."
+            return
+        }
+        val expectedRoot = File(filesDir, "recordings").canonicalFile
+        val source = runCatching { File(record.filePath).canonicalFile }.getOrNull()
+        if (source == null || source.parentFile != expectedRoot || !source.isFile || !source.canRead()) {
+            importedAudioStatus = "The app-private recording source is missing or unsafe; no export was started."
+            return
+        }
+        val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(record.startedAtEpochMillis))
+        val suggestedName = "recording-${timestamp}-sim${record.simSlotIndex + 1}.wav"
+        pendingAudioExport = PendingAudioExport(source, record.fileSha256, suggestedName)
+        exportAudioLauncher.launch(suggestedName)
+    }
+
+    private fun requestImportedAudioExport(item: ImportedAudioItem) {
+        lifecycleScope.launch {
+            try {
+                val source = importedAudioStore.fileFor(item.id)
+                if (source == null) {
+                    importedAudioStatus = "Imported WAV failed integrity verification; no export was started."
+                    return@launch
+                }
+                val suggestedName = "imported-audio-${item.id.take(8)}.wav"
+                pendingAudioExport = PendingAudioExport(source, item.sha256, suggestedName)
+                exportAudioLauncher.launch(suggestedName)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                importedAudioStatus = "Imported WAV could not be verified; no export was started."
+            }
+        }
     }
 
     private fun refreshRecords(filter: CallRecordFilter) {
