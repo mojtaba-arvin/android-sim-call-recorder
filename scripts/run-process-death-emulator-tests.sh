@@ -9,6 +9,11 @@ ACTION_TWO="com.mojtaba.simcallrecorder.debug.RECOVER_ONE_AND_PREPARE_WINDOW_TWO
 ACTION_THREE="com.mojtaba.simcallrecorder.debug.RECOVER_TWO_AND_TEST_NEW_CAPTURE"
 
 adb wait-for-device
+clear_result="$(adb shell pm clear "$PACKAGE" | tr -d '\r')"
+if [[ "$clear_result" != "Success" ]]; then
+  echo "Unable to reset app data before process-death tests: $clear_result" >&2
+  exit 1
+fi
 adb shell pm grant "$PACKAGE" android.permission.RECORD_AUDIO
 adb shell pm grant "$PACKAGE" android.permission.READ_PHONE_STATE
 API_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
