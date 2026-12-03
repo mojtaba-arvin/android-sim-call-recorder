@@ -36,7 +36,7 @@ jobs:
       audio: ${{ steps.filter.outputs.audio }}
     steps:
       - name: Check out history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -124,7 +124,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           persist-credentials: false
 
@@ -182,6 +182,11 @@ jobs:
             exit 1
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
+
+      - name: Generate SDK binary API signature baseline (bootstrap)
+        run: |
+          ./gradlew --console=plain :callrecorder-sdk:updateKotlinAbi
+          find . -type f -name '*.api' -print -exec cat {} \;
 
       # Run the complete SDK suite once. The previous filtered class/method invocations
       # repeated tests that the complete task runs again, adding Gradle configuration
@@ -275,7 +280,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           persist-credentials: false
 
@@ -346,7 +351,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           persist-credentials: false
 
@@ -385,7 +390,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Check out exact PR head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
