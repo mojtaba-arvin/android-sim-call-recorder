@@ -64,7 +64,11 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
 
     override suspend fun stop(): FinalizedAudioCapture? = mutex.withLock {
         val session = activeSession ?: return@withLock null
-        val file = destination ?: return@withLock null
+        val file = destination ?: run {
+            activeSession = null
+            runCatching { session.cancel() }
+            return@withLock null
+        }
         val startedAt = startedAtEpochMillis
         activeSession = null
         destination = null
