@@ -76,7 +76,7 @@ fun RecorderRootScreen(
     onFilterChanged: (CallRecordFilter) -> Unit,
     onOpenRecord: (CallRecord) -> Unit,
     onDeleteRecord: (CallRecord) -> Unit,
-    onExportRecord: (CallRecord) -> Unit,
+    onExportRecord: (CallRecord) -> Unit = {},
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
     onRequestMicrophonePermission: () -> Unit,
@@ -87,7 +87,7 @@ fun RecorderRootScreen(
     onImportAudio: () -> Unit,
     onOpenImportedAudio: (ImportedAudioItem) -> Unit,
     onDeleteImportedAudio: (ImportedAudioItem) -> Unit,
-    onExportImportedAudio: (ImportedAudioItem) -> Unit,
+    onExportImportedAudio: (ImportedAudioItem) -> Unit = {},
 ) {
     var destination by remember { mutableStateOf(RecorderDestination.RECORDINGS) }
     BackHandler(enabled = destination == RecorderDestination.IMPORTED_PLAYER) {
