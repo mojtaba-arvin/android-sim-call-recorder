@@ -76,6 +76,7 @@ fun RecorderRootScreen(
     onFilterChanged: (CallRecordFilter) -> Unit,
     onOpenRecord: (CallRecord) -> Unit,
     onDeleteRecord: (CallRecord) -> Unit,
+    onExportRecord: (CallRecord) -> Unit = {},
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
     onRequestMicrophonePermission: () -> Unit,
@@ -86,6 +87,7 @@ fun RecorderRootScreen(
     onImportAudio: () -> Unit,
     onOpenImportedAudio: (ImportedAudioItem) -> Unit,
     onDeleteImportedAudio: (ImportedAudioItem) -> Unit,
+    onExportImportedAudio: (ImportedAudioItem) -> Unit = {},
 ) {
     var destination by remember { mutableStateOf(RecorderDestination.RECORDINGS) }
     BackHandler(enabled = destination == RecorderDestination.IMPORTED_PLAYER) {
@@ -127,11 +129,13 @@ fun RecorderRootScreen(
             when (destination) {
                 RecorderDestination.RECORDINGS -> RecordingsListScreen(
                     records = records,
+                    status = importedAudioStatus,
                     onFilterChanged = onFilterChanged,
                     onOpenRecord = {
                         onOpenRecord(it)
                         destination = RecorderDestination.PLAYER
                     },
+                    onExport = onExportRecord,
                 )
                 RecorderDestination.IMPORTED_AUDIO -> ImportedAudioLibraryScreen(
                     items = importedAudioItems,
@@ -142,6 +146,7 @@ fun RecorderRootScreen(
                         destination = RecorderDestination.IMPORTED_PLAYER
                     },
                     onDelete = onDeleteImportedAudio,
+                    onExport = onExportImportedAudio,
                 )
                 RecorderDestination.IMPORTED_PLAYER -> {
                     val item = selectedImportedAudio
@@ -166,6 +171,8 @@ fun RecorderRootScreen(
                                 onDeleteImportedAudio(item)
                                 destination = RecorderDestination.IMPORTED_AUDIO
                             },
+                            onExport = { onExportImportedAudio(item) },
+                            exportStatus = importedAudioStatus,
                         )
                     }
                 }
@@ -190,6 +197,8 @@ fun RecorderRootScreen(
                         RecordingPlayerScreen(
                             record = record,
                             onBack = { destination = RecorderDestination.RECORDINGS },
+                            onExport = { onExportRecord(record) },
+                            exportStatus = importedAudioStatus,
                             onDelete = {
                                 onDeleteRecord(record)
                                 destination = RecorderDestination.RECORDINGS
@@ -205,8 +214,10 @@ fun RecorderRootScreen(
 @Composable
 fun RecordingsListScreen(
     records: List<CallRecord>,
+    status: String? = null,
     onFilterChanged: (CallRecordFilter) -> Unit,
     onOpenRecord: (CallRecord) -> Unit,
+    onExport: (CallRecord) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var selectedSim by remember { mutableStateOf<Int?>(null) }
@@ -238,6 +249,7 @@ fun RecordingsListScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("Recordings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         OutlinedTextField(
             value = query,
             onValueChange = {
@@ -305,7 +317,7 @@ fun RecordingsListScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(sortedRecords, key = { it.id }) { record ->
-                    RecordingListItem(record, onClick = { onOpenRecord(record) })
+                    RecordingListItem(record, onClick = { onOpenRecord(record) }, onExport = { onExport(record) })
                 }
             }
         }
@@ -313,7 +325,7 @@ fun RecordingsListScreen(
 }
 
 @Composable
-private fun RecordingListItem(record: CallRecord, onClick: () -> Unit) {
+private fun RecordingListItem(record: CallRecord, onClick: () -> Unit, onExport: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().testTag("record-list-item-${record.id}"),
@@ -340,12 +352,23 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit) {
             if (record.isSilent == true) {
                 Text("No usable audio signal detected", color = MaterialTheme.colorScheme.error)
             }
+            if (record.status == "COMPLETED" ||
+                (record.status == "RECOVERED" && !record.fileSha256.isNullOrBlank())
+            ) {
+                OutlinedButton(onClick = onExport) { Text("Export WAV") }
+            }
         }
     }
 }
 
 @Composable
-fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -> Unit) {
+fun RecordingPlayerScreen(
+    record: CallRecord,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+    onExport: () -> Unit = {},
+    exportStatus: String? = null,
+) {
     val file = remember(record.filePath) { File(record.filePath) }
     if (record.status !in setOf("COMPLETED", "RECOVERED") ||
         !file.isFile || !file.canRead() ||
@@ -510,6 +533,8 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
         }
         HorizontalDivider()
         Text("Playback", style = MaterialTheme.typography.titleLarge)
+        exportStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        OutlinedButton(onClick = onExport) { Text("Export WAV") }
         Button(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
             Text(if (playing) "Pause" else "Play")
         }
