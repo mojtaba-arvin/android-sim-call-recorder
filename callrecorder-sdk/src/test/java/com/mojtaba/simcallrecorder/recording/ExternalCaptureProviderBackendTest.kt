@@ -48,7 +48,7 @@ class ExternalCaptureProviderBackendTest {
         assertTrue(file.canonicalPath.startsWith(directory.canonicalPath + File.separator))
         val finalized = backend.stop()!!
 
-        assertEquals(RecordingMode.EXTERNAL_PROVIDER, RecordingMode.valueOf("EXTERNAL_PROVIDER"))
+        assertEquals(RecordingMode.EXTERNAL_PROVIDER, backend.mode)
         assertEquals(4L, finalized.dataBytes)
         assertEquals(16_000, finalized.sampleRate)
         assertEquals(1, finalized.channelCount)
@@ -58,6 +58,20 @@ class ExternalCaptureProviderBackendTest {
         assertTrue(provider.stopped)
         assertFalse(provider.cancelled)
         assertTrue(File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).isFile)
+    }
+
+    @Test
+    fun providerSpecificConsentPolicyCanRequireAuthorizationWithoutParticipantFlag() = runTest {
+        val provider = FakeProvider(
+            pcm = byteArrayOf(1, 0, 2, 0),
+            consentPolicy = com.mojtaba.simcallrecorder.sdk.CaptureConsentPolicy.RECORDING_AUTHORIZATION,
+        )
+        val backend = backend(provider)
+        backend.start(request().copy(participantConsentConfirmed = false))
+        val finalized = backend.stop()
+
+        assertEquals(4L, finalized?.dataBytes)
+        assertTrue(provider.stopped)
     }
 
     @Test
@@ -104,11 +118,14 @@ class ExternalCaptureProviderBackendTest {
     private class FakeProvider(
         private val pcm: ByteArray,
         private val declaredByteCount: Long = pcm.size.toLong(),
+        private val consentPolicy: com.mojtaba.simcallrecorder.sdk.CaptureConsentPolicy =
+            com.mojtaba.simcallrecorder.sdk.CaptureConsentPolicy.ALL_PARTICIPANTS,
     ) : CaptureProvider {
         override val descriptor = CaptureProviderDescriptor(
             id = ID,
             displayName = "Test provider",
             capabilities = setOf(CaptureCapability.ACOUSTIC_MICROPHONE),
+            consentPolicy = consentPolicy,
         )
         var stopped = false
         var cancelled = false
@@ -120,7 +137,10 @@ class ExternalCaptureProviderBackendTest {
 
         override suspend fun start(request: CaptureRequest): CaptureSession {
             require(request.audioFormat == CaptureAudioFormat(16_000, 1))
-            require(request.authorization == CaptureAuthorization(true, true))
+            require(request.authorization.recordingAuthorizationConfirmed)
+            if (descriptor.consentPolicy == com.mojtaba.simcallrecorder.sdk.CaptureConsentPolicy.ALL_PARTICIPANTS) {
+                require(request.authorization.participantConsentConfirmed)
+            }
             return object : CaptureSession {
                 override suspend fun stop(): CaptureOutput {
                     stopped = true
