@@ -117,6 +117,7 @@ class ImportedAudioStore(
     private fun reconcileLocked(): List<ImportedAudioItem> {
         if (!directory.exists() && !directory.mkdirs()) return emptyList()
         val previous = readItems()
+        val knownIds = previous.mapTo(mutableSetOf()) { it.id }
         val valid = previous.filter { item ->
             if (!isSafeId(item.id)) return@filter false
             val file = File(directory, item.id + ".wav")
@@ -124,14 +125,49 @@ class ImportedAudioStore(
                 runCatching { validatePcmWav(file); true }.getOrDefault(false) &&
                 runCatching { sha256(file) == item.sha256 }.getOrDefault(false)
         }
-        if (valid != previous) writeItems(valid)
-        val referenced = valid.mapTo(mutableSetOf()) { it.id + ".wav" }
+        val validIds = valid.mapTo(mutableSetOf()) { it.id }
+        // A crash can happen after the final UUID-named WAV is promoted but before the first
+        // AtomicFile index commit. Rebuild a minimal honest entry from the validated file instead
+        // of deleting the only copy of user-selected audio. The original provider display name
+        // was not committed yet, so make that loss explicit in the recovered label.
+        val recoveredOrphans = directory.listFiles().orEmpty().mapNotNull { candidate ->
+            if (!candidate.isFile || !candidate.name.endsWith(".wav")) return@mapNotNull null
+            val id = candidate.name.removeSuffix(".wav")
+            if (!isSafeId(id) || id in knownIds) return@mapNotNull null
+            val canonical = runCatching { candidate.canonicalFile }.getOrNull() ?: return@mapNotNull null
+            if (canonical.parentFile != directory.canonicalFile || candidate.absoluteFile != canonical) {
+                return@mapNotNull null
+            }
+            val wav = runCatching { validatePcmWav(canonical) }.getOrNull() ?: return@mapNotNull null
+            val digest = runCatching { sha256(canonical) }.getOrNull() ?: return@mapNotNull null
+            ImportedAudioItem(
+                id = id,
+                origin = ImportedAudioOrigin.USER_SELECTED_DOCUMENT,
+                displayName = "Recovered import ${id.take(8)}.wav",
+                importedAtEpochMillis = candidate.lastModified().coerceAtLeast(0L),
+                byteCount = candidate.length(),
+                sha256 = digest,
+                sampleRateHz = wav.sampleRateHz,
+                channelCount = wav.channelCount,
+                durationMillis = wav.durationMillis,
+            )
+        }
+        val reconciled = (valid + recoveredOrphans).sortedByDescending { it.importedAtEpochMillis }
+        if (reconciled != previous) writeItems(reconciled)
+        val referenced = reconciled.mapTo(mutableSetOf()) { it.id + ".wav" }
+        // Keep a known-but-invalid file in place for diagnosis; never silently delete it or
+        // reclassify it as a new import after a digest mismatch.
+        val invalidKnownIds = previous
+            .filter { isSafeId(it.id) && it.id !in validIds }
+            .mapTo(mutableSetOf()) { it.id }
         directory.listFiles().orEmpty().forEach { candidate ->
             if (candidate.name.endsWith(".part") ||
-                (candidate.name.endsWith(".wav") && candidate.name !in referenced)
+                (candidate.name.endsWith(".wav") &&
+                    candidate.name !in referenced &&
+                    candidate.name.removeSuffix(".wav") !in invalidKnownIds)
             ) candidate.delete()
         }
-        return valid.sortedByDescending { it.importedAtEpochMillis }
+        return reconciled
     }
 
     private fun copyAndHash(input: InputStream, destination: File): CopyResult {
