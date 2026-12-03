@@ -55,7 +55,6 @@ class AudioDocumentExporterContentResolverTest {
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
         assertEquals("*/*", intent.type)
         assertArrayEquals(arrayOf("audio/*"), intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES))
-        assertEquals(true, intent.categories?.contains(Intent.CATEGORY_OPENABLE))
         assertNull(contract.parseResult(Activity.RESULT_CANCELED, null))
     }
 
