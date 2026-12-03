@@ -228,8 +228,8 @@ class DefaultCallRecordRepositoryRobolectricTest {
         val completion = CallRecordCompletion(
             durationMillis = 1_000L,
             dataBytes = 4L,
-            peakSample = 10,
-            rmsSample = 5,
+            peakSample = 2,
+            rmsSample = 1,
             isSilent = false,
         )
         fun writeValidWav() {
