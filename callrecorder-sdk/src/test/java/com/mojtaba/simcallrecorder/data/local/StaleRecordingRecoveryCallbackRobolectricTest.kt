@@ -115,7 +115,50 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
         assertTrue(completedWav.exists())
         assertTrue(promotedBeforeCommitWav.exists())
         assertEquals("RIFF", promotedBeforeCommitWav.readBytes().let { String(it, 0, 4, Charsets.US_ASCII) })
+        assertFalse(File(recordingDirectory, promotedBeforeCommitWav.name + ".sha256").exists())
         assertTrue(unrelated.exists())
+    }
+
+    @Test
+    fun payloadTamperingAfterPromotionPreventsCrashRecovery() = runBlocking {
+        val promoted = File(recordingDirectory, "tampered.wav")
+        WavPcmFileWriter.copyPcm(
+            ByteArrayInputStream(ByteArray(192_000)),
+            promoted,
+            sampleRate = 48_000,
+            channels = 2,
+        )
+        // Preserve the RIFF header and exact byte count while changing a PCM payload byte.
+        java.io.RandomAccessFile(promoted, "rw").use { wav ->
+            wav.seek(44L)
+            wav.write(1)
+        }
+        val sidecar = File(recordingDirectory, promoted.name + ".sha256")
+        assertTrue(sidecar.isFile)
+
+        val previousProcessDatabase = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            databaseFile.name,
+        ).allowMainThreadQueries().build()
+        try {
+            previousProcessDatabase.callRecordDao().insert(
+                record(promoted, status = "RECORDING", startedAt = 350L),
+            )
+        } finally {
+            previousProcessDatabase.close()
+        }
+
+        database = Room.databaseBuilder(context, AppDatabase::class.java, databaseFile.name)
+            .allowMainThreadQueries()
+            .addCallback(StaleRecordingRecoveryCallback(recordingDirectory))
+            .build()
+
+        val row = database!!.callRecordDao().observeAll().first().single()
+        assertEquals("INTERRUPTED", row.status)
+        assertTrue(promoted.isFile)
+        assertTrue(sidecar.isFile)
+        assertEquals(null, row.fileSha256)
     }
 
     @Test
