@@ -1,3 +1,32 @@
+# Exact context refresh — 2026-12-02T23:34:06Z
+
+**Captured at:** `2026-12-02T23:34:06Z`  
+**Source branch:** `main`  
+**Source HEAD:** `91795f76e32c3c01545bc76526e7901095ab4944`  
+**Integrated main HEAD:** `91795f76e32c3c01545bc76526e7901095ab4944`
+
+## Current repository state
+
+- Product direction: independent open-source native Android recording SDK and sample/diagnostics application. Local recording, import/library, playback and export must remain usable offline without Ghif, accounts, cloud or network. No Ghif-specific endpoint, model, identity or business logic belongs in the SDK.
+- Mainline modules: `:callrecorder-sdk`, `:app`, and `:sdk-consumer-smoke`. The app consumes the SDK. The SDK still owns capture orchestration, Room persistence, foreground service, storage lifecycle and Shizuku implementation; Issue #152 / Draft PR #154 is the active effort to establish a genuinely provider-neutral and Shizuku-optional boundary.
+- Build baseline: Gradle Wrapper 9.6.0, JDK 21, Android SDK Platform 37.2 and Build Tools 37.0.0. Use the checked-in `./gradlew`.
+- Capture claims remain conservative: Shizuku `VOICE_CALL` and Speakerphone + MIC are implementation candidates, not proof of two-way cellular audio. No physical device/OEM/carrier/route tuple is accepted as supported. Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS, Shizuku authorization and green CI are not physical audio evidence.
+- Open product/owner gates include #3 physical-device evidence (zero accepted handset trials), #38 production APK signing (owner-provisioned protected Environment/secrets/fingerprint and publication authorization), and #121 genuine agent-regression evidence (no authorized before/after run pair). Keep these open until their own evidence/owner criteria are met.
+- Issue #150 offline audio import is implemented on branch `feat/issue-150-offline-audio-import`, exact head `268118ad80c0a54498f788495eb8c57e981a0c0b`. Android CI run #46961167545 succeeded on that exact SHA, including emulator API 24/26/35. This is CI evidence only; it is not merged. Preserve `USER_SELECTED_DOCUMENT` provenance and never insert imports into call-record metadata. #151 WAV export depends on accepted #150.
+- Issue #152 public Capture Provider API is implemented in Draft PR #154, branch `feat/issue-152-public-capture-provider-api`, exact head `9c81fb762162bff7b71df2fe257f8856e8ae725c`. Android CI run #46961188951 succeeded on that exact SHA. The PR remains architecturally incomplete: Shizuku is still coupled to core; provider sessions are not yet integrated with normal foreground-service/WAV/Room/recovery lifecycle; legacy public DTOs remain; generated/committed ABI baseline and `:checkKotlinAbi` enforcement remain outstanding. #153 recovered-WAV lifecycle depends on the stabilized #152 SDK recording lifecycle.
+- Dependabot PR #137 (setup-python) was merged at main commit `91795f76e32c3c01545bc76526e7901095ab4944`. PR #138 (checkout) remains open on branch `dependabot/github_actions/actions/checkout-7.0.1`, exact head `0c193e930a92d6d5dc1dcba6cf5095760dc229f2`, targeting main `91795f76e32c3c01545bc76526e7901095ab4944`. After its supported Update Branch operation, Agent System Contracts run #46995596522 failed only because this snapshot still pointed at the pre-#137 source SHA and detected `.github/workflows/agent-system-validation.yml` as a foundation change. Android CI run #46995596543 was pending at capture; do not treat it as passed. Refresh the snapshot/benchmark to the exact main SHA, then update #138 and rerun all exact-head checks. Do not rewrite Dependabot commits or exempt them from substantive validation.
+- Issue #155 context refresh was integrated by PR #156 at `ebbd4c6fa47ac6c023bbabf0a205da2860b13e27`; the follow-up PR #137 merge then changed `.github/workflows/agent-system-validation.yml`, making that earlier snapshot stale again. This refresh records the exact post-#137 main SHA and preserves the ancestry/freshness validator. The complete diff from previous snapshot source `1a424c8ab081cbd704e7c004df88722e198f8d84` is five commits and exactly three paths: the agent-system validation workflow, benchmark source pin, and context snapshot.
+- Open issues #150, #151, #152 and #153 remain in dependency order. #144 Remote Vault remains deferred until an independently versioned contract and provider boundary are stable; it is not a blocker for offline local use.
+- Other open gates: #3 physical-device trials, #38 signing, #121 genuine agent regression. No physical-device acceptance, production signing setup, signed public APK, release tag, publication, universal call-audio compatibility, or genuine agent benchmark result is claimed.
+- Protect `main` remains active under ruleset #27531148. Preserve required checks, review-thread resolution, non-fast-forward protection and deletion protection. Do not bypass rules, rewrite history, weaken validators, or claim independent human review that did not occur.
+
+More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations if the main SHA, issues, PRs, branches, workflows or relevant repository state changes.
+
+
+---
+
+## Historical snapshot archive (superseded)
+
 # Exact context refresh — 2026-12-02T06:23:54Z
 
 **Captured at:** `2026-12-02T06:23:54Z`  
