@@ -211,6 +211,32 @@ class RecorderScreensInstrumentedTest {
     }
 
     @Test
+    fun recoveredRowsExposeExportOnlyWhenDigestIsPresent() {
+        val recovered = record(12L, "recovered.wav", 0, 12_000L).copy(
+            status = "RECOVERED",
+            fileSha256 = "a".repeat(64),
+        )
+        val unverified = record(13L, "unverified.wav", 0, 13_000L).copy(
+            status = "RECOVERED",
+            fileSha256 = null,
+        )
+        var exported: CallRecord? = null
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = listOf(recovered, unverified),
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    onExport = { exported = it },
+                )
+            }
+        }
+        composeRule.onAllNodesWithText("Export WAV").assertCountEquals(1)
+        composeRule.onNodeWithText("Export WAV").performClick()
+        composeRule.runOnIdle { assertEquals(recovered.id, exported?.id) }
+    }
+
+    @Test
     fun simChipUpdatesTheSlotFilter() {
         var filter = CallRecordFilter()
         composeRule.setContent {
