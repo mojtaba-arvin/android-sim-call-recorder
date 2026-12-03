@@ -3,7 +3,6 @@ package com.mojtaba.simcallrecorder.recording
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import com.mojtaba.simcallrecorder.sdk.CaptureAudioFormat
-import com.mojtaba.simcallrecorder.sdk.CaptureAuthorization
 import com.mojtaba.simcallrecorder.sdk.CaptureCapability
 import com.mojtaba.simcallrecorder.sdk.CaptureOutput
 import com.mojtaba.simcallrecorder.sdk.CaptureProvider
