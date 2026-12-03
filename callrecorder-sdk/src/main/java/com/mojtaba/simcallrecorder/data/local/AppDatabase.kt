@@ -1,5 +1,6 @@
 package com.mojtaba.simcallrecorder.data.local
 
+import android.util.Log
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import java.io.File
@@ -85,29 +86,59 @@ internal class StaleRecordingRecoveryCallback(
     private fun recoverPromotedWavs(db: SupportSQLiteDatabase) {
         val root = recordingDirectory?.let { runCatching { it.canonicalFile }.getOrNull() } ?: return
         db.query(
-            "SELECT id, filePath FROM call_records WHERE status = 'INTERRUPTED'",
+            "SELECT id, filePath, failureReason FROM call_records WHERE status = 'INTERRUPTED'",
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(0)
                 val suppliedPath = cursor.getString(1)
+                val previousFailureReason = cursor.getString(2)
+                fun skipped(reason: String) {
+                    Log.w(
+                        RECOVERY_TAG,
+                        "RECOVERY_SKIPPED id=$id reason=$reason " +
+                            "failureReasonPresent=${!previousFailureReason.isNullOrBlank()}",
+                    )
+                }
                 val supplied = File(suppliedPath)
-                val file = runCatching { supplied.canonicalFile }.getOrNull() ?: continue
+                val file = runCatching { supplied.canonicalFile }.getOrNull()
+                if (file == null) {
+                    skipped("wav_path_resolution_failed")
+                    continue
+                }
                 // Recovery is restricted to direct regular files owned by this app directory.
-                if (file.parentFile != root || supplied.absoluteFile != file || !file.isFile) continue
+                if (file.parentFile != root || supplied.absoluteFile != file) {
+                    skipped("wav_path_not_owned")
+                    continue
+                }
+                if (!file.isFile) {
+                    skipped("wav_missing")
+                    continue
+                }
                 val sidecar = File(root, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
-                val canonicalSidecar = runCatching { sidecar.canonicalFile }.getOrNull() ?: continue
-                if (canonicalSidecar.parentFile != root ||
-                    sidecar.absoluteFile != canonicalSidecar ||
-                    !canonicalSidecar.isFile
-                ) continue
+                val canonicalSidecar = runCatching { sidecar.canonicalFile }.getOrNull()
+                if (canonicalSidecar == null || canonicalSidecar.parentFile != root ||
+                    sidecar.absoluteFile != canonicalSidecar
+                ) {
+                    skipped("digest_sidecar_path_not_owned")
+                    continue
+                }
+                if (!canonicalSidecar.isFile) {
+                    skipped("digest_sidecar_missing")
+                    continue
+                }
                 val expectedSha256 = runCatching {
                     canonicalSidecar.readText(Charsets.US_ASCII).trim()
                 }.getOrNull()
-                    ?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }
-                    ?: continue
-                val metadata = runCatching {
+                if (expectedSha256 == null || !expectedSha256.matches(Regex("[0-9a-f]{64}"))) {
+                    skipped("digest_sidecar_malformed")
+                    continue
+                }
+                val metadata = try {
                     FinalizedWavInspector.inspect(file, expectedSha256)
-                }.getOrNull() ?: continue
+                } catch (failure: Exception) {
+                    skipped("wav_inspection_failed:${failure.javaClass.simpleName}:${failure.message ?: "no_message"}")
+                    continue
+                }
                 db.execSQL(
                     """
                     UPDATE call_records
@@ -136,6 +167,7 @@ internal class StaleRecordingRecoveryCallback(
                         id,
                     ),
                 )
+                Log.i(RECOVERY_TAG, "RECOVERY_PROMOTED id=$id verifiedSha256=true")
             }
         }
     }
@@ -176,5 +208,6 @@ internal class StaleRecordingRecoveryCallback(
 
     private companion object {
         const val PROCESS_INTERRUPTED_REASON = "Process stopped before finalization"
+        const val RECOVERY_TAG = "StaleRecordingRecovery"
     }
 }
