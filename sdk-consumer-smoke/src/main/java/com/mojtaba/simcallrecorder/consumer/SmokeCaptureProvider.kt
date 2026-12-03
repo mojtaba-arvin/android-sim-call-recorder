@@ -32,15 +32,19 @@ class SmokeCaptureProvider @Inject constructor() : CaptureProvider {
         availability = CaptureProviderAvailability.AVAILABLE,
     )
 
-    override suspend fun start(request: CaptureRequest): CaptureSession =
-        object : CaptureSession {
+    override suspend fun start(request: CaptureRequest): CaptureSession {
+        require(request.authorization.recordingAuthorizationConfirmed)
+        require(request.authorization.participantConsentConfirmed)
+        val pcmSilence = ByteArray(request.audioFormat.sampleRateHz * request.audioFormat.channelCount * 2)
+        return object : CaptureSession {
             override suspend fun stop(): CaptureOutput = object : CaptureOutput {
                 override val audioFormat: CaptureAudioFormat = request.audioFormat
-                override val byteCount: Long = 0L
-                override fun openStream(): InputStream = ByteArrayInputStream(byteArrayOf())
+                override val byteCount: Long = pcmSilence.size.toLong()
+                override fun openStream(): InputStream = ByteArrayInputStream(pcmSilence)
             }
             override suspend fun cancel() = Unit
         }
+    }
 }
 
 @Module
