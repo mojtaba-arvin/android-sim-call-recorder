@@ -476,6 +476,10 @@ internal suspend fun discardUnconfirmedShizukuCapture(
         if (file.exists() && !runCatching { file.delete() }.getOrDefault(false)) {
             clean = false
         }
+        val digestSidecar = File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
+        if (digestSidecar.exists() && !runCatching { digestSidecar.delete() }.getOrDefault(false)) {
+            clean = false
+        }
     }
     return clean
 }
