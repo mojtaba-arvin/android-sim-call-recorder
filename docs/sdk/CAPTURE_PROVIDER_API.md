@@ -7,7 +7,7 @@ The SDK exposes a provider-neutral extension point in
 
 ## Contract
 
-- Provider IDs are stable, lowercase identifiers and unique within the host process.
+- Provider IDs are stable, lowercase identifiers and unique within the host process. The registry exposes the immutable registered descriptor for service capability selection.
 - `inspect()` reports readiness, typed missing-permission categories and an explanation.
 - Capabilities describe the kind of input a provider can attempt to capture. They do not
   establish that both cellular call directions are audible or that a device is compatible.
