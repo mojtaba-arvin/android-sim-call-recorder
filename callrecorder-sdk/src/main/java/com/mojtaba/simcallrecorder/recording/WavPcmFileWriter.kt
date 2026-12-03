@@ -1,9 +1,11 @@
 package com.mojtaba.simcallrecorder.recording
 
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.security.MessageDigest
 import kotlin.math.sqrt
 
 internal data class WavCaptureResult(
@@ -96,17 +98,48 @@ internal object WavPcmFileWriter {
                 output.fd.sync()
             }
 
+            // Persist the expected digest before final-file promotion. If the process dies after
+            // rename but before Room completion, startup recovery can reject payload corruption.
+            writeDigestSidecar(destination, sha256(temporary))
             moveIntoPlace(temporary, destination)
             val rms = if (sampleCount == 0L) 0 else sqrt(sumSquares / sampleCount).toInt()
             return WavCaptureResult(destination, dataBytes, peak, rms)
         } catch (failure: Throwable) {
             temporary.delete()
+            File(destination.parentFile, destination.name + DIGEST_TEMP_SUFFIX).delete()
+            if (!destination.exists()) File(destination.parentFile, destination.name + DIGEST_SUFFIX).delete()
             throw failure
         } finally {
             // Once EOF has been consumed and the WAV is finalized, a descriptor-close error
             // must not turn a valid saved recording into a reported capture failure.
             runCatching { input.close() }
         }
+    }
+
+    private fun writeDigestSidecar(destination: File, digest: String) {
+        val sidecar = File(destination.parentFile, destination.name + DIGEST_SUFFIX)
+        val temporary = File(destination.parentFile, destination.name + DIGEST_TEMP_SUFFIX)
+        FileOutputStream(temporary).use { output ->
+            output.write(digest.toByteArray(Charsets.US_ASCII))
+            output.flush()
+            output.fd.sync()
+        }
+        if (!temporary.renameTo(sidecar)) {
+            throw IOException("Unable to atomically promote the finalized WAV digest.")
+        }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(COPY_BUFFER_BYTES)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count > 0) digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun moveIntoPlace(temporary: File, destination: File) {
@@ -156,6 +189,8 @@ internal object WavPcmFileWriter {
     }
 
     private const val COPY_BUFFER_BYTES = 16 * 1024
+    internal const val DIGEST_SUFFIX = ".sha256"
+    private const val DIGEST_TEMP_SUFFIX = ".sha256.part"
     private const val BYTES_PER_SAMPLE = 2
     private const val MAX_UNSIGNED_INT = 0xffff_ffffL
     // RIFF chunk size includes the 36-byte header prefix preceding PCM data.
