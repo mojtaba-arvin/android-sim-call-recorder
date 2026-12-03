@@ -191,6 +191,26 @@ class RecorderScreensInstrumentedTest {
     }
 
     @Test
+    fun exportActionIsShownOnlyForCompletedOrVerifiedRecoveredRows() {
+        val completed = record(10L, "completed.wav", 0, 10_000L)
+        val interrupted = record(11L, "interrupted.wav", 0, 11_000L).copy(status = "INTERRUPTED")
+        var exported: CallRecord? = null
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = listOf(completed, interrupted),
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    onExport = { exported = it },
+                )
+            }
+        }
+        composeRule.onAllNodesWithText("Export WAV").assertCountEquals(1)
+        composeRule.onNodeWithText("Export WAV").performClick()
+        composeRule.runOnIdle { assertEquals(completed.id, exported?.id) }
+    }
+
+    @Test
     fun simChipUpdatesTheSlotFilter() {
         var filter = CallRecordFilter()
         composeRule.setContent {
@@ -221,6 +241,7 @@ class RecorderScreensInstrumentedTest {
         val selected = mutableStateOf<ImportedAudioItem?>(null)
         val selectedFile = mutableStateOf<File?>(null)
         val importRequested = mutableStateOf(false)
+        val exportRequested = mutableStateOf(false)
 
         composeRule.setContent {
             MaterialTheme {
@@ -241,6 +262,7 @@ class RecorderScreensInstrumentedTest {
                     selectedImportedAudioFile = selectedFile.value,
                     importedAudioStatus = null,
                     onImportAudio = { importRequested.value = true },
+                    onExportImportedAudio = { exportRequested.value = true },
                     onOpenImportedAudio = {
                         selected.value = it
                         selectedFile.value = audioFile
@@ -260,6 +282,8 @@ class RecorderScreensInstrumentedTest {
         composeRule.runOnIdle { assertTrue(importRequested.value) }
 
         composeRule.onNodeWithText("offline voice note.wav").assertIsDisplayed()
+        composeRule.onNodeWithText("Export WAV").performClick()
+        composeRule.runOnIdle { assertTrue(exportRequested.value) }
         composeRule.onNodeWithText("Play").performClick()
         composeRule.onNodeWithText("Back to imported audio").assertIsDisplayed()
         composeRule.onNodeWithText("offline voice note.wav").assertIsDisplayed()
