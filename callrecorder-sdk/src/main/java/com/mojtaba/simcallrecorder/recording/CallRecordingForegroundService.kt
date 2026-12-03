@@ -57,6 +57,7 @@ internal class CallRecordingForegroundService : Service() {
     private var permissionMonitorJob: Job? = null
     @Volatile private var automaticArmed = false
     @Volatile private var stopRequestedDuringStart = false
+    @Volatile private var cancelRequestedDuringStart = false
     @Volatile private var crashAfterPromotionForTest = false
     @Volatile private var serviceDestroyed = false
     private var activeMode: RecordingMode? = null
@@ -102,6 +103,17 @@ internal class CallRecordingForegroundService : Service() {
         when (intent?.action) {
             ACTION_START, ACTION_START_PROVIDER -> startCapture(intent)
             ACTION_ARM_AUTOMATIC -> armAutomaticMonitoring(intent)
+            ACTION_CANCEL_PROVIDER -> {
+                when (stateMachine.state) {
+                    RecordingServiceStateMachine.State.RECORDING -> cancelProviderCapture(startId)
+                    RecordingServiceStateMachine.State.STARTING -> cancelRequestedDuringStart = true
+                    RecordingServiceStateMachine.State.STOPPING -> Unit
+                    else -> {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf(startId)
+                    }
+                }
+            }
             ACTION_STOP -> {
                 crashAfterPromotionForTest =
                     applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 &&
@@ -429,12 +441,18 @@ internal class CallRecordingForegroundService : Service() {
                 updateNotification(
                     "Recording active · ${automaticModeLabel(request.mode)} · ${output.name} · $sourceLabel$fallbackLabel",
                 )
-                if (stopRequestedDuringStart) {
+                if (stopRequestedDuringStart || cancelRequestedDuringStart) {
+                    val cancelProvider = cancelRequestedDuringStart && request.mode == RecordingMode.EXTERNAL_PROVIDER
                     stopRequestedDuringStart = false
-                    stopCapture(
-                        latestStartId,
-                        if (automaticArmed) "Call ended" else "Stopped by user",
-                    )
+                    cancelRequestedDuringStart = false
+                    if (cancelProvider) {
+                        cancelProviderCapture(latestStartId)
+                    } else {
+                        stopCapture(
+                            latestStartId,
+                            if (automaticArmed) "Call ended" else "Stopped by user",
+                        )
+                    }
                     return@launch
                 }
 
@@ -656,6 +674,42 @@ internal class CallRecordingForegroundService : Service() {
         }
     }
 
+    private fun cancelProviderCapture(startId: Int) {
+        if (activeMode != RecordingMode.EXTERNAL_PROVIDER || !stateMachine.beginStop()) return
+        watchCaptureStatusJob?.cancel()
+        watchCaptureStatusJob = null
+        updateNotification("Cancelling provider recording…")
+        finalizationJob = finalizationScope.launch {
+            val recordId = activeRecordId
+            try {
+                recordingCoordinator.cancel(RecordingMode.EXTERNAL_PROVIDER)
+                if (recordId != null) {
+                    callRecordRepository.markRecordingFailed(recordId, "Provider recording cancelled by the user.")
+                    callRecordRepository.deleteRecording(recordId)
+                }
+                updateNotification("Provider recording cancelled")
+            } catch (failure: Exception) {
+                if (recordId != null) {
+                    runCatching {
+                        callRecordRepository.markRecordingFailed(
+                            recordId,
+                            failure.message ?: "Provider cancellation failed.",
+                        )
+                    }
+                }
+                updateNotification("Provider cancellation failed · ${failure.message ?: "unknown error"}")
+            } finally {
+                activeMode = null
+                activeRecordId = null
+                stateMachine.stopCompleted()
+                if (!serviceDestroyed) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                }
+            }
+        }
+    }
+
     private suspend fun finalizeSession(mode: RecordingMode, reason: String) {
         val recordId = activeRecordId
         try {
@@ -855,6 +909,7 @@ internal class CallRecordingForegroundService : Service() {
         const val ACTION_ARM_AUTOMATIC = "com.mojtaba.simcallrecorder.action.ARM_AUTOMATIC_CAPTURE"
         const val ACTION_STOP = "com.mojtaba.simcallrecorder.action.STOP_CALL_CAPTURE"
         const val ACTION_START_PROVIDER = "com.mojtaba.simcallrecorder.action.START_PROVIDER_CAPTURE"
+        const val ACTION_CANCEL_PROVIDER = "com.mojtaba.simcallrecorder.action.CANCEL_PROVIDER_CAPTURE"
 
         private val _automaticMonitoringState = MutableStateFlow(false)
         val automaticMonitoringState: StateFlow<Boolean> = _automaticMonitoringState.asStateFlow()
