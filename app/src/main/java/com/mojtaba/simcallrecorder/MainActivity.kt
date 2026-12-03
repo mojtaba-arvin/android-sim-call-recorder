@@ -253,7 +253,7 @@ class MainActivity : ComponentActivity() {
                                     importedAudioStatus = importedAudioStore.integrityWarning.orEmpty()
                                     if (resolved == null) {
                                         selectedImportedAudio = null
-                                        if (importedAudioStatus.isBlank()) {
+                                        if (importedAudioStatus.isNullOrBlank()) {
                                             importedAudioStatus = "Imported audio is missing or failed integrity verification."
                                         }
                                     }
