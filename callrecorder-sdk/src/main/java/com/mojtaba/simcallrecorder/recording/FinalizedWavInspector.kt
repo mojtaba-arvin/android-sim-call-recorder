@@ -94,7 +94,6 @@ internal object FinalizedWavInspector {
                 remaining -= requested
             }
             val durationMillis = dataBytes * 1_000L / byteRate
-            require(durationMillis > 0L) { "WAV duration must be at least one millisecond." }
             val rms = if (sampleCount == 0L) 0 else sqrt(sumSquares / sampleCount).toInt()
             return FinalizedWavMetadata(
                 sampleRateHz = sampleRate.toInt(),
