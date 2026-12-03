@@ -129,7 +129,6 @@ fun RecorderRootScreen(
             when (destination) {
                 RecorderDestination.RECORDINGS -> RecordingsListScreen(
                     records = records,
-                    onFilterChanged = onFilterChanged,
                     status = importedAudioStatus,
                     onFilterChanged = onFilterChanged,
                     onOpenRecord = {
@@ -215,10 +214,10 @@ fun RecorderRootScreen(
 @Composable
 fun RecordingsListScreen(
     records: List<CallRecord>,
-    status: String?,
+    status: String? = null,
     onFilterChanged: (CallRecordFilter) -> Unit,
     onOpenRecord: (CallRecord) -> Unit,
-    onExport: (CallRecord) -> Unit,
+    onExport: (CallRecord) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var selectedSim by remember { mutableStateOf<Int?>(null) }
@@ -365,8 +364,8 @@ fun RecordingPlayerScreen(
     record: CallRecord,
     onBack: () -> Unit,
     onDelete: () -> Unit,
-    onExport: () -> Unit,
-    exportStatus: String?,
+    onExport: () -> Unit = {},
+    exportStatus: String? = null,
 ) {
     val file = remember(record.filePath) { File(record.filePath) }
     if (record.status !in setOf("COMPLETED", "RECOVERED") ||
