@@ -152,14 +152,17 @@ class ImportedAudioStore(
                 durationMillis = wav.durationMillis,
             )
         }
-        val reconciled = (valid + recoveredOrphans).sortedByDescending { it.importedAtEpochMillis }
-        if (reconciled != previous) writeItems(reconciled)
-        val referenced = reconciled.mapTo(mutableSetOf()) { it.id + ".wav" }
-        // Keep a known-but-invalid file in place for diagnosis; never silently delete it or
-        // reclassify it as a new import after a digest mismatch.
-        val invalidKnownIds = previous
-            .filter { isSafeId(it.id) && it.id !in validIds }
-            .mapTo(mutableSetOf()) { it.id }
+        // Retain metadata for known-but-invalid files as a tombstone so a later list call
+        // cannot reinterpret a tampered UUID-named file as a fresh orphan import.
+        val invalidKnownItems = previous.filter { item ->
+            isSafeId(item.id) && item.id !in validIds && File(directory, item.id + ".wav").isFile
+        }
+        val metadataItems = (valid + invalidKnownItems + recoveredOrphans)
+            .sortedByDescending { it.importedAtEpochMillis }
+        if (metadataItems != previous) writeItems(metadataItems)
+        val visibleItems = (valid + recoveredOrphans).sortedByDescending { it.importedAtEpochMillis }
+        val referenced = visibleItems.mapTo(mutableSetOf()) { it.id + ".wav" }
+        val invalidKnownIds = invalidKnownItems.mapTo(mutableSetOf()) { it.id }
         directory.listFiles().orEmpty().forEach { candidate ->
             if (candidate.name.endsWith(".part") ||
                 (candidate.name.endsWith(".wav") &&
@@ -167,7 +170,7 @@ class ImportedAudioStore(
                     candidate.name.removeSuffix(".wav") !in invalidKnownIds)
             ) candidate.delete()
         }
-        return reconciled
+        return visibleItems
     }
 
     private fun copyAndHash(input: InputStream, destination: File): CopyResult {
