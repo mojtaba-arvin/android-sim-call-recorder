@@ -92,11 +92,28 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         startAutomaticCapture()
         val active = awaitActiveRecord()
         awaitPartialFile(active)
-        val afterRecovery = withTimeout(30_000) {
-            sdk.observeRecordings(CallRecordFilter()).first { records ->
-                records.any { it.id < active.id && it.status == STATUS_RECOVERED } &&
-                    records.any { it.id < active.id && it.status == STATUS_INTERRUPTED }
+        val afterRecovery = try {
+            withTimeout(30_000) {
+                sdk.observeRecordings(CallRecordFilter()).first { records ->
+                    records.any { it.id < active.id && it.status == STATUS_RECOVERED } &&
+                        records.any { it.id < active.id && it.status == STATUS_INTERRUPTED }
+                }
             }
+        } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
+            // Preserve the strict acceptance gate, but make the next failure actionable:
+            // distinguish a missing promoted WAV/sidecar from a rejected digest or state update.
+            sdk.observeRecordings(CallRecordFilter()).first().forEach { record ->
+                val wav = File(record.filePath)
+                val digestSidecar = File(record.filePath + ".sha256")
+                Log.e(
+                    TAG,
+                    "RECOVERY_DIAGNOSTIC id=${record.id} status=${record.status} " +
+                        "wavExists=${wav.isFile} wavBytes=${wav.length()} " +
+                        "digestSidecarExists=${digestSidecar.isFile} " +
+                        "persistedDigestPresent=${!record.fileSha256.isNullOrBlank()}",
+                )
+            }
+            throw timeout
         }
         val priorRows = afterRecovery.filter { it.id < active.id }
         val windowTwo = priorRows.filter { it.status == STATUS_RECOVERED }.maxByOrNull { it.id }
