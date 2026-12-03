@@ -203,7 +203,7 @@ class RecordingServiceStateMachineTest {
         assertTrue(machine.beginStart(request))
         assertEquals(null, machine.activeSimSlotIndex)
         assertTrue(machine.recordingStarted())
-        assertFalse(machine.shouldStopFor(event(CallState.IDLE, simSlotIndex = 0)))
+        assertFalse(machine.shouldStopFor(event(slot = 0, state = CallState.IDLE)))
         assertTrue(machine.beginStop())
         machine.stopCompleted()
         assertEquals(RecordingServiceStateMachine.State.IDLE, machine.state)
