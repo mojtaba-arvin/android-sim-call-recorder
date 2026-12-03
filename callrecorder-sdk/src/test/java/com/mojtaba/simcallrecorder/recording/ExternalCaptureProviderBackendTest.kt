@@ -57,7 +57,7 @@ class ExternalCaptureProviderBackendTest {
         assertArrayEquals(byteArrayOf(1, 0, 2, 0), file.readBytes().copyOfRange(44, 48))
         assertTrue(provider.stopped)
         assertFalse(provider.cancelled)
-        assertFalse(File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).exists())
+        assertTrue(File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).isFile)
     }
 
     @Test
