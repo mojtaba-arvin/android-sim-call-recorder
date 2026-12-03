@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var importAudioLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var exportAudioLauncher: ActivityResultLauncher<String>
     private var pendingAudioExport by mutableStateOf<PendingAudioExport?>(null)
+    private var audioExportInProgress by mutableStateOf(false)
     private var monitorJob: Job? = null
     private var pendingMicrophoneStart: Boolean = false
     private var pendingAutomaticArm: Boolean = false
@@ -242,8 +243,10 @@ class MainActivity : ComponentActivity() {
             val pending = pendingAudioExport
             pendingAudioExport = null
             if (uri == null) {
+                audioExportInProgress = false
                 importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
             } else if (pending == null) {
+                audioExportInProgress = false
                 importedAudioStatus = "Export request expired; original audio and metadata were unchanged."
             } else {
                 lifecycleScope.launch {
@@ -265,6 +268,8 @@ class MainActivity : ComponentActivity() {
                     } catch (failure: Exception) {
                         importedAudioStatus = "Export failed; original audio and metadata were preserved. " +
                             (failure.message ?: "Destination verification failed.")
+                    } finally {
+                        audioExportInProgress = false
                     }
                 }
             }
@@ -460,6 +465,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestCapturedAudioExport(record: CallRecord) {
+        if (audioExportInProgress || pendingAudioExport != null) {
+            importedAudioStatus = "Finish or cancel the current export before starting another."
+            return
+        }
         if (record.status !in setOf("COMPLETED", "RECOVERED")) {
             importedAudioStatus = "Only completed or verified recovered WAVs can be exported."
             return
@@ -497,14 +506,25 @@ class MainActivity : ComponentActivity() {
             expectedDurationMillis = duration,
             suggestedName = suggestedName,
         )
-        exportAudioLauncher.launch(suggestedName)
+        audioExportInProgress = true
+        runCatching { exportAudioLauncher.launch(suggestedName) }.onFailure { failure ->
+            pendingAudioExport = null
+            audioExportInProgress = false
+            importedAudioStatus = "Could not open the WAV destination picker: ${failure.message ?: "no document provider available"}"
+        }
     }
 
     private fun requestImportedAudioExport(item: ImportedAudioItem) {
+        if (audioExportInProgress || pendingAudioExport != null) {
+            importedAudioStatus = "Finish or cancel the current export before starting another."
+            return
+        }
+        audioExportInProgress = true
         lifecycleScope.launch {
             try {
                 val source = importedAudioStore.fileFor(item.id)
                 if (source == null) {
+                    audioExportInProgress = false
                     importedAudioStatus = "Imported WAV failed integrity verification; no export was started."
                     return@launch
                 }
@@ -518,10 +538,16 @@ class MainActivity : ComponentActivity() {
                     expectedDurationMillis = item.durationMillis,
                     suggestedName = suggestedName,
                 )
-                exportAudioLauncher.launch(suggestedName)
+                runCatching { exportAudioLauncher.launch(suggestedName) }.onFailure { failure ->
+                    pendingAudioExport = null
+                    audioExportInProgress = false
+                    importedAudioStatus = "Could not open the WAV destination picker: ${failure.message ?: "no document provider available"}"
+                }
             } catch (cancelled: CancellationException) {
+                audioExportInProgress = false
                 throw cancelled
             } catch (failure: Exception) {
+                audioExportInProgress = false
                 importedAudioStatus = "Imported WAV could not be verified; no export was started."
             }
         }
