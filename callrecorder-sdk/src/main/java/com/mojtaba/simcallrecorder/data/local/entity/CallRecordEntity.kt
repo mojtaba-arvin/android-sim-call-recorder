@@ -39,4 +39,6 @@ internal data class CallRecordEntity(
     val captureDiagnostics: String? = null,
     /** Structured fallback explanation; duplicated in the bounded timeline for older consumers. */
     val fallbackReason: String? = null,
+    /** SHA-256 of the complete finalized private WAV; null for legacy/unverified rows. */
+    val fileSha256: String? = null,
 )
