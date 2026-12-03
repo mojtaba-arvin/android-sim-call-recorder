@@ -4,6 +4,8 @@ set -euo pipefail
 PACKAGE="com.mojtaba.simcallrecorder"
 COMPONENT="${PACKAGE}/.ProcessDeathHarnessActivity"
 TAG="CallRecorderProcessDeath"
+RECOVERY_TAG="StaleRecordingRecovery"
+LOG_TAGS=("$TAG:V" "$RECOVERY_TAG:V")
 ACTION_ONE="com.mojtaba.simcallrecorder.debug.PREPARE_WINDOW_ONE"
 ACTION_TWO="com.mojtaba.simcallrecorder.debug.RECOVER_ONE_AND_PREPARE_WINDOW_TWO"
 ACTION_THREE="com.mojtaba.simcallrecorder.debug.RECOVER_TWO_AND_TEST_NEW_CAPTURE"
@@ -44,14 +46,14 @@ wait_for_marker() {
   local marker="$1"
   local attempt
   for attempt in $(seq 1 120); do
-    if adb logcat -d -s "$TAG:V" | grep -Fq "$marker"; then
+    if adb logcat -d -s "${LOG_TAGS[@]}" | grep -Fq "$marker"; then
       echo "Observed: $marker"
       return 0
     fi
     sleep 1
   done
   echo "Timed out waiting for marker: $marker" >&2
-  adb logcat -d -s "$TAG:V" >&2
+  adb logcat -d -s "${LOG_TAGS[@]}" >&2
   return 1
 }
 
