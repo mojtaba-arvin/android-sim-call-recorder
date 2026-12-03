@@ -20,18 +20,15 @@ A recording is accepted as successful only when the file is finalized, persisted
 - API 24 is an experimental software compatibility floor, not a promise of cellular audio compatibility.
 - The agent workflow is governed by the repository-root `AGENTS.md`; detailed history-derived process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
-## Operational readiness snapshot — 2026-12-01
+## Operational readiness snapshot — 2026-12-03
 
-- Current `main` head at this snapshot (verified against the live `main` ref on 2026-12-01): `3f1dbacb0716802d267c091ca00fc785454d3f6c` (PR #134, merged 2026-12-01).
-- Branch inventory: `main` plus `docs/issue-133-refresh-roadmap-main-head` (PR #136). The latter is a documentation branch for closed tracking issue #133; no active implementation branch exists for the three remaining acceptance issues.
-- Open pull requests: PR #136 only, targeting `main`. The prior head `e8ffc6e3a6b1bdb8d15112dc9e8ece20b6877028` passed Android CI run [#46671155230](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/46671155230), including `Android CI / Required checks`; the latest documentation refresh is a new commit and must receive its own exact-head required-check result before merge. API/emulator and signing-probe jobs were correctly skipped for the prior documentation-only head.
-- Open issues: #3 (physical-device/audio-route acceptance), #38 (production APK signing owner setup), and #121 (genuine agent regression baseline). Repository-wide open-issue search returned these three issues only; all other issues are closed.
-- PR #131 corrected the README's description of the fail-closed production signing configuration and manual-only internal signed-APK workflow. It is documentation-only and does not satisfy #38's operational gates.
-- PR #128 integrated the evidence-backed capture support matrix. Its registry contains no accepted physical-device records; API/emulator/CI results remain software-only evidence.
-- Issue #3 remains open: physical-device evidence is zero. Do not mark any device/build/carrier/SIM/route supported until repeated incoming and outgoing calls independently demonstrate intelligible near-end and far-end speech and receive reviewer sign-off.
-- Issue #38 remains open: the protected `android-production-signing` Environment, keystore secrets, and independently verified certificate fingerprint are owner-controlled prerequisites. No signed APK, release tag, or public APK publication is claimed or authorized by this audit.
-- Issue #121 remains open: no genuine approved prompt/tool/skill change and no authorized before/after execution pair exist. Fixtures and CI tests are not live agent evaluation.
-- The three remaining issues are independently tracked but currently require external physical-device or owner-controlled inputs. There is no code branch or open PR to merge for them. Do not fabricate evidence, bypass branch protection, self-approve, or close these issues administratively.
+- Current `main` baseline: `8108d81ea491248dc53816b628c09dede67a90f5`.
+- The current open delivery set is larger than the three external acceptance gates recorded in the older 2026-12-01 snapshot. GitHub Issues are the source of truth; the current local-library, SDK-provider, physical-device, signing, Remote Vault and agent-benchmark tracks are summarized in [PRODUCT_DIRECTION_2026-12.md](PRODUCT_DIRECTION_2026-12.md).
+- Local library: #150 implementation is merged through PR #158 but remains open for system/provider acceptance; #153 recovery is in Draft PR #163 and currently fails exact-head process-death instrumentation; #151 export is Draft PR #164 stacked on #163.
+- SDK architecture: #152 public provider contract, #166 provider lifecycle integration and #167 optional Shizuku artifact separation are separate delivery gates. The old PR #154 is closed and unmerged; its prototype does not satisfy these issues.
+- External gates: #3 physical-device evidence, #38 production signing, #121 genuine agent regression evidence and #144 provider-neutral Remote Vault contract remain open.
+- Documentation issue #168 owns this reconciliation. The old product-direction branch is stale and must not be merged as-is.
+- Branch and workflow state must be rechecked from live refs and exact-head runs before merge. A green run on an older head, a cancelled run or emulator-only evidence cannot satisfy physical-device acceptance.
 
 ## Execution plan and acceptance gates
 
