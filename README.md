@@ -91,6 +91,7 @@ Read the detailed research and safety constraints:
 ## Application screens
 
 - **Recordings:** search, SIM-slot filter, date filter, and newest/oldest sorting.
+- **Imported audio:** explicit Storage Access Framework import for validated PCM WAV files, private offline copies, SHA-256 verification, playback and delete. Imported files are not call recordings; see [local imported-audio library](docs/LOCAL_AUDIO_LIBRARY.md).
 - **Player:** Media3 ExoPlayer with play/pause, seek/progress controls; only completed readable private WAVs are playable.
 - **Settings:** capture strategy candidates, Shizuku status, microphone permission, and local storage quota. Consent-gated automatic best-eligible capture can be armed from Diagnostics; its two-way audio performance remains unverified.
 - **Diagnostics:** the SIM-state, audio-route, and Shizuku connection panel remains available as a dedicated tab.

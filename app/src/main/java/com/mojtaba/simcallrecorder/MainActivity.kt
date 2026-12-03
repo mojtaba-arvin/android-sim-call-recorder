@@ -45,7 +45,11 @@ import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.ui.RecorderRootScreen
+import com.mojtaba.simcallrecorder.library.ImportedAudioItem
+import com.mojtaba.simcallrecorder.library.ImportedAudioStore
+import java.io.File
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
@@ -62,6 +66,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var permissionLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
+    private lateinit var importAudioLauncher: ActivityResultLauncher<Array<String>>
     private var monitorJob: Job? = null
     private var pendingMicrophoneStart: Boolean = false
     private var pendingAutomaticArm: Boolean = false
@@ -69,6 +74,11 @@ class MainActivity : ComponentActivity() {
     private var pendingAutomaticMode: SdkRecordingMode? = null
 
     private lateinit var secureRecordingStateStore: SecureRecordingStateStore
+    private lateinit var importedAudioStore: ImportedAudioStore
+    private var importedAudioItems by mutableStateOf(emptyList<ImportedAudioItem>())
+    private var selectedImportedAudio by mutableStateOf<ImportedAudioItem?>(null)
+    private var selectedImportedAudioFile by mutableStateOf<File?>(null)
+    private var importedAudioStatus by mutableStateOf<String?>(null)
     private var missingPermissions by mutableStateOf(emptyList<String>())
     private var activeSims by mutableStateOf(emptyList<SimSlot>())
     private var callEvents by mutableStateOf(emptyList<CallStateEvent>())
@@ -94,6 +104,17 @@ class MainActivity : ComponentActivity() {
 
         audioInputDiagnostics = recorderSdk.audioInputDiagnostics.value
         secureRecordingStateStore = SecureRecordingStateStore(this)
+        importedAudioStore = ImportedAudioStore(filesDir)
+        lifecycleScope.launch {
+            try {
+                importedAudioItems = importedAudioStore.list()
+                importedAudioStatus = importedAudioStore.integrityWarning.orEmpty()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                importedAudioStatus = "Imported library metadata could not be read; existing audio files were preserved."
+            }
+        }
         val persistedRecordingState = secureRecordingStateStore.read()
         speakerphoneConsentConfirmed = persistedRecordingState.speakerphoneConsentConfirmed
         shizukuConsentConfirmed = persistedRecordingState.shizukuConsentConfirmed
@@ -158,6 +179,27 @@ class MainActivity : ComponentActivity() {
                 recorderCaptureStatus = "Notification permission is required before recording."
             }
         }
+        importAudioLauncher = registerForActivityResult(
+            ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri == null) {
+                importedAudioStatus = "Import cancelled."
+            } else {
+                lifecycleScope.launch {
+                    importedAudioStatus = "Importing and verifying WAV…"
+                    try {
+                        val item = importedAudioStore.importDocument(uri, contentResolver)
+                        importedAudioItems = importedAudioStore.list()
+                        importedAudioStatus = importedAudioStore.integrityWarning
+                            ?: ("Imported " + item.displayName + "; SHA-256 verified.")
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        importedAudioStatus = "Import failed: " + (failure.message ?: "unsupported or unreadable audio")
+                    }
+                }
+            }
+        }
 
         automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
         refreshPermissionState()
@@ -195,6 +237,51 @@ class MainActivity : ComponentActivity() {
                         settings = recorderSettings,
                         selectedRecord = selectedRecord,
                         captureStrategySnapshot = captureStrategySnapshot,
+                        importedAudioItems = importedAudioItems,
+                        selectedImportedAudio = selectedImportedAudio,
+                        selectedImportedAudioFile = selectedImportedAudioFile,
+                        importedAudioStatus = importedAudioStatus,
+                        onImportAudio = { importAudioLauncher.launch(arrayOf("audio/*")) },
+                        onOpenImportedAudio = { item ->
+                            selectedImportedAudio = item
+                            selectedImportedAudioFile = null
+                            lifecycleScope.launch {
+                                try {
+                                    val resolved = importedAudioStore.fileFor(item.id)
+                                    selectedImportedAudioFile = resolved
+                                    importedAudioStatus = importedAudioStore.integrityWarning.orEmpty()
+                                    if (resolved == null) {
+                                        selectedImportedAudio = null
+                                        if (importedAudioStatus.isNullOrBlank()) {
+                                            importedAudioStatus = "Imported audio is missing or failed integrity verification."
+                                        }
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    selectedImportedAudio = null
+                                    importedAudioStatus = "Imported library could not be verified; existing audio files were preserved."
+                                }
+                            }
+                        },
+                        onDeleteImportedAudio = { item ->
+                            lifecycleScope.launch {
+                                try {
+                                    val removed = importedAudioStore.delete(item.id)
+                                    importedAudioItems = importedAudioStore.list()
+                                    if (selectedImportedAudio?.id == item.id) {
+                                        selectedImportedAudio = null
+                                        selectedImportedAudioFile = null
+                                    }
+                                    importedAudioStatus = importedAudioStore.integrityWarning
+                                        ?: if (removed) "Imported audio deleted." else "Imported audio could not be deleted."
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
+                                    importedAudioStatus = "Delete failed; imported audio files were preserved."
+                                }
+                            }
+                        },
                         onFilterChanged = ::refreshRecords,
                         onOpenRecord = { selectedRecord = it },
                         onDeleteRecord = { record ->
