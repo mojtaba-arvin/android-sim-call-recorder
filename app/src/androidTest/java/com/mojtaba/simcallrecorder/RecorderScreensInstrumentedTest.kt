@@ -2,6 +2,7 @@ package com.mojtaba.simcallrecorder
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +16,7 @@ import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.ui.RecordingsListScreen
 import com.mojtaba.simcallrecorder.ui.RecordingPlayerScreen
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -84,6 +86,33 @@ class RecorderScreensInstrumentedTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeRule.onAllNodesWithText("Fallback reason").assertCountEquals(0)
+    }
+
+    @Test
+    fun playerRefusesToPlayAFileWhoseFinalizedDigestDoesNotMatch() {
+        val audioFile = File.createTempFile("tampered-recording", ".wav").apply {
+            writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6))
+        }
+        val tamperedRecord = record(5L, audioFile.name, 0, 5_000L).copy(
+            filePath = audioFile.absolutePath,
+            fileSha256 = "0".repeat(64),
+        )
+        try {
+            composeRule.setContent {
+                MaterialTheme {
+                    RecordingPlayerScreen(tamperedRecord, onBack = {}, onDelete = {})
+                }
+            }
+
+            composeRule.waitUntil(5_000L) {
+                composeRule.onAllNodesWithText("Recording integrity check failed")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Recording integrity check failed").assertIsDisplayed()
+            composeRule.onNodeWithText("Play").assertDoesNotExist()
+        } finally {
+            audioFile.delete()
+        }
     }
 
     @Test
