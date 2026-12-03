@@ -71,6 +71,7 @@ set -euo pipefail
 printf '%s\n' "$*" >> "${ADB_CALL_LOG:?}"
 case "$*" in
   "wait-for-device") exit 0 ;;
+  "shell pm clear com.mojtaba.simcallrecorder") echo "Success" ;;
   "shell getprop ro.build.version.sdk") echo "30" ;;
   "logcat -c") exit 23 ;;
   "logcat -b all -c") exit 23 ;;
