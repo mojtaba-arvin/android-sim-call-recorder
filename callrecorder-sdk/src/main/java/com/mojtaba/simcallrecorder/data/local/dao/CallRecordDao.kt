@@ -67,31 +67,6 @@ internal interface CallRecordDao {
         fileSha256: String?,
     ): Int
 
-    @Query(
-        """
-        UPDATE call_records
-        SET durationMillis = :durationMillis,
-            dataBytes = :dataBytes,
-            peakSample = :peakSample,
-            rmsSample = :rmsSample,
-            isSilent = :isSilent,
-            fileSha256 = :fileSha256,
-            status = 'RECOVERED',
-            failureReason = 'Recovered after interruption; WAV integrity verified'
-        WHERE id = :recordId
-          AND status = 'INTERRUPTED'
-          AND failureReason = 'Process stopped before finalization'
-        """,
-    )
-    fun markRecovered(
-        recordId: Long,
-        durationMillis: Long,
-        dataBytes: Long,
-        peakSample: Int,
-        rmsSample: Int,
-        isSilent: Boolean,
-        fileSha256: String,
-    ): Int
 
     @Query(
         """
