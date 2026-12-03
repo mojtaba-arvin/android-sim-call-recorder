@@ -30,11 +30,11 @@ class AudioDocumentExporterTest {
     fun successfulExportVerifiesSourceAndDestinationBytes() = runTest {
         val sourceBytes = pcmWav()
         val source = sourceFile(sourceBytes)
-        val output = RetainedOutputStream { destinationBytes = it }
+        val output = RetainedOutputStream()
         val realExporter = AudioDocumentExporter(
             openSource = { FileInputStream(it) },
             openDestinationOutput = { output },
-            openDestinationInput = { ByteArrayInputStream(output.bytes()) },
+            openDestinationInput = { ByteArrayInputStream(output.toByteArray()) },
         )
 
         val receipt = realExporter.export(
@@ -49,7 +49,7 @@ class AudioDocumentExporterTest {
 
         assertEquals(sourceBytes.size.toLong(), receipt.byteCount)
         assertEquals(sha256(sourceBytes), receipt.sha256)
-        assertArrayEquals(sourceBytes, output.bytes())
+        assertArrayEquals(sourceBytes, output.toByteArray())
         assertArrayEquals(sourceBytes, source.readBytes())
     }
 
@@ -90,7 +90,7 @@ class AudioDocumentExporterTest {
         val exporter = AudioDocumentExporter(
             openSource = { FileInputStream(it) },
             openDestinationOutput = { output },
-            openDestinationInput = { ByteArrayInputStream(output.bytes().take(48).toByteArray()) },
+            openDestinationInput = { ByteArrayInputStream(output.toByteArray().take(48).toByteArray()) },
         )
 
         try {
