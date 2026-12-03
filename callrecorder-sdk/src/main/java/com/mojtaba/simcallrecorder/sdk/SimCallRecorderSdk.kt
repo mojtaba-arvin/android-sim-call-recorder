@@ -77,7 +77,11 @@ class SimCallRecorderSdk @Inject internal constructor(
     /** Read provider readiness without implying physical-device or two-sided-audio compatibility. */
     suspend fun inspectCaptureProviders(): List<CaptureProviderStatus> = providerRegistry.inspect()
 
-    /** Start exactly the requested provider. Failures are surfaced; no implicit fallback occurs. */
+    /**
+     * Low-level provider session for hosts that deliberately own output persistence/finalization.
+     * Prefer [createStartProviderRecordingIntent] for SDK-owned service, WAV, Room and recovery.
+     */
+    @Deprecated("Use createStartProviderRecordingIntent for SDK-owned recording lifecycle.")
     suspend fun startCapture(providerId: String, request: CaptureRequest): CaptureSession =
         providerRegistry.start(providerId, request)
 
