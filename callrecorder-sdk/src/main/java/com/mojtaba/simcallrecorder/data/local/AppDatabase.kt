@@ -96,8 +96,14 @@ internal class StaleRecordingRecoveryCallback(
                 // Recovery is restricted to direct regular files owned by this app directory.
                 if (file.parentFile != root || supplied.absoluteFile != file || !file.isFile) continue
                 val sidecar = File(root, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
-                val expectedSha256 = runCatching { sidecar.readText(Charsets.US_ASCII).trim() }
-                    .getOrNull()
+                val canonicalSidecar = runCatching { sidecar.canonicalFile }.getOrNull() ?: continue
+                if (canonicalSidecar.parentFile != root ||
+                    sidecar.absoluteFile != canonicalSidecar ||
+                    !canonicalSidecar.isFile
+                ) continue
+                val expectedSha256 = runCatching {
+                    canonicalSidecar.readText(Charsets.US_ASCII).trim()
+                }.getOrNull()
                     ?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }
                     ?: continue
                 val metadata = runCatching {
