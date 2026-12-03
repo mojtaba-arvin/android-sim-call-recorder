@@ -11,7 +11,8 @@ internal fun RecordingMode.usesMicrophoneRecordingDiagnostics(): Boolean = when 
     RecordingMode.OEM_VOICE_RECOGNITION,
     RecordingMode.ACCESSIBILITY_VOICE_RECOGNITION -> true
     RecordingMode.STANDARD,
-    RecordingMode.SHIZUKU_VOICE_CALL -> false
+    RecordingMode.SHIZUKU_VOICE_CALL,
+    RecordingMode.EXTERNAL_PROVIDER -> false
 }
 
 
