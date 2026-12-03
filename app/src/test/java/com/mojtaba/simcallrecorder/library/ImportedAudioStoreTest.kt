@@ -5,6 +5,7 @@ import java.io.File
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -80,6 +81,25 @@ class ImportedAudioStoreTest {
     }
 
     @Test
+    fun recoversValidPromotedWavWhenFirstMetadataCommitWasInterrupted() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val directory = File(context.filesDir, "imported-audio").apply { mkdirs() }
+        val id = UUID.randomUUID().toString()
+        val orphan = File(directory, "$id.wav").apply { writeBytes(pcmWav()) }
+
+        val store = ImportedAudioStore(context.filesDir)
+        val recovered = store.list().single()
+
+        assertEquals(id, recovered.id)
+        assertEquals("Recovered import ${id.take(8)}.wav", recovered.displayName)
+        assertEquals(ImportedAudioOrigin.USER_SELECTED_DOCUMENT, recovered.origin)
+        assertEquals(orphan.length(), recovered.byteCount)
+        assertEquals(64, recovered.sha256.length)
+        assertTrue(orphan.isFile)
+        assertEquals(recovered, store.list().single())
+    }
+
+    @Test
     fun rejectsMalformedWavWithoutPublishingPartialItem() = runTest {
         val context = RuntimeEnvironment.getApplication()
         val store = ImportedAudioStore(context.filesDir)
@@ -102,7 +122,7 @@ class ImportedAudioStoreTest {
     }
 
     @Test
-    fun tamperedImportedFileIsHiddenAndRemovedFromCommittedMetadata() = runTest {
+    fun tamperedImportedFileIsHiddenAndPreservedAsAnInvalidTombstone() = runTest {
         val context = RuntimeEnvironment.getApplication()
         val store = ImportedAudioStore(context.filesDir)
         val item = store.importFromStream(ByteArrayInputStream(pcmWav()), "valid.wav")
@@ -110,6 +130,9 @@ class ImportedAudioStoreTest {
         file.appendBytes(byteArrayOf(9))
         assertTrue(store.list().isEmpty())
         assertNull(store.fileFor(item.id))
+        assertTrue(file.isFile)
+        assertTrue(store.list().isEmpty())
+        assertTrue(file.isFile)
     }
 
     @Test
