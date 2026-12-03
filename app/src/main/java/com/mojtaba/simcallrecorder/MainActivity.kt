@@ -63,11 +63,19 @@ import javax.inject.Inject
 private data class PendingAudioExport(
     val source: File,
     val expectedSha256: String?,
+    val expectedDataBytes: Long,
+    val expectedSampleRateHz: Int,
+    val expectedChannelCount: Int,
+    val expectedDurationMillis: Long,
     val suggestedName: String,
 )
 
 private const val STATE_EXPORT_SOURCE = "pending_audio_export_source"
 private const val STATE_EXPORT_SHA256 = "pending_audio_export_sha256"
+private const val STATE_EXPORT_DATA_BYTES = "pending_audio_export_data_bytes"
+private const val STATE_EXPORT_SAMPLE_RATE = "pending_audio_export_sample_rate"
+private const val STATE_EXPORT_CHANNELS = "pending_audio_export_channels"
+private const val STATE_EXPORT_DURATION = "pending_audio_export_duration"
 private const val STATE_EXPORT_NAME = "pending_audio_export_name"
 
 @AndroidEntryPoint
@@ -120,6 +128,10 @@ class MainActivity : ComponentActivity() {
             pendingAudioExport = PendingAudioExport(
                 source = File(restoredExportSource),
                 expectedSha256 = savedInstanceState.getString(STATE_EXPORT_SHA256),
+                expectedDataBytes = savedInstanceState.getLong(STATE_EXPORT_DATA_BYTES),
+                expectedSampleRateHz = savedInstanceState.getInt(STATE_EXPORT_SAMPLE_RATE),
+                expectedChannelCount = savedInstanceState.getInt(STATE_EXPORT_CHANNELS),
+                expectedDurationMillis = savedInstanceState.getLong(STATE_EXPORT_DURATION),
                 suggestedName = savedInstanceState.getString(STATE_EXPORT_NAME) ?: "recording.wav",
             )
         }
@@ -240,6 +252,10 @@ class MainActivity : ComponentActivity() {
                             source = pending.source,
                             expectedSha256 = pending.expectedSha256,
                             destination = uri,
+                            expectedDataBytes = pending.expectedDataBytes,
+                            expectedSampleRateHz = pending.expectedSampleRateHz,
+                            expectedChannelCount = pending.expectedChannelCount,
+                            expectedDurationMillis = pending.expectedDurationMillis,
                         )
                         importedAudioStatus = "Exported ${pending.suggestedName}: ${receipt.byteCount} bytes copied; SHA-256 matched."
                     } catch (cancelled: CancellationException) {
@@ -427,6 +443,10 @@ class MainActivity : ComponentActivity() {
         pendingAudioExport?.let { pending ->
             outState.putString(STATE_EXPORT_SOURCE, pending.source.absolutePath)
             outState.putString(STATE_EXPORT_SHA256, pending.expectedSha256)
+            outState.putLong(STATE_EXPORT_DATA_BYTES, pending.expectedDataBytes)
+            outState.putInt(STATE_EXPORT_SAMPLE_RATE, pending.expectedSampleRateHz)
+            outState.putInt(STATE_EXPORT_CHANNELS, pending.expectedChannelCount)
+            outState.putLong(STATE_EXPORT_DURATION, pending.expectedDurationMillis)
             outState.putString(STATE_EXPORT_NAME, pending.suggestedName)
         }
         super.onSaveInstanceState(outState)
@@ -456,10 +476,23 @@ class MainActivity : ComponentActivity() {
             importedAudioStatus = "The app-private recording source is missing or unsafe; no export was started."
             return
         }
+        val duration = record.durationMillis
+        if (duration == null || record.dataBytes <= 0L || record.sampleRate <= 0 || record.channelCount !in 1..2) {
+            importedAudioStatus = "Recording metadata is incomplete; no export was started."
+            return
+        }
         val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(record.startedAtEpochMillis))
         val simSuffix = if (record.simSlotIndex >= 0) "-sim${record.simSlotIndex + 1}" else ""
         val suggestedName = "recording-${timestamp}${simSuffix}.wav"
-        pendingAudioExport = PendingAudioExport(source, record.fileSha256, suggestedName)
+        pendingAudioExport = PendingAudioExport(
+            source = source,
+            expectedSha256 = record.fileSha256,
+            expectedDataBytes = record.dataBytes,
+            expectedSampleRateHz = record.sampleRate,
+            expectedChannelCount = record.channelCount,
+            expectedDurationMillis = duration,
+            suggestedName = suggestedName,
+        )
         exportAudioLauncher.launch(suggestedName)
     }
 
@@ -472,7 +505,15 @@ class MainActivity : ComponentActivity() {
                     return@launch
                 }
                 val suggestedName = "imported-audio-${item.id.take(8)}.wav"
-                pendingAudioExport = PendingAudioExport(source, item.sha256, suggestedName)
+                pendingAudioExport = PendingAudioExport(
+                    source = source,
+                    expectedSha256 = item.sha256,
+                    expectedDataBytes = item.byteCount - 44L,
+                    expectedSampleRateHz = item.sampleRateHz,
+                    expectedChannelCount = item.channelCount,
+                    expectedDurationMillis = item.durationMillis,
+                    suggestedName = suggestedName,
+                )
                 exportAudioLauncher.launch(suggestedName)
             } catch (cancelled: CancellationException) {
                 throw cancelled
