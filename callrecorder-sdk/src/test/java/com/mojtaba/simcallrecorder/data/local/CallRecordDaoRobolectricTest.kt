@@ -157,6 +157,7 @@ class CallRecordDaoRobolectricTest {
             assertNull(record?.captureProfile)
             assertNull(record?.captureDiagnostics)
             assertNull(record?.fallbackReason)
+            assertNull(record?.fileSha256)
         } finally {
             migrated.close()
             context.deleteDatabase(databaseName)
