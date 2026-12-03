@@ -36,6 +36,12 @@ Repeated selections are independent imports: duplicate display names and identic
 are allowed as separate items with distinct opaque IDs. Imports never overwrite or silently
 deduplicate an existing item.
 
+If a process stops after a UUID-named final WAV is promoted but before the first metadata index
+commit, reconciliation validates the orphan and reconstructs a minimal entry named
+`Recovered import <id-prefix>.wav`; the original document display name is unavailable because
+it was never committed. Known files that fail a committed digest check are hidden and retained as
+invalid tombstones for diagnosis, not reclassified as new imports.
+
 Imported items remain app-private and playable offline after the source document provider or
 URI is unavailable. The app does not retain URI grants and does not request broad storage
 permissions.
