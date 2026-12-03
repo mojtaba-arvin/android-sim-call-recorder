@@ -23,7 +23,7 @@ internal data class FinalizedWavMetadata(
  * It never repairs or rewrites a file; malformed or unsupported files are rejected.
  */
 internal object FinalizedWavInspector {
-    fun inspect(file: File): FinalizedWavMetadata {
+    fun inspect(file: File, expectedSha256: String? = null): FinalizedWavMetadata {
         require(file.isFile && file.length() in (HEADER_BYTES + 1)..MAX_RIFF_FILE_BYTES) {
             "WAV file is missing, empty, or outside the RIFF size limit."
         }
@@ -95,6 +95,10 @@ internal object FinalizedWavInspector {
             }
             val durationMillis = dataBytes * 1_000L / byteRate
             val rms = if (sampleCount == 0L) 0 else sqrt(sumSquares / sampleCount).toInt()
+            val actualSha256 = sha256(file)
+            require(expectedSha256 == null || actualSha256 == expectedSha256) {
+                "WAV payload SHA-256 does not match the pre-promotion digest."
+            }
             return FinalizedWavMetadata(
                 sampleRateHz = sampleRate.toInt(),
                 channelCount = channels,
@@ -103,7 +107,7 @@ internal object FinalizedWavInspector {
                 peakSample = peak,
                 rmsSample = rms,
                 isSilent = peak == 0,
-                sha256 = sha256(file),
+                sha256 = actualSha256,
             )
         }
     }
