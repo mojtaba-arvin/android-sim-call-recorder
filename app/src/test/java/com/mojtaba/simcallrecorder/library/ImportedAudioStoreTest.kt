@@ -13,6 +13,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,6 +21,17 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class ImportedAudioStoreTest {
+    @Before
+    fun clearPrivateLibraryBetweenTests() {
+        val filesDir = RuntimeEnvironment.getApplication().filesDir
+        File(filesDir, "imported-audio").deleteRecursively()
+        listOf(
+            "imported-audio-library.json",
+            "imported-audio-library.json.bak",
+            "imported-audio-library.json.new",
+        ).forEach { File(filesDir, it).delete() }
+    }
+
     @Test
     fun importsValidatedPcmWavIntoPrivateLibraryWithVerifiedDigest() = runTest {
         val context = RuntimeEnvironment.getApplication()
