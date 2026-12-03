@@ -98,6 +98,15 @@ class CaptureProviderRegistryTest {
     }
 
     @Test
+    fun exposesProviderDescriptorForForegroundServiceTypeSelection() {
+        val provider = FakeProvider("example.descriptor")
+        val registry = CaptureProviderRegistry(setOf(provider))
+
+        assertEquals(provider.descriptor, registry.descriptor("example.descriptor"))
+        assertNull(registry.descriptor("example.missing"))
+    }
+
+    @Test
     fun providerFailureIsPropagatedWithoutTryingAnotherProvider() = runTest {
         val failing = FakeProvider("example.failing", startFailure = true)
         val available = FakeProvider("example.other")
