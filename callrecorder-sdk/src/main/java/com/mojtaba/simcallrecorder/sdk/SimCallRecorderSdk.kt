@@ -181,6 +181,11 @@ class SimCallRecorderSdk @Inject internal constructor(
             .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.name)
             .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
 
+    /** Cancels an active external-provider recording and discards its uncommitted output. */
+    fun createCancelProviderRecordingIntent(): Intent =
+        Intent(context, CallRecordingForegroundService::class.java)
+            .setAction(CallRecordingForegroundService.ACTION_CANCEL_PROVIDER)
+
     fun createStopRecordingIntent(): Intent =
         Intent(context, CallRecordingForegroundService::class.java)
             .setAction(CallRecordingForegroundService.ACTION_STOP)
