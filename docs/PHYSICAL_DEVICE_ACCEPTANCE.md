@@ -137,6 +137,6 @@ Allowed verdicts: `PASS_TWO_WAY`, `FAIL_NEAR_END`, `FAIL_FAR_END`, `FAIL_BOTH`, 
 ## Current software evidence versus hardware evidence
 
 - API 26/API 35 emulator instrumentation is software lifecycle evidence only.
-- `ProcessDeathHarnessActivity` and `scripts/run-process-death-emulator-tests.sh` are intended to exercise genuine process death, interrupted WAV recovery, post-promotion recovery, and Recovery-vs-new-capture ordering on an emulator. Their markers must be present in a successful CI artifact before claiming that emulator suite passed.
+- `ProcessDeathHarnessActivity` and `scripts/run-process-death-emulator-tests.sh` exercise genuine process death, interrupted WAV recovery, post-promotion recovery into the distinct `RECOVERED` state using a pre-promotion SHA-256 sidecar, and Recovery-vs-new-capture ordering on an emulator. Their markers must be present in a successful exact-head CI artifact before claiming that emulator suite passed.
 - Android 16 Shell permission probing establishes the emulator's permission baseline only.
 - None of these establish physical near-end/far-end cellular audio.
