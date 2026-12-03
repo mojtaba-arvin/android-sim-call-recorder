@@ -67,8 +67,19 @@ class SimCallRecorderSdk @Inject internal constructor(
     private val profileProvider: CaptureDeviceProfileProvider,
     private val coordinator: RecordingCoordinator,
     private val shizukuClient: ShizukuAudioRecorderClient,
+    private val providerRegistry: CaptureProviderRegistry,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Public registry for third-party providers contributed through Hilt multibindings. */
+    val captureProviderRegistry: CaptureProviderRegistry get() = providerRegistry
+
+    /** Read provider readiness without implying physical-device or two-sided-audio compatibility. */
+    suspend fun inspectCaptureProviders(): List<CaptureProviderStatus> = providerRegistry.inspect()
+
+    /** Start exactly the requested provider. Failures are surfaced; no implicit fallback occurs. */
+    suspend fun startCapture(providerId: String, request: CaptureRequest): CaptureSession =
+        providerRegistry.start(providerId, request)
 
     val recordingStatus: StateFlow<String> = CallRecordingForegroundService.serviceStatus
     val automaticRecordingArmed: StateFlow<Boolean> = CallRecordingForegroundService.automaticMonitoringState
@@ -135,6 +146,7 @@ class SimCallRecorderSdk @Inject internal constructor(
     fun refreshShizukuConnection() = shizukuClient.refreshConnectionStatus()
     fun connectShizuku() = shizukuClient.connectOrRequestPermission()
 
+    @Deprecated("Legacy sample integration only; the stable provider SPI does not expose SIM-slot identifiers.")
     fun createStartRecordingIntent(
         mode: SdkRecordingMode,
         simSlotIndex: Int,
