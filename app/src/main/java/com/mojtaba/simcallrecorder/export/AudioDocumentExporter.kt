@@ -133,6 +133,13 @@ private data class VerifiedPcmWav(
 
 /** Strictly accepts the same canonical RIFF/WAVE PCM16 layout as the offline import store. */
 private object PcmWavVerifier {
+    private data class ParsedPcmWav(
+        val dataBytes: Long,
+        val sampleRateHz: Int,
+        val channelCount: Int,
+        val durationMillis: Long,
+    )
+
     suspend fun inspect(
         file: File,
         expectedSha256: String?,
@@ -144,7 +151,7 @@ private object PcmWavVerifier {
         if (!file.isFile || !file.canRead() || file.length() !in (HEADER_BYTES + 1)..MAX_RIFF_FILE_BYTES) {
             throw IOException("The source WAV is missing, unreadable, empty or outside the RIFF size limit.")
         }
-        RandomAccessFile(file, "r").use { wav ->
+        val parsed = RandomAccessFile(file, "r").use { wav ->
             fun ascii(size: Int): String {
                 val bytes = ByteArray(size)
                 wav.readFully(bytes)
@@ -194,28 +201,21 @@ private object PcmWavVerifier {
             ) {
                 throw IOException("The WAV header or payload does not match the persisted library metadata.")
             }
+            ParsedPcmWav(dataBytes, sampleRate.toInt(), channels, durationMillis)
         }
 
         val actualSha256 = sha256(file)
         if (expectedSha256 != null && actualSha256 != expectedSha256) {
             throw IOException("The source WAV does not match its finalized SHA-256.")
         }
-        val header = RandomAccessFile(file, "r").use { wav ->
-            wav.seek(22L)
-            val channels = wav.readUnsignedByte() or (wav.readUnsignedByte() shl 8)
-            val sampleRate = wav.readUnsignedByte().toLong() or
-                (wav.readUnsignedByte().toLong() shl 8) or
-                (wav.readUnsignedByte().toLong() shl 16) or
-                (wav.readUnsignedByte().toLong() shl 24)
-            wav.seek(40L)
-            val dataBytes = wav.readUnsignedByte().toLong() or
-                (wav.readUnsignedByte().toLong() shl 8) or
-                (wav.readUnsignedByte().toLong() shl 16) or
-                (wav.readUnsignedByte().toLong() shl 24)
-            Triple(dataBytes, sampleRate.toInt(), channels)
-        }
-        val durationMillis = header.first * 1_000L / (header.second.toLong() * header.third * BYTES_PER_SAMPLE)
-        return VerifiedPcmWav(file.length(), header.first, header.second, header.third, durationMillis, actualSha256)
+        return VerifiedPcmWav(
+            file.length(),
+            parsed.dataBytes,
+            parsed.sampleRateHz,
+            parsed.channelCount,
+            parsed.durationMillis,
+            actualSha256,
+        )
     }
 
     private suspend fun sha256(file: File): String {
