@@ -37,7 +37,15 @@ class AudioDocumentExporterTest {
             openDestinationInput = { ByteArrayInputStream(output.bytes()) },
         )
 
-        val receipt = realExporter.export(source, sha256(sourceBytes), Uri.parse("content://test/export"))
+        val receipt = realExporter.export(
+            source = source,
+            expectedSha256 = sha256(sourceBytes),
+            destination = Uri.parse("content://test/export"),
+            expectedDataBytes = 32_000L,
+            expectedSampleRateHz = 16_000,
+            expectedChannelCount = 1,
+            expectedDurationMillis = 1_000L,
+        )
 
         assertEquals(sourceBytes.size.toLong(), receipt.byteCount)
         assertEquals(sha256(sourceBytes), receipt.sha256)
@@ -156,6 +164,38 @@ class AudioDocumentExporterTest {
         assertTrue(exportJob.isCancelled)
         assertTrue(sourceClosed)
         assertTrue(outputClosed)
+        assertArrayEquals(sourceBytes, source.readBytes())
+    }
+
+    @Test
+    fun mismatchWithPersistedRecordingMetadataFailsBeforeDestinationIsOpened() = runTest {
+        val sourceBytes = pcmWav()
+        val source = sourceFile(sourceBytes)
+        var destinationOpened = false
+        val exporter = AudioDocumentExporter(
+            openSource = { FileInputStream(it) },
+            openDestinationOutput = {
+                destinationOpened = true
+                RetainedOutputStream()
+            },
+            openDestinationInput = { ByteArrayInputStream(byteArrayOf()) },
+        )
+
+        try {
+            exporter.export(
+                source = source,
+                expectedSha256 = null,
+                destination = Uri.parse("content://test/metadata-mismatch"),
+                expectedDataBytes = 1L,
+                expectedSampleRateHz = 16_000,
+                expectedChannelCount = 1,
+                expectedDurationMillis = 1_000L,
+            )
+            fail("Expected persisted metadata mismatch.")
+        } catch (expected: IOException) {
+            assertTrue(expected.message!!.contains("persisted library metadata"))
+        }
+        assertTrue(!destinationOpened)
         assertArrayEquals(sourceBytes, source.readBytes())
     }
 
