@@ -56,7 +56,7 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         val file = try {
             RecordingFileFactory.create(File(context.filesDir, "recordings"), "provider")
         } catch (failure: Throwable) {
-            runCatching { session.cancel() }
+            runCatching { withTimeout(PROVIDER_CANCEL_TIMEOUT_MILLIS) { session.cancel() } }
             throw failure
         }
         activeSession = session
@@ -69,7 +69,7 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         val session = activeSession ?: return@withLock null
         val file = destination ?: run {
             activeSession = null
-            runCatching { session.cancel() }
+            runCatching { withTimeout(PROVIDER_CANCEL_TIMEOUT_MILLIS) { session.cancel() } }
             return@withLock null
         }
         val startedAt = startedAtEpochMillis
@@ -107,7 +107,6 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         val file = destination
         activeSession = null
         destination = null
-        activeProviderId = null
         try {
             if (session != null) withTimeout(PROVIDER_CANCEL_TIMEOUT_MILLIS) { session.cancel() }
         } finally {
