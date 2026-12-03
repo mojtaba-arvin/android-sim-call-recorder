@@ -352,8 +352,8 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
     LaunchedEffect(file.absolutePath, record.fileSha256) {
         val expected = record.fileSha256
         if (expected != null) {
-            val actual = withContext(Dispatchers.IO) { sha256File(file) }
-            integrityVerified = actual == expected
+            val actual = runCatching { withContext(Dispatchers.IO) { sha256File(file) } }.getOrNull()
+            integrityVerified = actual != null && actual == expected
             integrityFailed = !integrityVerified
         }
     }
