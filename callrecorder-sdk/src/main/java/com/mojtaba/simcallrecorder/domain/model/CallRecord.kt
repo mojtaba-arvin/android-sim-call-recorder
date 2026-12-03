@@ -34,6 +34,7 @@ data class CallRecordFilter(
 )
 
 internal data class CallRecordCompletion(
+    /** Session elapsed-time hint; the repository persists duration derived from the WAV payload. */
     val durationMillis: Long,
     val dataBytes: Long,
     val peakSample: Int,
