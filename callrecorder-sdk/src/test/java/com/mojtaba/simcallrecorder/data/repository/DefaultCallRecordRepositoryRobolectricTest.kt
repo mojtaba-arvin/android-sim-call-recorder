@@ -5,6 +5,8 @@ import com.mojtaba.simcallrecorder.data.local.AppDatabase
 import com.mojtaba.simcallrecorder.data.local.StaleRecordingRecoveryCallback
 import com.mojtaba.simcallrecorder.data.local.MIGRATION_1_2
 import com.mojtaba.simcallrecorder.data.local.MIGRATION_2_3
+import com.mojtaba.simcallrecorder.data.local.MIGRATION_3_4
+import com.mojtaba.simcallrecorder.data.local.MIGRATION_4_5
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallRecordCompletion
 import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
@@ -36,7 +38,7 @@ class DefaultCallRecordRepositoryRobolectricTest {
         database = Room.inMemoryDatabaseBuilder(
             context,
             AppDatabase::class.java,
-        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
         repository = DefaultCallRecordRepository(database.callRecordDao(), context)
     }
 
@@ -437,7 +439,7 @@ class DefaultCallRecordRepositoryRobolectricTest {
             context,
             AppDatabase::class.java,
             databaseName,
-        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
         val previousProcessRepository = DefaultCallRecordRepository(
             previousProcessDatabase.callRecordDao(),
             context,
@@ -469,7 +471,7 @@ class DefaultCallRecordRepositoryRobolectricTest {
             databaseName,
         )
             .allowMainThreadQueries()
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .addCallback(StaleRecordingRecoveryCallback(folder))
             .build()
         try {
