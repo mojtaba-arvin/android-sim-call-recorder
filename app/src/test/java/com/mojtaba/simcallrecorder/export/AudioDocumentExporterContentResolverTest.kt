@@ -11,7 +11,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.os.ParcelFileDescriptor
 import android.content.pm.ProviderInfo
-import android.test.mock.MockContentResolver
 import androidx.activity.result.contract.ActivityResultContracts
 import java.io.File
 import java.io.FileNotFoundException
@@ -28,6 +27,7 @@ import org.junit.runner.RunWith
 import kotlinx.coroutines.test.runTest
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowContentResolver
 import com.mojtaba.simcallrecorder.library.ImportedAudioStore
 
 @RunWith(RobolectricTestRunner::class)
@@ -37,7 +37,7 @@ class AudioDocumentExporterContentResolverTest {
 
     @Test
     fun createDocumentContractRequestsAnExplicitOpenableWavDestination() {
-        val context = RuntimeEnvironment.getApplication<Context>()
+        val context = RuntimeEnvironment.getApplication()
         val intent = ActivityResultContracts.CreateDocument("audio/wav")
             .createIntent(context, "recording-20261203-100000-sim1.wav")
 
@@ -50,7 +50,7 @@ class AudioDocumentExporterContentResolverTest {
 
     @Test
     fun openDocumentContractRequestsUserSelectedOpenableAudioAndRepresentsCancellation() {
-        val context = RuntimeEnvironment.getApplication<Context>()
+        val context = RuntimeEnvironment.getApplication()
         val contract = ActivityResultContracts.OpenDocument()
         val intent = contract.createIntent(context, arrayOf("audio/*"))
 
@@ -65,11 +65,11 @@ class AudioDocumentExporterContentResolverTest {
     fun importedAudioStoreCopiesASelectedContentProviderDocumentIntoPrivateStorage() = runTest {
         val sourceBytes = pcmWav()
         val selectedDocument = temporaryFolder.newFile("selected.wav").apply { writeBytes(sourceBytes) }
-        val context = RuntimeEnvironment.getApplication<Context>()
-        val resolver = MockContentResolver(context)
+        val context = RuntimeEnvironment.getApplication()
+        val resolver = context.contentResolver
         val provider = FileBackedDocumentProvider(selectedDocument)
         provider.attachInfo(context, ProviderInfo().apply { authority = AUTHORITY })
-        resolver.addProvider(AUTHORITY, provider)
+        ShadowContentResolver.registerProviderInternal(AUTHORITY, provider)
         val store = ImportedAudioStore(File(temporaryFolder.root, "private-library"))
 
         val imported = store.importDocument(Uri.parse("content://$AUTHORITY/selected.wav"), resolver)
@@ -87,11 +87,11 @@ class AudioDocumentExporterContentResolverTest {
         val sourceBytes = pcmWav()
         val source = temporaryFolder.newFile("source.wav").apply { writeBytes(sourceBytes) }
         val destination = File(temporaryFolder.root, "destination.wav")
-        val context = RuntimeEnvironment.getApplication<Context>()
-        val resolver = MockContentResolver(context)
+        val context = RuntimeEnvironment.getApplication()
+        val resolver = context.contentResolver
         val provider = FileBackedDocumentProvider(destination)
         provider.attachInfo(context, ProviderInfo().apply { authority = AUTHORITY })
-        resolver.addProvider(AUTHORITY, provider)
+        ShadowContentResolver.registerProviderInternal(AUTHORITY, provider)
 
         val receipt = AudioDocumentExporter(resolver).export(
             source = source,
