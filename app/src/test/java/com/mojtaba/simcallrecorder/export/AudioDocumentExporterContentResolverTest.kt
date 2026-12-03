@@ -1,6 +1,7 @@
 package com.mojtaba.simcallrecorder.export
 
 import android.content.ContentProvider
+import android.content.Intent
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -8,6 +9,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.content.pm.ProviderInfo
 import android.test.mock.MockContentResolver
+import androidx.activity.result.contract.ActivityResultContracts
 import java.io.File
 import java.io.FileNotFoundException
 import java.nio.ByteBuffer
@@ -27,6 +29,18 @@ import org.robolectric.RuntimeEnvironment
 class AudioDocumentExporterContentResolverTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
+
+    @Test
+    fun createDocumentContractRequestsAnExplicitOpenableWavDestination() {
+        val context = RuntimeEnvironment.getApplication<Context>()
+        val intent = ActivityResultContracts.CreateDocument("audio/wav")
+            .createIntent(context, "recording-20261203-100000-sim1.wav")
+
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
+        assertEquals("audio/wav", intent.type)
+        assertEquals("recording-20261203-100000-sim1.wav", intent.getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals(true, intent.categories?.contains(Intent.CATEGORY_OPENABLE))
+    }
 
     @Test
     fun contentResolverAdapterWritesAndReadsBackTheUserSelectedDocument() = runTest {
