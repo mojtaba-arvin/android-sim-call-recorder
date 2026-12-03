@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import com.mojtaba.simcallrecorder.domain.model.AudioRoute
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
@@ -109,6 +110,8 @@ class MainActivity : ComponentActivity() {
             try {
                 importedAudioItems = importedAudioStore.list()
                 importedAudioStatus = importedAudioStore.integrityWarning.orEmpty()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
                 importedAudioStatus = "Imported library metadata could not be read; existing audio files were preserved."
             }
@@ -192,7 +195,9 @@ class MainActivity : ComponentActivity() {
                             ?: ("Imported " + item.displayName + "; SHA-256 verified.")
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (failure: Exception) {
+                    } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
                         importedAudioStatus = "Import failed: " + (failure.message ?: "unsupported or unreadable audio")
                     }
                 }
@@ -254,7 +259,9 @@ class MainActivity : ComponentActivity() {
                                             importedAudioStatus = "Imported audio is missing or failed integrity verification."
                                         }
                                     }
-                                } catch (failure: Exception) {
+                                } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
                                     selectedImportedAudio = null
                                     importedAudioStatus = "Imported library could not be verified; existing audio files were preserved."
                                 }
@@ -271,7 +278,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                     importedAudioStatus = importedAudioStore.integrityWarning
                                         ?: if (removed) "Imported audio deleted." else "Imported audio could not be deleted."
-                                } catch (failure: Exception) {
+                                } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
                                     importedAudioStatus = "Delete failed; imported audio files were preserved."
                                 }
                             }
