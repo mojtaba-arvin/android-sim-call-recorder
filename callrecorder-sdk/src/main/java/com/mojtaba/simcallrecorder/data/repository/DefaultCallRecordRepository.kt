@@ -65,6 +65,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
             peakSample = completion.peakSample,
             rmsSample = completion.rmsSample,
             isSilent = completion.isSilent,
+            fileSha256 = sha256(file),
         ) == 1
     }
 
@@ -227,6 +228,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
         captureProfile = captureProfile,
         captureDiagnostics = captureDiagnostics,
         fallbackReason = fallbackReason,
+        fileSha256 = fileSha256,
     )
 
     private fun CallRecordEntity.toDomain() = CallRecord(
@@ -249,7 +251,21 @@ internal class DefaultCallRecordRepository @Inject constructor(
         captureProfile = captureProfile,
         captureDiagnostics = captureDiagnostics,
         fallbackReason = fallbackReason,
+        fileSha256 = fileSha256,
     )
+
+    private fun sha256(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count > 0) digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
     private companion object {
         const val STATUS_RECORDING = "RECORDING"
