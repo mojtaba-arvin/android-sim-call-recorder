@@ -6,6 +6,7 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,6 +91,42 @@ class ImportedAudioStoreTest {
         assertTrue(runCatching { reopenedStore.list() }.isFailure)
         assertTrue(file.isFile)
         assertEquals(originalBytes.toList(), file.readBytes().toList())
+    }
+
+    @Test
+    fun cancellationDuringCopyLeavesNoPublishedWavOrPartial() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val store = ImportedAudioStore(context.filesDir)
+        val cancelledStream = object : InputStream() {
+            private var emitted = false
+
+            override fun read(): Int {
+                if (!emitted) {
+                    emitted = true
+                    return 0
+                }
+                throw CancellationException("Import cancelled.")
+            }
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (!emitted) {
+                    emitted = true
+                    buffer[offset] = 0
+                    return 1
+                }
+                throw CancellationException("Import cancelled.")
+            }
+        }
+
+        val failure = runCatching {
+            store.importFromStream(cancelledStream, "cancelled.wav")
+        }.exceptionOrNull()
+
+        assertTrue(failure is CancellationException)
+        assertTrue(store.list().isEmpty())
+        assertTrue(File(context.filesDir, "imported-audio").listFiles().orEmpty().none {
+            it.name.endsWith(".part") || it.name.endsWith(".wav")
+        })
     }
 
     @Test
