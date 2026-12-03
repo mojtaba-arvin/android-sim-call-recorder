@@ -158,31 +158,34 @@ class ImportedAudioStore(
     }
 
     private fun readItems(): List<ImportedAudioItem> {
-        // Always delegate backup restoration to AtomicFile.openRead(); checking only the base
-        // file first would miss a valid .bak after a crash between backup and replacement.
-        return runCatching {
-            val root = metadata.openRead().use { JSONObject(it.readBytes().toString(Charsets.UTF_8)) }
-            require(root.getInt("schemaVersion") == METADATA_SCHEMA_VERSION)
-            val array = root.getJSONArray("items")
-            buildList {
-                for (index in 0 until array.length()) {
-                    val json = array.getJSONObject(index)
-                    add(
-                        ImportedAudioItem(
-                            id = json.getString("id"),
-                            origin = ImportedAudioOrigin.valueOf(json.getString("origin")),
-                            displayName = json.getString("displayName"),
-                            importedAtEpochMillis = json.getLong("importedAtEpochMillis"),
-                            byteCount = json.getLong("byteCount"),
-                            sha256 = json.getString("sha256"),
-                            sampleRateHz = json.getInt("sampleRateHz"),
-                            channelCount = json.getInt("channelCount"),
-                            durationMillis = json.getLong("durationMillis"),
-                        ),
-                    )
-                }
+        // A missing index is a valid first-run state. A present but unreadable/corrupt index is
+        // not an empty library: fail closed so reconciliation cannot delete valid private WAVs.
+        // AtomicFile.openRead() restores a valid .bak before parsing the base file.
+        val backupPath = File(metadataPath.path + ".bak")
+        if (!metadataPath.exists() && !backupPath.exists()) return emptyList()
+        val root = metadata.openRead().use { JSONObject(it.readBytes().toString(Charsets.UTF_8)) }
+        require(root.getInt("schemaVersion") == METADATA_SCHEMA_VERSION) {
+            "Imported-audio metadata version is unsupported; existing audio files were preserved."
+        }
+        val array = root.getJSONArray("items")
+        return buildList {
+            for (index in 0 until array.length()) {
+                val json = array.getJSONObject(index)
+                add(
+                    ImportedAudioItem(
+                        id = json.getString("id"),
+                        origin = ImportedAudioOrigin.valueOf(json.getString("origin")),
+                        displayName = json.getString("displayName"),
+                        importedAtEpochMillis = json.getLong("importedAtEpochMillis"),
+                        byteCount = json.getLong("byteCount"),
+                        sha256 = json.getString("sha256"),
+                        sampleRateHz = json.getInt("sampleRateHz"),
+                        channelCount = json.getInt("channelCount"),
+                        durationMillis = json.getLong("durationMillis"),
+                    ),
+                )
             }
-        }.getOrDefault(emptyList())
+        }
     }
 
     private fun writeItems(items: List<ImportedAudioItem>) {
