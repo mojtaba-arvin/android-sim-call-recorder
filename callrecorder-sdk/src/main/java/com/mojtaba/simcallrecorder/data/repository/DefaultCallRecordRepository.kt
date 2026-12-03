@@ -7,6 +7,8 @@ import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallRecordCompletion
 import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.repository.CallRecordRepository
+import com.mojtaba.simcallrecorder.recording.FinalizedWavInspector
+import com.mojtaba.simcallrecorder.recording.WavPcmFileWriter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +16,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.RandomAccessFile
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -55,17 +56,35 @@ internal class DefaultCallRecordRepository @Inject constructor(
         val record = dao.findById(recordId) ?: return@withContext false
         if (record.status != STATUS_RECORDING) return@withContext false
         val file = resolvePrivateRecordingPath(record.filePath) ?: return@withContext false
-        if (!isValidFinalizedWav(file, record.sampleRate, record.channelCount, completion.dataBytes)) {
-            return@withContext false
+        val sidecar = File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
+        val expectedDigest = if (sidecar.exists()) {
+            runCatching { sidecar.readText(Charsets.US_ASCII).trim() }.getOrNull()
+                ?: return@withContext false
+        } else {
+            null // Legacy WAVs finalized before the sidecar protocol remain readable.
         }
-        dao.markCompleted(
+        val metadata = runCatching {
+            FinalizedWavInspector.inspect(file, expectedDigest)
+        }.getOrNull() ?: return@withContext false
+        if (metadata.sampleRateHz != record.sampleRate ||
+            metadata.channelCount != record.channelCount ||
+            metadata.dataBytes != completion.dataBytes ||
+            metadata.peakSample != completion.peakSample ||
+            metadata.rmsSample != completion.rmsSample ||
+            metadata.isSilent != completion.isSilent
+        ) return@withContext false
+
+        val updated = dao.markCompleted(
             recordId = recordId,
-            durationMillis = completion.durationMillis,
-            dataBytes = completion.dataBytes,
-            peakSample = completion.peakSample,
-            rmsSample = completion.rmsSample,
-            isSilent = completion.isSilent,
+            durationMillis = metadata.durationMillis,
+            dataBytes = metadata.dataBytes,
+            peakSample = metadata.peakSample,
+            rmsSample = metadata.rmsSample,
+            isSilent = metadata.isSilent,
+            fileSha256 = metadata.sha256,
         ) == 1
+        if (updated && sidecar.exists()) runCatching { sidecar.delete() }
+        updated
     }
 
     override suspend fun markRecordingFailed(recordId: Long, reason: String): Boolean =
@@ -82,6 +101,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
         if (file != null) {
             val partial = File(file.parentFile, file.name + ".part")
             if (file.exists() && !file.delete()) return@withContext false
+            runCatching { File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).delete() }
             if (partial.exists() && !partial.delete()) return@withContext false
         }
         dao.deleteById(recordId) == 1
@@ -99,6 +119,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
             val file = resolvePrivateRecordingPath(record.filePath) ?: continue
             val size = if (file.isFile) file.length() else 0L
             if (file.exists() && !file.delete()) continue
+            runCatching { File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).delete() }
             if (dao.deleteById(record.id) == 1) {
                 usedBytes = (usedBytes - size).coerceAtLeast(0L)
                 removed++
@@ -126,7 +147,9 @@ internal class DefaultCallRecordRepository @Inject constructor(
             if (!file.isFile || !file.extension.equals("wav", ignoreCase = true)) return@forEach
             if (file.absolutePath !in referencedPaths) {
                 // Best effort. A failed unlink must not mutate Room state or block capture.
-                file.delete()
+                if (file.delete()) {
+                    runCatching { File(file.parentFile, file.name + WavPcmFileWriter.DIGEST_SUFFIX).delete() }
+                }
             }
         }
     }
@@ -145,65 +168,6 @@ internal class DefaultCallRecordRepository @Inject constructor(
         val target = if (supplied.isAbsolute) supplied.canonicalFile else File(root, path).canonicalFile
         target.takeIf { it.parentFile == root }
     }.getOrNull()
-
-    /**
-     * Accept only the canonical PCM WAV emitted by WavPcmFileWriter. A non-empty file is not
-     * sufficient: a process death or storage failure can leave a truncated header or payload.
-     */
-    private fun isValidFinalizedWav(
-        file: File,
-        expectedSampleRate: Int,
-        expectedChannels: Int,
-        expectedDataBytes: Long,
-    ): Boolean {
-        return runCatching {
-            if (!file.isFile || expectedSampleRate <= 0 || expectedChannels !in 1..2) {
-                return@runCatching false
-            }
-            RandomAccessFile(file, "r").use { wav ->
-                val length = wav.length()
-                val blockAlign = expectedChannels * BYTES_PER_SAMPLE
-                if (expectedDataBytes <= 0L ||
-                    expectedDataBytes % blockAlign != 0L ||
-                    length != WAV_HEADER_BYTES + expectedDataBytes
-                ) return@use false
-
-                fun readAscii(size: Int): String {
-                    val bytes = ByteArray(size)
-                    wav.readFully(bytes)
-                    return String(bytes, Charsets.US_ASCII)
-                }
-                fun readU16(): Int = wav.readUnsignedByte() or (wav.readUnsignedByte() shl 8)
-                fun readU32(): Long =
-                    wav.readUnsignedByte().toLong() or
-                        (wav.readUnsignedByte().toLong() shl 8) or
-                        (wav.readUnsignedByte().toLong() shl 16) or
-                        (wav.readUnsignedByte().toLong() shl 24)
-
-                wav.seek(0L)
-                if (readAscii(4) != "RIFF" || readU32() != length - 8L || readAscii(4) != "WAVE") {
-                    return@use false
-                }
-                if (readAscii(4) != "fmt " || readU32() != 16L) return@use false
-                val audioFormat = readU16()
-                val channels = readU16()
-                val sampleRate = readU32()
-                val byteRate = readU32()
-                val actualBlockAlign = readU16()
-                val bitsPerSample = readU16()
-                if (audioFormat != PCM_FORMAT ||
-                    channels != expectedChannels ||
-                    sampleRate != expectedSampleRate.toLong() ||
-                    byteRate != expectedSampleRate.toLong() * blockAlign ||
-                    actualBlockAlign != blockAlign ||
-                    bitsPerSample != BITS_PER_SAMPLE ||
-                    readAscii(4) != "data" ||
-                    readU32() != expectedDataBytes
-                ) return@use false
-                true
-            }
-        }.getOrDefault(false)
-    }
 
     private fun recordingDirectory(): File = File(context.filesDir, "recordings")
 
@@ -227,6 +191,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
         captureProfile = captureProfile,
         captureDiagnostics = captureDiagnostics,
         fallbackReason = fallbackReason,
+        fileSha256 = fileSha256,
     )
 
     private fun CallRecordEntity.toDomain() = CallRecord(
@@ -249,6 +214,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
         captureProfile = captureProfile,
         captureDiagnostics = captureDiagnostics,
         fallbackReason = fallbackReason,
+        fileSha256 = fileSha256,
     )
 
     private companion object {
@@ -256,9 +222,5 @@ internal class DefaultCallRecordRepository @Inject constructor(
         const val STATUS_FAILED = "FAILED"
         const val MAX_FAILURE_REASON_LENGTH = 500
         const val MAX_DIAGNOSTIC_EVENT_LENGTH = 500
-        const val BYTES_PER_SAMPLE = 2
-        const val BITS_PER_SAMPLE = 16
-        const val PCM_FORMAT = 1
-        const val WAV_HEADER_BYTES = 44L
     }
 }

@@ -27,7 +27,7 @@ class CallRecordDaoRobolectricTest {
         database = Room.inMemoryDatabaseBuilder(
             RuntimeEnvironment.getApplication(),
             AppDatabase::class.java,
-        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
     }
 
     @After
@@ -99,12 +99,14 @@ class CallRecordDaoRobolectricTest {
                 peakSample = 1200,
                 rmsSample = 220,
                 isSilent = false,
+                fileSha256 = "a".repeat(64),
             ),
         )
         val completed = dao.findById(id)
         assertEquals("COMPLETED", completed?.status)
         assertEquals(8_500L, completed?.durationMillis)
         assertEquals(false, completed?.isSilent)
+        assertEquals("a".repeat(64), completed?.fileSha256)
 
         assertEquals(1, dao.deleteById(id))
         assertNull(dao.findById(id))
@@ -140,7 +142,7 @@ class CallRecordDaoRobolectricTest {
         legacy.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
 
@@ -155,6 +157,7 @@ class CallRecordDaoRobolectricTest {
             assertNull(record?.captureProfile)
             assertNull(record?.captureDiagnostics)
             assertNull(record?.fallbackReason)
+            assertNull(record?.fileSha256)
         } finally {
             migrated.close()
             context.deleteDatabase(databaseName)
@@ -171,7 +174,7 @@ class CallRecordDaoRobolectricTest {
             context,
             AppDatabase::class.java,
             databaseName,
-        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        ).allowMainThreadQueries().addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
 
         val recordingDirectory = File(context.filesDir, "recordings").apply { mkdirs() }
         val activeFile = File(recordingDirectory, "active.wav").apply { writeBytes(byteArrayOf(7, 8, 9)) }
@@ -193,6 +196,7 @@ class CallRecordDaoRobolectricTest {
             peakSample = 100,
             rmsSample = 50,
             isSilent = false,
+            fileSha256 = "b".repeat(64),
         )
         previousProcess.close()
 
@@ -202,7 +206,7 @@ class CallRecordDaoRobolectricTest {
             databaseName,
         )
             .allowMainThreadQueries()
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .addCallback(StaleRecordingRecoveryCallback(recordingDirectory))
             .build()
 
@@ -235,7 +239,7 @@ class CallRecordDaoRobolectricTest {
         val callback = StaleRecordingRecoveryCallback()
         val current = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
             .allowMainThreadQueries()
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .addCallback(callback)
             .build()
 

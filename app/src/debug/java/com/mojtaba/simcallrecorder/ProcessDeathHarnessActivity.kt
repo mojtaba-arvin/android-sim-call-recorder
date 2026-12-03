@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * Debug-only host-driven process-death harness. The host kills the entire app process between
@@ -91,10 +92,35 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         startAutomaticCapture()
         val active = awaitActiveRecord()
         awaitPartialFile(active)
-        val recovered = awaitRecordsWithInterruptedCount(2)
-        val interrupted = recovered.filter { it.status == STATUS_INTERRUPTED }.sortedBy { it.id }
-        val windowOne = interrupted[0]
-        val windowTwo = interrupted[1]
+        val afterRecovery = try {
+            withTimeout(30_000) {
+                sdk.observeRecordings(CallRecordFilter()).first { records ->
+                    records.any { it.id < active.id && it.status == STATUS_RECOVERED } &&
+                        records.any { it.id < active.id && it.status == STATUS_INTERRUPTED }
+                }
+            }
+        } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
+            // Preserve the strict acceptance gate, but make the next failure actionable:
+            // distinguish a missing promoted WAV/sidecar from a rejected digest or state update.
+            sdk.observeRecordings(CallRecordFilter()).first().forEach { record ->
+                val wav = File(record.filePath)
+                val digestSidecar = File(record.filePath + ".sha256")
+                Log.e(
+                    TAG,
+                    "RECOVERY_DIAGNOSTIC id=${record.id} status=${record.status} " +
+                        "wavExists=${wav.isFile} wavBytes=${wav.length()} " +
+                        "digestSidecarExists=${digestSidecar.isFile} " +
+                        "persistedDigestPresent=${!record.fileSha256.isNullOrBlank()}",
+                )
+            }
+            throw timeout
+        }
+        val priorRows = afterRecovery.filter { it.id < active.id }
+        val windowTwo = priorRows.filter { it.status == STATUS_RECOVERED }.maxByOrNull { it.id }
+            ?: error("Crash-window-2 valid promoted WAV was not recovered.")
+        val windowOne = priorRows.filter { it.status == STATUS_INTERRUPTED && it.id < windowTwo.id }
+            .maxByOrNull { it.id }
+            ?: error("Crash-window-1 stale session was not retained as interrupted.")
 
         check(!File(windowOne.filePath).exists()) { "Crash-window-1 unexpectedly has a finalized WAV." }
         check(!File(windowOne.filePath + ".part").exists()) { "Crash-window-1 .part survived recovery." }
@@ -104,11 +130,22 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             "Crash-window-2 preserved file does not have a RIFF header."
         }
         check(!File(windowTwo.filePath + ".part").exists()) { "Crash-window-2 left a stale .part file." }
-        Log.i(TAG, "WINDOW2_RECOVERED id=${windowTwo.id} preserved=${promoted.absolutePath}")
+        check(windowTwo.dataBytes > 0L && (windowTwo.durationMillis ?: 0L) > 0L) {
+            "Crash-window-2 recovered metadata does not describe the WAV payload."
+        }
+        val expectedDigest = windowTwo.fileSha256
+            ?: error("Crash-window-2 recovered WAV has no persisted SHA-256.")
+        check(expectedDigest.matches(Regex("[0-9a-f]{64}"))) {
+            "Crash-window-2 recovered WAV digest is malformed."
+        }
+        check(sha256(promoted) == expectedDigest) {
+            "Crash-window-2 recovered WAV does not match its persisted SHA-256."
+        }
+        Log.i(TAG, "WINDOW2_RECOVERED id=${windowTwo.id} verifiedSha256=true preserved=${promoted.absolutePath}")
 
         val afterStart = sdk.observeRecordings(CallRecordFilter()).first()
         check(afterStart.single { it.id == windowOne.id }.status == STATUS_INTERRUPTED)
-        check(afterStart.single { it.id == windowTwo.id }.status == STATUS_INTERRUPTED)
+        check(afterStart.single { it.id == windowTwo.id }.status == STATUS_RECOVERED)
         check(afterStart.single { it.id == active.id }.status == STATUS_RECORDING)
         Log.i(TAG, "RECOVERY_CAPTURE_RACE_PASSED activeId=${active.id}")
 
@@ -221,6 +258,19 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         }
     }
 
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count > 0) digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     private suspend fun awaitRecordsWithInterruptedCount(count: Int): List<CallRecord> =
         withTimeout(30_000) {
             sdk.observeRecordings(CallRecordFilter()).first { records ->
@@ -247,6 +297,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             "com.mojtaba.simcallrecorder.extra.TEST_CRASH_AFTER_PROMOTION"
         const val STATUS_RECORDING = "RECORDING"
         const val STATUS_INTERRUPTED = "INTERRUPTED"
+        const val STATUS_RECOVERED = "RECOVERED"
         const val STATUS_COMPLETED = "COMPLETED"
     }
 }

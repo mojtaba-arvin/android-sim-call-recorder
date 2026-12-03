@@ -3,6 +3,7 @@ package com.mojtaba.simcallrecorder.recording
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,6 +48,8 @@ class WavPcmFileWriterTest {
         assertFalse(result.isSilent)
         assertArrayEquals(pcm, bytes.copyOfRange(44, bytes.size))
         assertFalse(File(destination.parentFile, destination.name + ".part").exists())
+        val expectedDigest = sha256(bytes)
+        assertEquals(expectedDigest, File(destination.parentFile, destination.name + ".sha256").readText())
     }
 
     @Test
@@ -165,6 +168,9 @@ class WavPcmFileWriterTest {
         assertEquals("RIFF", String(destination.readBytes(), 0, 4, Charsets.US_ASCII))
         assertArrayEquals(pcm, destination.readBytes().copyOfRange(44, 46))
     }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun readIntLittleEndian(bytes: ByteArray, offset: Int): Int =
         (bytes[offset].toInt() and 0xff) or

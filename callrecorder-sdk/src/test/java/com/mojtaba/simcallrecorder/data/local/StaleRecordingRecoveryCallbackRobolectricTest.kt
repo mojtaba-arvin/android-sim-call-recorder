@@ -5,6 +5,7 @@ import com.mojtaba.simcallrecorder.recording.WavPcmFileWriter
 import java.io.ByteArrayInputStream
 import com.mojtaba.simcallrecorder.data.local.entity.CallRecordEntity
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -63,8 +64,17 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
         // Models a crash after the temporary file was promoted but before the Room commit.
         val promotedBeforeCommitWav = File(recordingDirectory, "promoted-before-commit.wav")
         WavPcmFileWriter.copyPcm(
-            ByteArrayInputStream(byteArrayOf(1, 0, 2, 0)),
+            ByteArrayInputStream(ByteArray(192_000)),
             promotedBeforeCommitWav,
+            sampleRate = 48_000,
+            channels = 2,
+        )
+        // A previously interrupted row can still own a fully promoted, digest-staged WAV.
+        // Recovery must trust the verified file + sidecar, not one exact failure-reason string.
+        val interruptedWithPromotedWav = File(recordingDirectory, "interrupted-promoted.wav")
+        WavPcmFileWriter.copyPcm(
+            ByteArrayInputStream(ByteArray(192_000)),
+            interruptedWithPromotedWav,
             sampleRate = 48_000,
             channels = 2,
         )
@@ -86,6 +96,10 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
             previousProcessDatabase.callRecordDao().insert(
                 record(promotedBeforeCommitWav, status = "RECORDING", startedAt = 300L),
             )
+            previousProcessDatabase.callRecordDao().insert(
+                record(interruptedWithPromotedWav, status = "INTERRUPTED", startedAt = 400L)
+                    .copy(failureReason = "Service stop interrupted metadata finalization"),
+            )
         } finally {
             previousProcessDatabase.close()
         }
@@ -97,17 +111,140 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
 
         val records = database!!.callRecordDao().observeAll().first()
 
-        assertEquals(3, records.size)
+        assertEquals(4, records.size)
         assertEquals("INTERRUPTED", records.single { it.startedAtEpochMillis == 100L }.status)
         assertEquals("COMPLETED", records.single { it.startedAtEpochMillis == 200L }.status)
-        assertEquals("INTERRUPTED", records.single { it.startedAtEpochMillis == 300L }.status)
+        val recovered = records.single { it.startedAtEpochMillis == 300L }
+        assertEquals("RECOVERED", recovered.status)
+        assertEquals(1_000L, recovered.durationMillis)
+        assertEquals(192_000L, recovered.dataBytes)
+        assertEquals(48_000, recovered.sampleRate)
+        assertEquals(2, recovered.channelCount)
+        assertEquals(true, recovered.isSilent)
+        assertEquals(64, recovered.fileSha256?.length)
+        assertEquals("Recovered after interruption; WAV integrity verified", recovered.failureReason)
         assertFalse(activePart.exists())
         assertFalse(orphanPart.exists())
         assertFalse(completedPart.exists())
         assertTrue(completedWav.exists())
         assertTrue(promotedBeforeCommitWav.exists())
         assertEquals("RIFF", promotedBeforeCommitWav.readBytes().let { String(it, 0, 4, Charsets.US_ASCII) })
+        assertFalse(File(recordingDirectory, promotedBeforeCommitWav.name + ".sha256").exists())
+        val recoveredInterrupted = records.single { it.startedAtEpochMillis == 400L }
+        assertEquals("RECOVERED", recoveredInterrupted.status)
+        assertEquals(64, recoveredInterrupted.fileSha256?.length)
+        assertEquals("Recovered after interruption; WAV integrity verified", recoveredInterrupted.failureReason)
+        assertFalse(File(recordingDirectory, interruptedWithPromotedWav.name + ".sha256").exists())
+        assertTrue(interruptedWithPromotedWav.isFile)
         assertTrue(unrelated.exists())
+    }
+
+    @Test
+    fun recoveryAcceptsPrivateDirectoryAliasesButRejectsFinalComponentSymlinks() = runBlocking {
+        val aliasDirectory = File(context.cacheDir, "recordings-private-alias")
+        Files.deleteIfExists(aliasDirectory.toPath())
+        Files.createSymbolicLink(aliasDirectory.toPath(), recordingDirectory.canonicalFile.toPath())
+        try {
+            val aliasedWav = File(aliasDirectory, "aliased-promoted.wav")
+            WavPcmFileWriter.copyPcm(
+                ByteArrayInputStream(ByteArray(32_000)),
+                aliasedWav,
+                sampleRate = 16_000,
+                channels = 1,
+            )
+            assertTrue(aliasedWav.isFile)
+            assertTrue(aliasedWav.absoluteFile != aliasedWav.canonicalFile)
+            assertEquals(recordingDirectory.canonicalFile, aliasedWav.canonicalFile.parentFile)
+
+            val symlinkTarget = File(recordingDirectory, "symlink-target.wav")
+            WavPcmFileWriter.copyPcm(
+                ByteArrayInputStream(ByteArray(32_000)),
+                symlinkTarget,
+                sampleRate = 16_000,
+                channels = 1,
+            )
+            val finalComponentSymlink = File(recordingDirectory, "final-component-link.wav")
+            Files.createSymbolicLink(finalComponentSymlink.toPath(), symlinkTarget.toPath())
+
+            val previousProcessDatabase = Room.databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                databaseFile.name,
+            ).allowMainThreadQueries().build()
+            try {
+                previousProcessDatabase.callRecordDao().insert(
+                    record(aliasedWav, status = "INTERRUPTED", startedAt = 500L)
+                        .copy(failureReason = "Service stop interrupted metadata finalization"),
+                )
+                previousProcessDatabase.callRecordDao().insert(
+                    record(finalComponentSymlink, status = "INTERRUPTED", startedAt = 600L)
+                        .copy(failureReason = "Service stop interrupted metadata finalization"),
+                )
+            } finally {
+                previousProcessDatabase.close()
+            }
+
+            database = Room.databaseBuilder(context, AppDatabase::class.java, databaseFile.name)
+                .allowMainThreadQueries()
+                .addCallback(StaleRecordingRecoveryCallback(recordingDirectory))
+                .build()
+
+            val rows = database!!.callRecordDao().observeAll().first()
+            val recovered = rows.single { it.startedAtEpochMillis == 500L }
+            val symlinkRow = rows.single { it.startedAtEpochMillis == 600L }
+            assertEquals("RECOVERED", recovered.status)
+            assertEquals(64, recovered.fileSha256?.length)
+            assertTrue(aliasedWav.isFile)
+            assertFalse(File(recordingDirectory, aliasedWav.name + ".sha256").exists())
+
+            assertEquals("INTERRUPTED", symlinkRow.status)
+            assertTrue(symlinkTarget.isFile)
+            assertTrue(File(recordingDirectory, symlinkTarget.name + ".sha256").isFile)
+        } finally {
+            Files.deleteIfExists(aliasDirectory.toPath())
+        }
+    }
+
+    @Test
+    fun payloadTamperingAfterPromotionPreventsCrashRecovery() = runBlocking {
+        val promoted = File(recordingDirectory, "tampered.wav")
+        WavPcmFileWriter.copyPcm(
+            ByteArrayInputStream(ByteArray(192_000)),
+            promoted,
+            sampleRate = 48_000,
+            channels = 2,
+        )
+        // Preserve the RIFF header and exact byte count while changing a PCM payload byte.
+        java.io.RandomAccessFile(promoted, "rw").use { wav ->
+            wav.seek(44L)
+            wav.write(1)
+        }
+        val sidecar = File(recordingDirectory, promoted.name + ".sha256")
+        assertTrue(sidecar.isFile)
+
+        val previousProcessDatabase = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            databaseFile.name,
+        ).allowMainThreadQueries().build()
+        try {
+            previousProcessDatabase.callRecordDao().insert(
+                record(promoted, status = "RECORDING", startedAt = 350L),
+            )
+        } finally {
+            previousProcessDatabase.close()
+        }
+
+        database = Room.databaseBuilder(context, AppDatabase::class.java, databaseFile.name)
+            .allowMainThreadQueries()
+            .addCallback(StaleRecordingRecoveryCallback(recordingDirectory))
+            .build()
+
+        val row = database!!.callRecordDao().observeAll().first().single()
+        assertEquals("INTERRUPTED", row.status)
+        assertTrue(promoted.isFile)
+        assertTrue(sidecar.isFile)
+        assertEquals(null, row.fileSha256)
     }
 
     @Test
