@@ -469,8 +469,9 @@ class MainActivity : ComponentActivity() {
         }
         val expectedRoot = File(filesDir, "recordings").canonicalFile
         val supplied = File(record.filePath)
-        val source = runCatching { supplied.canonicalFile }.getOrNull()
-        if (source == null || supplied.absoluteFile != source || source.parentFile != expectedRoot ||
+        val candidate = if (supplied.isAbsolute) supplied else File(expectedRoot, record.filePath)
+        val source = runCatching { candidate.canonicalFile }.getOrNull()
+        if (source == null || candidate.absoluteFile != source || source.parentFile != expectedRoot ||
             !source.isFile || !source.canRead() || !source.extension.equals("wav", ignoreCase = true)
         ) {
             importedAudioStatus = "The app-private recording source is missing or unsafe; no export was started."
