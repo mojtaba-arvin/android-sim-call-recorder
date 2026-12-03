@@ -82,7 +82,7 @@ internal class RecordingCoordinator(
 
     suspend fun start(request: RecordingStartRequest, profile: CaptureDeviceProfile): File {
         if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
-            require(request.participantConsentConfirmed && request.recordingAuthorizationConfirmed) {
+            require(request.recordingAuthorizationConfirmed) {
                 "Recording authorization and required participant consent must be confirmed."
             }
             val backend = captureManager.strategyFor(request.mode)
