@@ -19,6 +19,7 @@ internal data class CallRecordEntity(
     val durationMillis: Long?,
     /** Nullable: call-state APIs intentionally do not expose a number on every supported API. */
     val phoneNumber: String?,
+    /** -1 is reserved for EXTERNAL_PROVIDER records with no SIM association. */
     val simSlotIndex: Int,
     /** Absolute path under the app-private filesDir/recordings directory. */
     val filePath: String,
