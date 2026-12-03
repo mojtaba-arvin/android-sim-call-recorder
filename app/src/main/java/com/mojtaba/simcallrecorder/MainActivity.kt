@@ -105,7 +105,13 @@ class MainActivity : ComponentActivity() {
         audioInputDiagnostics = recorderSdk.audioInputDiagnostics.value
         secureRecordingStateStore = SecureRecordingStateStore(this)
         importedAudioStore = ImportedAudioStore(filesDir)
-        lifecycleScope.launch { importedAudioItems = importedAudioStore.list() }
+        lifecycleScope.launch {
+            try {
+                importedAudioItems = importedAudioStore.list()
+            } catch (failure: Exception) {
+                importedAudioStatus = "Imported library metadata could not be read; existing audio files were preserved."
+            }
+        }
         val persistedRecordingState = secureRecordingStateStore.read()
         speakerphoneConsentConfirmed = persistedRecordingState.speakerphoneConsentConfirmed
         shizukuConsentConfirmed = persistedRecordingState.shizukuConsentConfirmed
@@ -235,17 +241,27 @@ class MainActivity : ComponentActivity() {
                         onOpenImportedAudio = { item ->
                             selectedImportedAudio = item
                             selectedImportedAudioFile = null
-                            lifecycleScope.launch { selectedImportedAudioFile = importedAudioStore.fileFor(item.id) }
+                            lifecycleScope.launch {
+                                try {
+                                    selectedImportedAudioFile = importedAudioStore.fileFor(item.id)
+                                } catch (failure: Exception) {
+                                    importedAudioStatus = "Imported library could not be verified; existing audio files were preserved."
+                                }
+                            }
                         },
                         onDeleteImportedAudio = { item ->
                             lifecycleScope.launch {
-                                val removed = importedAudioStore.delete(item.id)
-                                importedAudioItems = importedAudioStore.list()
-                                if (selectedImportedAudio?.id == item.id) {
-                                    selectedImportedAudio = null
-                                    selectedImportedAudioFile = null
+                                try {
+                                    val removed = importedAudioStore.delete(item.id)
+                                    importedAudioItems = importedAudioStore.list()
+                                    if (selectedImportedAudio?.id == item.id) {
+                                        selectedImportedAudio = null
+                                        selectedImportedAudioFile = null
+                                    }
+                                    importedAudioStatus = if (removed) "Imported audio deleted." else "Imported audio could not be deleted."
+                                } catch (failure: Exception) {
+                                    importedAudioStatus = "Delete failed; imported audio files were preserved."
                                 }
-                                importedAudioStatus = if (removed) "Imported audio deleted." else "Imported audio could not be deleted."
                             }
                         },
                         onFilterChanged = ::refreshRecords,
