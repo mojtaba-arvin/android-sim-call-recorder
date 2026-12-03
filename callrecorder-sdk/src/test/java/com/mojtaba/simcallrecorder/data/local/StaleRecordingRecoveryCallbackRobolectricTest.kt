@@ -140,7 +140,7 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
     }
 
     @Test
-    fun recoveryAcceptsPrivateFilesReachedThroughAndroidFilesDirAlias() = runBlocking {
+    fun recoveryAcceptsPrivateDirectoryAliasesButRejectsFinalComponentSymlinks() = runBlocking {
         val aliasDirectory = File(context.cacheDir, "recordings-private-alias")
         Files.deleteIfExists(aliasDirectory.toPath())
         Files.createSymbolicLink(aliasDirectory.toPath(), recordingDirectory.canonicalFile.toPath())
@@ -156,6 +156,16 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
             assertTrue(aliasedWav.absoluteFile != aliasedWav.canonicalFile)
             assertEquals(recordingDirectory.canonicalFile, aliasedWav.canonicalFile.parentFile)
 
+            val symlinkTarget = File(recordingDirectory, "symlink-target.wav")
+            WavPcmFileWriter.copyPcm(
+                ByteArrayInputStream(ByteArray(32_000)),
+                symlinkTarget,
+                sampleRate = 16_000,
+                channels = 1,
+            )
+            val finalComponentSymlink = File(recordingDirectory, "final-component-link.wav")
+            Files.createSymbolicLink(finalComponentSymlink.toPath(), symlinkTarget.toPath())
+
             val previousProcessDatabase = Room.databaseBuilder(
                 context,
                 AppDatabase::class.java,
@@ -164,6 +174,10 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
             try {
                 previousProcessDatabase.callRecordDao().insert(
                     record(aliasedWav, status = "INTERRUPTED", startedAt = 500L)
+                        .copy(failureReason = "Service stop interrupted metadata finalization"),
+                )
+                previousProcessDatabase.callRecordDao().insert(
+                    record(finalComponentSymlink, status = "INTERRUPTED", startedAt = 600L)
                         .copy(failureReason = "Service stop interrupted metadata finalization"),
                 )
             } finally {
@@ -175,11 +189,17 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
                 .addCallback(StaleRecordingRecoveryCallback(recordingDirectory))
                 .build()
 
-            val recovered = database!!.callRecordDao().observeAll().first().single()
+            val rows = database!!.callRecordDao().observeAll().first()
+            val recovered = rows.single { it.startedAtEpochMillis == 500L }
+            val symlinkRow = rows.single { it.startedAtEpochMillis == 600L }
             assertEquals("RECOVERED", recovered.status)
             assertEquals(64, recovered.fileSha256?.length)
             assertTrue(aliasedWav.isFile)
             assertFalse(File(recordingDirectory, aliasedWav.name + ".sha256").exists())
+
+            assertEquals("INTERRUPTED", symlinkRow.status)
+            assertTrue(symlinkTarget.isFile)
+            assertTrue(File(recordingDirectory, symlinkTarget.name + ".sha256").isFile)
         } finally {
             Files.deleteIfExists(aliasDirectory.toPath())
         }
