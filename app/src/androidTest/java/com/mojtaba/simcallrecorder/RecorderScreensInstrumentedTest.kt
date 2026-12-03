@@ -171,8 +171,8 @@ class RecorderScreensInstrumentedTest {
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Recovered after interruption · WAV integrity verified").assertIsDisplayed()
-            composeRule.onNodeWithText("Play").assertIsDisplayed()
-            composeRule.onNodeWithText("Delete recording").assertIsDisplayed()
+            composeRule.onNodeWithText("Play").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithText("Delete recording").performScrollTo().assertIsDisplayed()
         } finally {
             audioFile.delete()
         }
