@@ -3,8 +3,7 @@
 This is the human-reviewed contract index for the first public Capture Provider extension.
 The Kotlin Gradle plugin's built-in ABI validation is configured for the SDK package. CI runs
 `updateKotlinAbi` to bootstrap the dump. Commit that generated ABI file and switch CI to
-`checkKotlinAbi` before treating binary compatibility validation as active. Issue #152 remains open until that baseline is checked
-in and the Shizuku-free core artifact is verified.
+`checkKotlinAbi` before treating binary compatibility validation as active. Issue #176 delivered the SPI. Issues #171 (generated ABI enforcement) and #167 (optional Shizuku artifact) remain separate pre-1.0 requirements.
 
 Package: com.mojtaba.simcallrecorder.sdk
 
@@ -39,3 +38,9 @@ Compatibility policy:
 - Provider IDs are persistent identifiers and must not be renamed after publication.
 - Never expose absolute paths, phone numbers, SIM identifiers, Shizuku classes or internal
   repository/DI types as mandatory provider API.
+
+SDK-owned provider lifecycle additions:
+- SimCallRecorderSdk.createStartProviderRecordingIntent(providerId, request): Intent
+- SimCallRecorderSdk.createCancelProviderRecordingIntent(): Intent
+- SimCallRecorderSdk.createStopRecordingIntent(): Intent (shared Stop action)
+- RecordingMode.EXTERNAL_PROVIDER (provider recordings carry no SIM-slot metadata)
