@@ -61,6 +61,7 @@ internal class CallRecordingForegroundService : Service() {
     @Volatile private var automaticArmed = false
     @Volatile private var stopRequestedDuringStart = false
     @Volatile private var cancelRequestedDuringStart = false
+    @Volatile private var pendingStartMode: RecordingMode? = null
     @Volatile private var crashAfterPromotionForTest = false
     @Volatile private var serviceDestroyed = false
     private var activeMode: RecordingMode? = null
@@ -111,7 +112,9 @@ internal class CallRecordingForegroundService : Service() {
             ACTION_CANCEL_PROVIDER -> {
                 when (stateMachine.state) {
                     RecordingServiceStateMachine.State.RECORDING -> cancelProviderCapture(startId)
-                    RecordingServiceStateMachine.State.STARTING -> cancelRequestedDuringStart = true
+                    RecordingServiceStateMachine.State.STARTING -> {
+                        if (pendingStartMode == RecordingMode.EXTERNAL_PROVIDER) cancelRequestedDuringStart = true
+                    }
                     RecordingServiceStateMachine.State.STOPPING -> Unit
                     else -> {
                         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -380,6 +383,7 @@ internal class CallRecordingForegroundService : Service() {
         // leak into this new session and immediately stop a successful retry.
         stopRequestedDuringStart = false
         cancelRequestedDuringStart = false
+        pendingStartMode = request.mode
 
         serviceScope.launch {
             var startedMode: RecordingMode? = null
@@ -440,6 +444,7 @@ internal class CallRecordingForegroundService : Service() {
                 )
                 activeRecordId = insertedRecordId
                 check(stateMachine.recordingStarted()) { "Recording state transition was rejected." }
+                pendingStartMode = null
                 val fallbackLabel = selectedFallbackReason?.let { " · fallback: $it" }.orEmpty()
                 val sourceLabel = if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
                     "provider ${request.providerId}"
@@ -502,6 +507,7 @@ internal class CallRecordingForegroundService : Service() {
                 // STARTING has not transferred ownership to the normal stop path. Once the
                 // state reaches RECORDING, compete for the same STOPPING transition used by
                 // onDestroy()/user stop so exactly one path owns backend finalization.
+                pendingStartMode = null
                 val ownsCleanup = stateMachine.beginFailureCleanup()
                 if (startedMode == null || ownsCleanup) {
                     val cleanupMode = startedMode ?: request.mode
@@ -548,6 +554,7 @@ internal class CallRecordingForegroundService : Service() {
                 // A failure after recordingStarted() must claim the same STOPPING transition
                 // as user/call-end teardown. If another path already owns STOPPING, leave its
                 // backend finalization and Room commit untouched.
+                pendingStartMode = null
                 val ownsCleanup = stateMachine.beginFailureCleanup()
                 if (ownsCleanup) {
                     // onDestroy() cancels serviceScope. Keep backend stop and the matching Room
