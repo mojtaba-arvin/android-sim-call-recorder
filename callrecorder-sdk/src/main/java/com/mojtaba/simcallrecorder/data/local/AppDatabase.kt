@@ -140,7 +140,7 @@ internal class StaleRecordingRecoveryCallback(
                 val metadata = try {
                     FinalizedWavInspector.inspect(file, expectedSha256)
                 } catch (failure: Exception) {
-                    skipped("wav_inspection_failed:${failure.javaClass.simpleName}:${failure.message ?: "no_message"}")
+                    skipped("wav_inspection_failed:${failure.javaClass.simpleName}")
                     continue
                 }
                 db.execSQL(
