@@ -258,6 +258,56 @@ class DefaultCallRecordRepositoryRobolectricTest {
     }
 
     @Test
+    fun refusesCompletionWhenPayloadChangesAfterWriterDigestWasStaged() = runBlocking {
+        val folder = File(context.filesDir, "recordings").apply { mkdirs() }
+        val audio = File(folder, "tampered-before-commit.wav")
+        val capture = WavPcmFileWriter.copyPcm(
+            ByteArrayInputStream(byteArrayOf(1, 0, 2, 0)),
+            audio,
+            sampleRate = 48_000,
+            channels = 2,
+        )
+        val id = repository.createActiveRecording(
+            CallRecord(
+                startedAtEpochMillis = 100_000L,
+                durationMillis = null,
+                phoneNumber = null,
+                simSlotIndex = 0,
+                filePath = audio.absolutePath,
+                recordingMode = "SHIZUKU_VOICE_CALL",
+                audioSource = "VOICE_CALL",
+                sampleRate = 48_000,
+                channelCount = 2,
+                dataBytes = 0L,
+                peakSample = 0,
+                rmsSample = 0,
+                isSilent = null,
+                status = "RECORDING",
+                failureReason = null,
+            ),
+        )
+        java.io.RandomAccessFile(audio, "rw").use { file ->
+            file.seek(44L)
+            file.write(9)
+        }
+
+        assertFalse(
+            repository.completeRecording(
+                id,
+                CallRecordCompletion(
+                    durationMillis = 1_000L,
+                    dataBytes = capture.dataBytes,
+                    peakSample = capture.peakSample,
+                    rmsSample = capture.rmsSample,
+                    isSilent = capture.isSilent,
+                ),
+            ),
+        )
+        assertEquals("RECORDING", database.callRecordDao().findById(id)?.status)
+        assertTrue(File(folder, audio.name + ".sha256").isFile)
+    }
+
+    @Test
     fun activeRecordingCannotBeDeletedWhileCaptureMayStillBeWriting() = runBlocking {
         val folder = File(context.filesDir, "recordings").apply { mkdirs() }
         val audio = File(folder, "active.wav").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
@@ -434,6 +484,7 @@ class DefaultCallRecordRepositoryRobolectricTest {
             val recovered = currentProcessDatabase.callRecordDao().findById(staleId)
             assertEquals("RECOVERED", recovered?.status)
             assertEquals(64, recovered?.fileSha256?.length)
+            assertFalse(File(folder, promotedWav.name + ".sha256").exists())
             assertTrue("A promoted WAV must survive the Room-commit crash window.", promotedWav.isFile)
             assertEquals("RIFF", promotedWav.readBytes().let { String(it, 0, 4, Charsets.US_ASCII) })
             assertFalse("An orphaned partial WAV from the old process must be removed.", orphanPart.exists())
