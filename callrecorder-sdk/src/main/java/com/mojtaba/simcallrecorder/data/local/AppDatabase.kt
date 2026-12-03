@@ -126,7 +126,7 @@ internal class StaleRecordingRecoveryCallback(
                       AND status = 'INTERRUPTED'
                       AND failureReason = ?
                     """.trimIndent(),
-                    arrayOf(
+                    arrayOf<Any?>(
                         metadata.durationMillis,
                         metadata.dataBytes,
                         metadata.sampleRateHz,
