@@ -8,6 +8,7 @@ import com.mojtaba.simcallrecorder.sdk.CaptureRequest
 import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
@@ -40,7 +41,8 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         val channels = request.providerChannelCount
             ?: throw IllegalArgumentException("Provider channel count is required.")
         val format = CaptureAudioFormat(sampleRateHz = sampleRate, channelCount = channels)
-        val session = registry.start(
+        val session = withTimeout(PROVIDER_START_TIMEOUT_MILLIS) {
+            registry.start(
             providerId,
             CaptureRequest(
                 audioFormat = format,
@@ -49,7 +51,8 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
                     participantConsentConfirmed = request.participantConsentConfirmed,
                 ),
             ),
-        )
+            )
+        }
         val file = try {
             RecordingFileFactory.create(File(context.filesDir, "recordings"), "provider")
         } catch (failure: Throwable) {
@@ -73,7 +76,7 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         activeSession = null
         destination = null
         try {
-            val output = session.stop() ?: run {
+            val output = withTimeout(PROVIDER_STOP_TIMEOUT_MILLIS) { session.stop() } ?: run {
                 file.delete()
                 return@withLock null
             }
@@ -106,11 +109,17 @@ internal class ExternalCaptureProviderBackend @Inject constructor(
         destination = null
         activeProviderId = null
         try {
-            session?.cancel()
+            if (session != null) withTimeout(PROVIDER_CANCEL_TIMEOUT_MILLIS) { session.cancel() }
         } finally {
             file?.delete()
             file?.let { File(it.parentFile, it.name + WavPcmFileWriter.DIGEST_SUFFIX).delete() }
             file?.let { File(it.parentFile, it.name + ".part").delete() }
         }
+    }
+
+    private companion object {
+        const val PROVIDER_START_TIMEOUT_MILLIS = 15_000L
+        const val PROVIDER_STOP_TIMEOUT_MILLIS = 30_000L
+        const val PROVIDER_CANCEL_TIMEOUT_MILLIS = 5_000L
     }
 }
