@@ -27,7 +27,7 @@ class ImportedAudioStore(
     privateDirectory: File,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
 ) {
-    var integrityWarning: String? = null
+    internal var integrityWarning: String? = null
         private set
 
     private val directory = File(privateDirectory, DIRECTORY_NAME)
