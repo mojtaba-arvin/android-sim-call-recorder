@@ -23,9 +23,9 @@ internal abstract class AppDatabase : RoomDatabase() {
 }
 
 /**
- * Marks sessions left active by a previous app process as interrupted when this process first
- * opens the database. This must not be called from Activity.onCreate: an Activity can be
- * recreated while a foreground recording service in the same process is still writing audio.
+ * Marks sessions left active by a previous app process as interrupted, then recovers any
+ * already-promoted WAV whose complete PCM structure and digest can be verified. This must not
+ * run from Activity.onCreate: an Activity can be recreated while a foreground service is writing.
  *
  * Room may invoke onOpen again if its database connection is reopened. Keep the recovery
  * idempotent for the lifetime of this callback (the database is a process singleton).
