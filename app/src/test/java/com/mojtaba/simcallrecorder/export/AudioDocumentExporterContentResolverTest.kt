@@ -1,5 +1,6 @@
 package com.mojtaba.simcallrecorder.export
 
+import android.app.Activity
 import android.content.ContentProvider
 import android.content.Intent
 import android.content.ContentValues
@@ -17,6 +18,7 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -24,6 +26,7 @@ import org.junit.runner.RunWith
 import kotlinx.coroutines.test.runTest
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import com.mojtaba.simcallrecorder.library.ImportedAudioStore
 
 @RunWith(RobolectricTestRunner::class)
 class AudioDocumentExporterContentResolverTest {
@@ -40,6 +43,39 @@ class AudioDocumentExporterContentResolverTest {
         assertEquals("audio/wav", intent.type)
         assertEquals("recording-20261203-100000-sim1.wav", intent.getStringExtra(Intent.EXTRA_TITLE))
         assertEquals(true, intent.categories?.contains(Intent.CATEGORY_OPENABLE))
+    }
+
+    @Test
+    fun openDocumentContractRequestsUserSelectedOpenableAudioAndRepresentsCancellation() {
+        val context = RuntimeEnvironment.getApplication<Context>()
+        val contract = ActivityResultContracts.OpenDocument()
+        val intent = contract.createIntent(context, arrayOf("audio/*"))
+
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+        assertEquals("audio/*", intent.type)
+        assertEquals(true, intent.categories?.contains(Intent.CATEGORY_OPENABLE))
+        assertNull(contract.parseResult(Activity.RESULT_CANCELED, null))
+    }
+
+    @Test
+    fun importedAudioStoreCopiesASelectedContentProviderDocumentIntoPrivateStorage() = runTest {
+        val sourceBytes = pcmWav()
+        val selectedDocument = temporaryFolder.newFile("selected.wav").apply { writeBytes(sourceBytes) }
+        val context = RuntimeEnvironment.getApplication<Context>()
+        val resolver = MockContentResolver(context)
+        val provider = FileBackedDocumentProvider(selectedDocument)
+        provider.attachInfo(context, ProviderInfo().apply { authority = AUTHORITY })
+        resolver.addProvider(AUTHORITY, provider)
+        val store = ImportedAudioStore(File(temporaryFolder.root, "private-library"))
+
+        val imported = store.importDocument(Uri.parse("content://$AUTHORITY/selected.wav"), resolver)
+        val storedFile = store.fileFor(imported.id)
+
+        assertEquals("Imported audio", imported.displayName)
+        assertEquals(sha256(sourceBytes), imported.sha256)
+        assertArrayEquals(sourceBytes, storedFile!!.readBytes())
+        assertEquals(imported, store.list().single())
+        assertArrayEquals(sourceBytes, selectedDocument.readBytes())
     }
 
     @Test
