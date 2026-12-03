@@ -227,4 +227,24 @@ class RecordingServiceStateMachineTest {
         assertEquals(RecordingServiceStateMachine.State.IDLE, machine.state)
     }
 
+    @Test
+    fun providerRecordingAuthorizationCanBeSeparateFromParticipantConsentPolicy() {
+        val machine = RecordingServiceStateMachine()
+        val request = RecordingStartRequest(
+            mode = RecordingMode.EXTERNAL_PROVIDER,
+            callState = CallState.IDLE,
+            simSlotIndex = -1,
+            participantConsentConfirmed = false,
+            providerId = "test.authorization-only-provider",
+            providerSampleRateHz = 16_000,
+            providerChannelCount = 1,
+            recordingAuthorizationConfirmed = true,
+        )
+
+        assertTrue(machine.beginStart(request))
+        assertTrue(machine.recordingStarted())
+        assertTrue(machine.beginStop())
+        machine.stopCompleted()
+    }
+
 }
