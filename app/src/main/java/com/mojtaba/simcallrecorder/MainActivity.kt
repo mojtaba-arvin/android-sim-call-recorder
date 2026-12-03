@@ -137,37 +137,7 @@ class MainActivity : ComponentActivity() {
         permissionLauncher = registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { grants ->
-            exportAudioLauncher = registerForActivityResult(
-            ActivityResultContracts.CreateDocument("audio/wav"),
-        ) { uri ->
-            val pending = pendingAudioExport
-            pendingAudioExport = null
-            if (uri == null) {
-                importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
-            } else if (pending == null) {
-                importedAudioStatus = "Export request expired; original audio and metadata were unchanged."
-            } else {
-                lifecycleScope.launch {
-                    importedAudioStatus = "Verifying and exporting WAV…"
-                    try {
-                        val receipt = AudioDocumentExporter(contentResolver).export(
-                            source = pending.source,
-                            expectedSha256 = pending.expectedSha256,
-                            destination = uri,
-                        )
-                        importedAudioStatus = "Exported ${pending.suggestedName}: ${receipt.byteCount} bytes copied; SHA-256 matched."
-                    } catch (cancelled: CancellationException) {
-                        importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
-                        throw cancelled
-                    } catch (failure: Exception) {
-                        importedAudioStatus = "Export failed; original audio and metadata were preserved. " +
-                            (failure.message ?: "Destination verification failed.")
-                    }
-                }
-            }
-        }
-
-        automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
+            automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
             refreshPermissionState()
             refreshDiagnostics()
             recorderSdk.refreshShizukuConnection()
@@ -235,6 +205,36 @@ class MainActivity : ComponentActivity() {
                         throw cancelled
                     } catch (failure: Exception) {
                         importedAudioStatus = "Import failed: " + (failure.message ?: "unsupported or unreadable audio")
+                    }
+                }
+            }
+        }
+
+        exportAudioLauncher = registerForActivityResult(
+            ActivityResultContracts.CreateDocument("audio/wav"),
+        ) { uri ->
+            val pending = pendingAudioExport
+            pendingAudioExport = null
+            if (uri == null) {
+                importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
+            } else if (pending == null) {
+                importedAudioStatus = "Export request expired; original audio and metadata were unchanged."
+            } else {
+                lifecycleScope.launch {
+                    importedAudioStatus = "Verifying and exporting WAV…"
+                    try {
+                        val receipt = AudioDocumentExporter(contentResolver).export(
+                            source = pending.source,
+                            expectedSha256 = pending.expectedSha256,
+                            destination = uri,
+                        )
+                        importedAudioStatus = "Exported ${pending.suggestedName}: ${receipt.byteCount} bytes copied; SHA-256 matched."
+                    } catch (cancelled: CancellationException) {
+                        importedAudioStatus = "Export cancelled. Original audio and metadata were unchanged."
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        importedAudioStatus = "Export failed; original audio and metadata were preserved. " +
+                            (failure.message ?: "Destination verification failed.")
                     }
                 }
             }
