@@ -108,7 +108,7 @@ private data class VerifiedPcmWav(val byteCount: Long, val sha256: String)
 
 /** Strictly accepts the same canonical RIFF/WAVE PCM16 layout as the offline import store. */
 private object PcmWavVerifier {
-    fun inspect(file: File, expectedSha256: String?): VerifiedPcmWav {
+    suspend fun inspect(file: File, expectedSha256: String?): VerifiedPcmWav {
         if (!file.isFile || !file.canRead() || file.length() !in (HEADER_BYTES + 1)..MAX_RIFF_FILE_BYTES) {
             throw IOException("The source WAV is missing, unreadable, empty or outside the RIFF size limit.")
         }
@@ -163,11 +163,12 @@ private object PcmWavVerifier {
         return VerifiedPcmWav(file.length(), actualSha256)
     }
 
-    private fun sha256(file: File): String {
+    private suspend fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
             val buffer = ByteArray(64 * 1024)
             while (true) {
+                currentCoroutineContext().ensureActive()
                 val count = input.read(buffer)
                 if (count < 0) break
                 if (count > 0) digest.update(buffer, 0, count)
