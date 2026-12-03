@@ -106,6 +106,7 @@ class CallRecordDaoRobolectricTest {
         assertEquals("COMPLETED", completed?.status)
         assertEquals(8_500L, completed?.durationMillis)
         assertEquals(false, completed?.isSilent)
+        assertEquals("a".repeat(64), completed?.fileSha256)
 
         assertEquals(1, dao.deleteById(id))
         assertNull(dao.findById(id))
