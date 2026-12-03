@@ -2,12 +2,14 @@ package com.mojtaba.simcallrecorder.library
 
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +34,49 @@ class ImportedAudioStoreTest {
         assertEquals(64, item.sha256.length)
         assertEquals(item, store.list().single())
         assertNotNull(store.fileFor(item.id))
+    }
+
+    @Test
+    fun identicalImportsAndDuplicateNamesRemainSeparateWithoutOverwriting() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val store = ImportedAudioStore(context.filesDir)
+        val first = store.importFromStream(ByteArrayInputStream(pcmWav()), "same name.wav")
+        val second = store.importFromStream(ByteArrayInputStream(pcmWav()), "same name.wav")
+
+        assertNotEquals(first.id, second.id)
+        assertEquals(first.displayName, second.displayName)
+        assertEquals(first.sha256, second.sha256)
+        assertEquals(2, store.list().size)
+        assertNotEquals(store.fileFor(first.id), store.fileFor(second.id))
+    }
+
+    @Test
+    fun streamsLargeWavWithoutMaterializingTheWholeInput() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val store = ImportedAudioStore(context.filesDir)
+        val payloadBytes = 8 * 1024 * 1024
+        val item = store.importFromStream(GeneratedPcmWavInputStream(payloadBytes), "large.wav")
+        val file = store.fileFor(item.id)!!
+
+        assertEquals(44L + payloadBytes, item.byteCount)
+        assertEquals(44L + payloadBytes, file.length())
+        assertEquals(262_144L, item.durationMillis)
+        assertEquals(64, item.sha256.length)
+    }
+
+    @Test
+    fun corruptMetadataDoesNotDeleteOrRewritePrivateAudioFiles() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val originalBytes = pcmWav()
+        val store = ImportedAudioStore(context.filesDir)
+        val item = store.importFromStream(ByteArrayInputStream(originalBytes), "preserve.wav")
+        val file = store.fileFor(item.id)!!
+        File(context.filesDir, "imported-audio-library.json").writeText("{not-json")
+
+        val reopenedStore = ImportedAudioStore(context.filesDir)
+        assertTrue(runCatching { reopenedStore.list() }.isFailure)
+        assertTrue(file.isFile)
+        assertEquals(originalBytes.toList(), file.readBytes().toList())
     }
 
     @Test
@@ -156,6 +201,48 @@ class ImportedAudioStoreTest {
         assertFalse(isWithinMaximumWavDuration(maximumPayload + 1L, byteRate))
         assertFalse(isWithinMaximumWavDuration(0L, byteRate))
         assertFalse(isWithinMaximumWavDuration(maximumPayload, 0L))
+    }
+
+    /** Generates a large canonical WAV incrementally; only the 44-byte header is retained. */
+    private class GeneratedPcmWavInputStream(payloadBytes: Int) : InputStream() {
+        private val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray(Charsets.US_ASCII))
+            putInt(36 + payloadBytes)
+            put("WAVE".toByteArray(Charsets.US_ASCII))
+            put("fmt ".toByteArray(Charsets.US_ASCII))
+            putInt(16)
+            putShort(1)
+            putShort(1)
+            putInt(16_000)
+            putInt(32_000)
+            putShort(2)
+            putShort(16)
+            put("data".toByteArray(Charsets.US_ASCII))
+            putInt(payloadBytes)
+        }.array()
+        private val totalBytes = header.size + payloadBytes
+        private var position = 0
+
+        override fun read(): Int {
+            if (position >= totalBytes) return -1
+            val value = if (position < header.size) header[position].toInt() and 0xff else 0
+            position++
+            return value
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            if (position >= totalBytes) return -1
+            val count = minOf(length, totalBytes - position)
+            val headerCount = minOf(count, (header.size - position).coerceAtLeast(0))
+            if (headerCount > 0) {
+                header.copyInto(buffer, offset, position, position + headerCount)
+            }
+            if (headerCount < count) {
+                buffer.fill(0, offset + headerCount, offset + count)
+            }
+            position += count
+            return count
+        }
     }
 
     private fun pcmWav(): ByteArray {
