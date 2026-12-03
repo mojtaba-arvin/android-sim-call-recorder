@@ -195,9 +195,7 @@ class MainActivity : ComponentActivity() {
                             ?: ("Imported " + item.displayName + "; SHA-256 verified.")
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
+                    } catch (failure: Exception) {
                         importedAudioStatus = "Import failed: " + (failure.message ?: "unsupported or unreadable audio")
                     }
                 }
@@ -260,8 +258,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
                                     selectedImportedAudio = null
                                     importedAudioStatus = "Imported library could not be verified; existing audio files were preserved."
                                 }
@@ -279,8 +277,8 @@ class MainActivity : ComponentActivity() {
                                     importedAudioStatus = importedAudioStore.integrityWarning
                                         ?: if (removed) "Imported audio deleted." else "Imported audio could not be deleted."
                                 } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
+                                    throw cancelled
+                                } catch (failure: Exception) {
                                     importedAudioStatus = "Delete failed; imported audio files were preserved."
                                 }
                             }
