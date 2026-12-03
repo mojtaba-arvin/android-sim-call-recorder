@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import javax.inject.Inject
 
 private data class PendingAudioExport(
@@ -482,7 +483,9 @@ class MainActivity : ComponentActivity() {
             importedAudioStatus = "Recording metadata is incomplete; no export was started."
             return
         }
-        val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(record.startedAtEpochMillis))
+        val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }.format(Date(record.startedAtEpochMillis))
         val simSuffix = if (record.simSlotIndex >= 0) "-sim${record.simSlotIndex + 1}" else ""
         val suggestedName = "recording-${timestamp}${simSuffix}.wav"
         pendingAudioExport = PendingAudioExport(
