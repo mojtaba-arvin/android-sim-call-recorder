@@ -85,8 +85,7 @@ internal class StaleRecordingRecoveryCallback(
     private fun recoverPromotedWavs(db: SupportSQLiteDatabase) {
         val root = recordingDirectory?.let { runCatching { it.canonicalFile }.getOrNull() } ?: return
         db.query(
-            "SELECT id, filePath FROM call_records WHERE status = 'INTERRUPTED' AND failureReason = ?",
-            arrayOf(PROCESS_INTERRUPTED_REASON),
+            "SELECT id, filePath FROM call_records WHERE status = 'INTERRUPTED'",
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(0)
@@ -124,7 +123,6 @@ internal class StaleRecordingRecoveryCallback(
                         failureReason = 'Recovered after interruption; WAV integrity verified'
                     WHERE id = ?
                       AND status = 'INTERRUPTED'
-                      AND failureReason = ?
                     """.trimIndent(),
                     arrayOf<Any?>(
                         metadata.durationMillis,
@@ -136,7 +134,6 @@ internal class StaleRecordingRecoveryCallback(
                         if (metadata.isSilent) 1 else 0,
                         metadata.sha256,
                         id,
-                        PROCESS_INTERRUPTED_REASON,
                     ),
                 )
             }
