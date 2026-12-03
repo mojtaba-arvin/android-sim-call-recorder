@@ -110,7 +110,7 @@ internal class StaleRecordingRecoveryCallback(
                     continue
                 }
                 // Recovery is restricted to direct regular files owned by this app directory.
-                if (file.parentFile != root || supplied.absoluteFile != file) {
+                if (file.parentFile != root || supplied.name != file.name) {
                     skipped("wav_path_not_owned")
                     continue
                 }
@@ -121,7 +121,7 @@ internal class StaleRecordingRecoveryCallback(
                 val sidecar = File(root, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
                 val canonicalSidecar = runCatching { sidecar.canonicalFile }.getOrNull()
                 if (canonicalSidecar == null || canonicalSidecar.parentFile != root ||
-                    sidecar.absoluteFile != canonicalSidecar
+                    sidecar.name != canonicalSidecar.name
                 ) {
                     skipped("digest_sidecar_path_not_owned")
                     continue
@@ -183,7 +183,7 @@ internal class StaleRecordingRecoveryCallback(
             while (cursor.moveToNext()) {
                 val supplied = File(cursor.getString(0))
                 val file = runCatching { supplied.canonicalFile }.getOrNull() ?: continue
-                if (file.parentFile != root || supplied.absoluteFile != file) continue
+                if (file.parentFile != root || supplied.name != file.name) continue
                 val sidecar = File(root, file.name + WavPcmFileWriter.DIGEST_SUFFIX)
                 if (sidecar.isFile) runCatching { sidecar.delete() }
             }
