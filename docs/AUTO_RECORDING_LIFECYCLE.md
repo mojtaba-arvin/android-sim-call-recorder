@@ -93,7 +93,7 @@ For Standard mode only, evaluate a bounded microphone/acoustic chain. Do not mix
 
 The Room recovery callback is process-scoped and runs on the first database open. Before any capture backend starts, the foreground service performs a lightweight repository read to force that open. This ordering is required because a backend may create its `.wav.part` file before the service inserts the corresponding `RECORDING` row.
 
-During first-open recovery, the callback marks stale rows `INTERRUPTED`, removes only app-private `.wav.part` files (including an orphan created before row insertion), and preserves promoted `.wav` files. A crash after WAV promotion but before the Room completion update therefore leaves the audio file intact while its metadata remains recoverable as interrupted; it is never silently treated as a completed playable recording.
+During first-open recovery, the callback removes only app-private `.wav.part` files (including an orphan created before row insertion), marks stale rows `INTERRUPTED`, and inspects any already-promoted WAV. A file is promoted to the distinct `RECOVERED` state only when its canonical PCM16 RIFF/WAVE structure, exact payload length, sample format, duration, audio statistics and SHA-256 can be independently verified. The verified duration, sample format, byte count, peak/RMS/silence metadata and digest are committed to Room. Invalid or missing files remain `INTERRUPTED`; they are not relabelled playable and are not rewritten. Playback verifies the persisted digest before opening ExoPlayer.
 
 ## Current implementation gaps
 
