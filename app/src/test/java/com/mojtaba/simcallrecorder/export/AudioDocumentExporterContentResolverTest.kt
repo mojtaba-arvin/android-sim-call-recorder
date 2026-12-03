@@ -6,7 +6,9 @@ import android.content.Intent
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.ParcelFileDescriptor
 import android.content.pm.ProviderInfo
 import android.test.mock.MockContentResolver
@@ -72,7 +74,7 @@ class AudioDocumentExporterContentResolverTest {
         val imported = store.importDocument(Uri.parse("content://$AUTHORITY/selected.wav"), resolver)
         val storedFile = store.fileFor(imported.id)
 
-        assertEquals("Imported audio", imported.displayName)
+        assertEquals("selected.wav", imported.displayName)
         assertEquals(sha256(sourceBytes), imported.sha256)
         assertArrayEquals(sourceBytes, storedFile!!.readBytes())
         assertEquals(imported, store.list().single())
@@ -119,7 +121,9 @@ class AudioDocumentExporterContentResolverTest {
             selection: String?,
             selectionArgs: Array<out String>?,
             sortOrder: String?,
-        ): Cursor? = null
+        ): Cursor? = MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply {
+            addRow(arrayOf("selected.wav"))
+        }
 
         override fun insert(uri: Uri, values: ContentValues?): Uri? = null
 
