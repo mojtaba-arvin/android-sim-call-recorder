@@ -50,7 +50,7 @@ It does **not** own the Ghif backend, account system, remote storage implementat
 
 ### A1 — Local-first SDK and app reliability
 
-- Keep SDK/app module boundary stable and define the public Capture Provider extension/API compatibility contract in [#152](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/152).
+- Keep the SDK/app module boundary stable. Defer the public Capture Provider extension/API compatibility contract in [#152](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/152) until P0 recording recovery and P1 local import/export are accepted; do not claim a stable provider API prematurely.
 - Verify atomic WAV finalization, metadata consistency, app-private storage, crash/process-death recovery, playback/export/delete and retention. #153 owns verified RECOVERED state; #150 owns import; #151 owns SAF export and must include verified RECOVERED items.
 - Maintain permission, foreground-service, Shizuku authorization and fail-closed privilege boundaries.
 - Keep diagnostics useful while excluding phone numbers, ICCIDs, subscriber IDs, call content and audio from public telemetry.
