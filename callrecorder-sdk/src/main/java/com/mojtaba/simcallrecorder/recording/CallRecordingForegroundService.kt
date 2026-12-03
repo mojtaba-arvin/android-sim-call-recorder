@@ -372,6 +372,7 @@ internal class CallRecordingForegroundService : Service() {
         // A stop request received during a previous failed STARTING attempt must not
         // leak into this new session and immediately stop a successful retry.
         stopRequestedDuringStart = false
+        cancelRequestedDuringStart = false
 
         serviceScope.launch {
             var startedMode: RecordingMode? = null
