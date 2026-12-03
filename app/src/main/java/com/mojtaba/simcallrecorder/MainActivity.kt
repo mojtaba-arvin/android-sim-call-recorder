@@ -66,6 +66,10 @@ private data class PendingAudioExport(
     val suggestedName: String,
 )
 
+private const val STATE_EXPORT_SOURCE = "pending_audio_export_source"
+private const val STATE_EXPORT_SHA256 = "pending_audio_export_sha256"
+private const val STATE_EXPORT_NAME = "pending_audio_export_name"
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject
@@ -110,6 +114,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val restoredExportSource = savedInstanceState?.getString(STATE_EXPORT_SOURCE)
+        if (!restoredExportSource.isNullOrBlank()) {
+            pendingAudioExport = PendingAudioExport(
+                source = File(restoredExportSource),
+                expectedSha256 = savedInstanceState.getString(STATE_EXPORT_SHA256),
+                suggestedName = savedInstanceState.getString(STATE_EXPORT_NAME) ?: "recording.wav",
+            )
+        }
 
         audioInputDiagnostics = recorderSdk.audioInputDiagnostics.value
         secureRecordingStateStore = SecureRecordingStateStore(this)
@@ -408,6 +421,15 @@ class MainActivity : ComponentActivity() {
             refreshDiagnostics()
             recorderSdk.refreshShizukuConnection()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        pendingAudioExport?.let { pending ->
+            outState.putString(STATE_EXPORT_SOURCE, pending.source.absolutePath)
+            outState.putString(STATE_EXPORT_SHA256, pending.expectedSha256)
+            outState.putString(STATE_EXPORT_NAME, pending.suggestedName)
+        }
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
