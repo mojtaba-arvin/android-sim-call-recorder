@@ -68,6 +68,15 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
             sampleRate = 48_000,
             channels = 2,
         )
+        // A previously interrupted row can still own a fully promoted, digest-staged WAV.
+        // Recovery must trust the verified file + sidecar, not one exact failure-reason string.
+        val interruptedWithPromotedWav = File(recordingDirectory, "interrupted-promoted.wav")
+        WavPcmFileWriter.copyPcm(
+            ByteArrayInputStream(ByteArray(192_000)),
+            interruptedWithPromotedWav,
+            sampleRate = 48_000,
+            channels = 2,
+        )
         val unrelated = File(recordingDirectory, "notes.txt").apply { writeText("keep") }
 
         // Seed a database as the previous process would have left it, without recovery callback.
@@ -86,6 +95,10 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
             previousProcessDatabase.callRecordDao().insert(
                 record(promotedBeforeCommitWav, status = "RECORDING", startedAt = 300L),
             )
+            previousProcessDatabase.callRecordDao().insert(
+                record(interruptedWithPromotedWav, status = "INTERRUPTED", startedAt = 400L)
+                    .copy(failureReason = "Service stop interrupted metadata finalization"),
+            )
         } finally {
             previousProcessDatabase.close()
         }
@@ -97,7 +110,7 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
 
         val records = database!!.callRecordDao().observeAll().first()
 
-        assertEquals(3, records.size)
+        assertEquals(4, records.size)
         assertEquals("INTERRUPTED", records.single { it.startedAtEpochMillis == 100L }.status)
         assertEquals("COMPLETED", records.single { it.startedAtEpochMillis == 200L }.status)
         val recovered = records.single { it.startedAtEpochMillis == 300L }
@@ -116,6 +129,12 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
         assertTrue(promotedBeforeCommitWav.exists())
         assertEquals("RIFF", promotedBeforeCommitWav.readBytes().let { String(it, 0, 4, Charsets.US_ASCII) })
         assertFalse(File(recordingDirectory, promotedBeforeCommitWav.name + ".sha256").exists())
+        val recoveredInterrupted = records.single { it.startedAtEpochMillis == 400L }
+        assertEquals("RECOVERED", recoveredInterrupted.status)
+        assertEquals(64, recoveredInterrupted.fileSha256?.length)
+        assertEquals("Recovered after interruption; WAV integrity verified", recoveredInterrupted.failureReason)
+        assertFalse(File(recordingDirectory, interruptedWithPromotedWav.name + ".sha256").exists())
+        assertTrue(interruptedWithPromotedWav.isFile)
         assertTrue(unrelated.exists())
     }
 
