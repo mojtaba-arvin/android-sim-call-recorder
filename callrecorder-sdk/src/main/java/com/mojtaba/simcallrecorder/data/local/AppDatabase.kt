@@ -92,6 +92,10 @@ internal class StaleRecordingRecoveryCallback(
                 val id = cursor.getLong(0)
                 val suppliedPath = cursor.getString(1)
                 val previousFailureReason = cursor.getString(2)
+                Log.i(
+                    RECOVERY_TAG,
+                    "RECOVERY_CANDIDATE id=$id failureReasonPresent=${!previousFailureReason.isNullOrBlank()}",
+                )
                 fun skipped(reason: String) {
                     Log.w(
                         RECOVERY_TAG,
@@ -189,6 +193,7 @@ internal class StaleRecordingRecoveryCallback(
     override fun onOpen(db: SupportSQLiteDatabase) {
         super.onOpen(db)
         synchronized(recoveryLock) {
+            Log.i(RECOVERY_TAG, "RECOVERY_ON_OPEN alreadyCompleted=$recoveryCompleted")
             if (!recoveryCompleted) {
                 cleanupStalePartialFiles(db)
                 db.execSQL(
