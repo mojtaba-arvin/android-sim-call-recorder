@@ -1,6 +1,7 @@
 package com.mojtaba.simcallrecorder.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -50,6 +51,7 @@ import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
+import com.mojtaba.simcallrecorder.library.ImportedAudioItem
 import kotlinx.coroutines.delay
 import java.io.File
 import java.text.SimpleDateFormat
@@ -59,7 +61,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
-enum class RecorderDestination { RECORDINGS, DIAGNOSTICS, SETTINGS, PLAYER }
+enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTINGS, PLAYER, IMPORTED_PLAYER }
 
 @Composable
 fun RecorderRootScreen(
@@ -74,17 +76,33 @@ fun RecorderRootScreen(
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
     onRequestMicrophonePermission: () -> Unit,
+    importedAudioItems: List<ImportedAudioItem>,
+    selectedImportedAudio: ImportedAudioItem?,
+    selectedImportedAudioFile: File?,
+    importedAudioStatus: String?,
+    onImportAudio: () -> Unit,
+    onOpenImportedAudio: (ImportedAudioItem) -> Unit,
+    onDeleteImportedAudio: (ImportedAudioItem) -> Unit,
 ) {
     var destination by remember { mutableStateOf(RecorderDestination.RECORDINGS) }
+    BackHandler(enabled = destination == RecorderDestination.IMPORTED_PLAYER) {
+        destination = RecorderDestination.IMPORTED_AUDIO
+    }
     Scaffold(
         bottomBar = {
-            if (destination != RecorderDestination.PLAYER) {
+            if (destination != RecorderDestination.PLAYER && destination != RecorderDestination.IMPORTED_PLAYER) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = destination == RecorderDestination.RECORDINGS,
                         onClick = { destination = RecorderDestination.RECORDINGS },
                         icon = {},
                         label = { Text("Recordings") },
+                    )
+                    NavigationBarItem(
+                        selected = destination == RecorderDestination.IMPORTED_AUDIO,
+                        onClick = { destination = RecorderDestination.IMPORTED_AUDIO },
+                        icon = {},
+                        label = { Text("Imported") },
                     )
                     NavigationBarItem(
                         selected = destination == RecorderDestination.DIAGNOSTICS,
@@ -112,6 +130,42 @@ fun RecorderRootScreen(
                         destination = RecorderDestination.PLAYER
                     },
                 )
+                RecorderDestination.IMPORTED_AUDIO -> ImportedAudioLibraryScreen(
+                    items = importedAudioItems,
+                    status = importedAudioStatus,
+                    onImport = onImportAudio,
+                    onOpen = { item ->
+                        onOpenImportedAudio(item)
+                        destination = RecorderDestination.IMPORTED_PLAYER
+                    },
+                    onDelete = onDeleteImportedAudio,
+                )
+                RecorderDestination.IMPORTED_PLAYER -> {
+                    val item = selectedImportedAudio
+                    val file = selectedImportedAudioFile
+                    if (item == null) {
+                        Column(Modifier.padding(24.dp)) {
+                            Text("No imported audio selected.")
+                            Button(onClick = { destination = RecorderDestination.IMPORTED_AUDIO }) {
+                                Text("Back to imported audio")
+                            }
+                        }
+                    } else if (file == null) {
+                        Column(Modifier.padding(24.dp)) {
+                            Text("Verifying imported audio…")
+                        }
+                    } else {
+                        ImportedAudioPlayerScreen(
+                            item = item,
+                            file = file,
+                            onBack = { destination = RecorderDestination.IMPORTED_AUDIO },
+                            onDelete = {
+                                onDeleteImportedAudio(item)
+                                destination = RecorderDestination.IMPORTED_AUDIO
+                            },
+                        )
+                    }
+                }
                 RecorderDestination.DIAGNOSTICS -> diagnosticsContent()
                 RecorderDestination.SETTINGS -> RecorderSettingsScreen(
                     settings = settings,
