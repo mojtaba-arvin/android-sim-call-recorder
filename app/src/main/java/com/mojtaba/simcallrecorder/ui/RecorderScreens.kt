@@ -475,7 +475,10 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
         TextButton(onClick = onBack) { Text("← Back to recordings") }
         Text("Recording details", style = MaterialTheme.typography.headlineMedium)
         Text(file.name, style = MaterialTheme.typography.titleMedium)
-        Text("SIM ${record.simSlotIndex + 1} · ${formatRecordDate(record.startedAtEpochMillis)}")
+        Text(
+            (if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}" else "External provider") +
+                " · ${formatRecordDate(record.startedAtEpochMillis)}",
+        )
         Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
         Text("Duration: ${formatDuration(record.durationMillis ?: 0L)}")
         if (record.status == "RECOVERED") {
