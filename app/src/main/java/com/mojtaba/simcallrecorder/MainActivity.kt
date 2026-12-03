@@ -243,8 +243,14 @@ class MainActivity : ComponentActivity() {
                             selectedImportedAudioFile = null
                             lifecycleScope.launch {
                                 try {
-                                    selectedImportedAudioFile = importedAudioStore.fileFor(item.id)
+                                    val resolved = importedAudioStore.fileFor(item.id)
+                                    selectedImportedAudioFile = resolved
+                                    if (resolved == null) {
+                                        selectedImportedAudio = null
+                                        importedAudioStatus = "Imported audio is missing or failed integrity verification."
+                                    }
                                 } catch (failure: Exception) {
+                                    selectedImportedAudio = null
                                     importedAudioStatus = "Imported library could not be verified; existing audio files were preserved."
                                 }
                             }
