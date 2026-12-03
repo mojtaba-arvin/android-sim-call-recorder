@@ -5,6 +5,7 @@ import com.mojtaba.simcallrecorder.recording.WavPcmFileWriter
 import java.io.ByteArrayInputStream
 import com.mojtaba.simcallrecorder.data.local.entity.CallRecordEntity
 import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -136,6 +137,51 @@ class StaleRecordingRecoveryCallbackRobolectricTest {
         assertFalse(File(recordingDirectory, interruptedWithPromotedWav.name + ".sha256").exists())
         assertTrue(interruptedWithPromotedWav.isFile)
         assertTrue(unrelated.exists())
+    }
+
+    @Test
+    fun recoveryAcceptsPrivateFilesReachedThroughAndroidFilesDirAlias() = runBlocking {
+        val aliasDirectory = File(context.cacheDir, "recordings-private-alias")
+        Files.createSymbolicLink(aliasDirectory.toPath(), recordingDirectory.canonicalFile.toPath())
+        try {
+            val aliasedWav = File(aliasDirectory, "aliased-promoted.wav")
+            WavPcmFileWriter.copyPcm(
+                ByteArrayInputStream(ByteArray(32_000)),
+                aliasedWav,
+                sampleRate = 16_000,
+                channels = 1,
+            )
+            assertTrue(aliasedWav.isFile)
+            assertTrue(aliasedWav.absoluteFile != aliasedWav.canonicalFile)
+            assertEquals(recordingDirectory.canonicalFile, aliasedWav.canonicalFile.parentFile)
+
+            val previousProcessDatabase = Room.databaseBuilder(
+                context,
+                AppDatabase::class.java,
+                databaseFile.name,
+            ).allowMainThreadQueries().build()
+            try {
+                previousProcessDatabase.callRecordDao().insert(
+                    record(aliasedWav, status = "INTERRUPTED", startedAt = 500L)
+                        .copy(failureReason = "Service stop interrupted metadata finalization"),
+                )
+            } finally {
+                previousProcessDatabase.close()
+            }
+
+            database = Room.databaseBuilder(context, AppDatabase::class.java, databaseFile.name)
+                .allowMainThreadQueries()
+                .addCallback(StaleRecordingRecoveryCallback(recordingDirectory))
+                .build()
+
+            val recovered = database!!.callRecordDao().observeAll().first().single()
+            assertEquals("RECOVERED", recovered.status)
+            assertEquals(64, recovered.fileSha256?.length)
+            assertTrue(aliasedWav.isFile)
+            assertFalse(File(recordingDirectory, aliasedWav.name + ".sha256").exists())
+        } finally {
+            Files.deleteIfExists(aliasDirectory.toPath())
+        }
     }
 
     @Test
