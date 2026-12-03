@@ -212,7 +212,7 @@ class ImportedAudioStore(
             "Imported-audio metadata version is unsupported; existing audio files were preserved."
         }
         val array = root.getJSONArray("items")
-        return buildList {
+        val items = buildList {
             for (index in 0 until array.length()) {
                 val json = array.getJSONObject(index)
                 add(
@@ -230,6 +230,10 @@ class ImportedAudioStore(
                 )
             }
         }
+        require(items.map { it.id }.distinct().size == items.size) {
+            "Imported-audio metadata contains duplicate IDs; existing audio files were preserved."
+        }
+        return items
     }
 
     private fun writeItems(items: List<ImportedAudioItem>) {
