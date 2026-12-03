@@ -1,0 +1,41 @@
+# callrecorder-sdk public API baseline — initial 0.x SPI
+
+This is the human-reviewed contract index for the first public Capture Provider extension.
+The Kotlin Gradle plugin's built-in ABI validation is configured for the SDK package. CI runs
+`updateKotlinAbi` to bootstrap the dump. Commit that generated ABI file and switch CI to
+`checkKotlinAbi` before treating binary compatibility validation as active. Issue #152 remains open until that baseline is checked
+in and the Shizuku-free core artifact is verified.
+
+Package: com.mojtaba.simcallrecorder.sdk
+
+Legacy sample facade methods that expose CallRecord/call-state/SIM/Shizuku values are deprecated
+and are not considered the stable provider extension contract. Their replacement remains a
+pre-1.0.0 requirement.
+
+Public types introduced:
+- CaptureCapability
+- CaptureProviderAvailability
+- CapturePermission
+- CaptureConsentPolicy (RECORDING_AUTHORIZATION, ALL_PARTICIPANTS; authorization is always required)
+- CaptureAudioEncoding
+- CaptureAudioFormat(sampleRateHz, channelCount, encoding)
+- CaptureProviderDescriptor(id, displayName, version, capabilities, consentPolicy)
+- CaptureProviderStatus(descriptor, availability, missingPermissions, explanation)
+- CaptureAuthorization(recordingAuthorizationConfirmed, participantConsentConfirmed)
+- CaptureRequest(audioFormat, authorization)
+- CaptureProvider.inspect(): CaptureProviderStatus
+- CaptureProvider.start(CaptureRequest): CaptureSession
+- CaptureSession.stop(): CaptureOutput?
+- CaptureSession.cancel()
+- CaptureOutput.audioFormat, byteCount, openStream()
+- CaptureProviderException(code, message, recoverable, cause)
+- CaptureProviderRegistry.providerIds(), inspect(), start(providerId, request)
+- CaptureProviderBindings empty multibinding for SingletonComponent
+
+Compatibility policy:
+- Do not change or remove a published public signature in a minor release.
+- Additive enum values and data-class constructor changes can still affect exhaustive
+  consumer when-expressions and binary callers; treat them as compatibility-sensitive.
+- Provider IDs are persistent identifiers and must not be renamed after publication.
+- Never expose absolute paths, phone numbers, SIM identifiers, Shizuku classes or internal
+  repository/DI types as mandatory provider API.

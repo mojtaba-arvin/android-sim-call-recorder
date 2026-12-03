@@ -55,6 +55,18 @@ android {
     }
 }
 
+kotlin {
+    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
+    abiValidation {
+        referenceDumpDir.set(layout.projectDirectory.dir("api"))
+        filters {
+            include {
+                byNames.add("com.mojtaba.simcallrecorder.sdk.**")
+            }
+        }
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
