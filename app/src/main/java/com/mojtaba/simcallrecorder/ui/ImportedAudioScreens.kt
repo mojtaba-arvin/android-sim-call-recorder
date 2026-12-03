@@ -42,6 +42,7 @@ fun ImportedAudioLibraryScreen(
     onImport: () -> Unit,
     onOpen: (ImportedAudioItem) -> Unit,
     onDelete: (ImportedAudioItem) -> Unit,
+    onExport: (ImportedAudioItem) -> Unit = {},
 ) {
     LazyColumn(
         Modifier.fillMaxSize().padding(20.dp),
@@ -75,6 +76,7 @@ fun ImportedAudioLibraryScreen(
                         Text("SHA-256 verified · Imported locally", style = MaterialTheme.typography.labelSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { onOpen(item) }) { Text("Play") }
+                            OutlinedButton(onClick = { onExport(item) }) { Text("Export WAV") }
                             OutlinedButton(onClick = { onDelete(item) }) { Text("Delete") }
                         }
                     }
@@ -90,6 +92,8 @@ fun ImportedAudioPlayerScreen(
     file: File,
     onBack: () -> Unit,
     onDelete: () -> Unit,
+    onExport: () -> Unit = {},
+    exportStatus: String? = null,
 ) {
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
@@ -140,6 +144,8 @@ fun ImportedAudioPlayerScreen(
             style = MaterialTheme.typography.bodySmall,
         )
         Text("Local import · SHA-256 verified · Not a call recording", style = MaterialTheme.typography.bodySmall)
+        exportStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        OutlinedButton(onClick = onExport) { Text("Export WAV") }
         Button(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
             Text(if (playing) "Pause" else "Play")
         }
