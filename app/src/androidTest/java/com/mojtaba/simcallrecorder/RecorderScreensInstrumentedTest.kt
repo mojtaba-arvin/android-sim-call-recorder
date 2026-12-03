@@ -1,9 +1,10 @@
 package com.mojtaba.simcallrecorder
 
+import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -13,13 +14,20 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
+import com.mojtaba.simcallrecorder.library.ImportedAudioItem
+import com.mojtaba.simcallrecorder.library.ImportedAudioOrigin
+import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
+import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
+import com.mojtaba.simcallrecorder.ui.RecorderRootScreen
 import com.mojtaba.simcallrecorder.ui.RecordingsListScreen
 import com.mojtaba.simcallrecorder.ui.RecordingPlayerScreen
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import androidx.compose.runtime.mutableStateOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +35,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RecorderScreensInstrumentedTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val records = listOf(
         record(1L, "alpha-call.wav", 0, 1_000L),
@@ -192,6 +200,100 @@ class RecorderScreensInstrumentedTest {
         }
         composeRule.onNodeWithTag("sim-filter-1").performClick()
         composeRule.runOnIdle { assertEquals(1, filter.simSlotIndex) }
+    }
+
+    @Test
+    fun importedLibraryPickerPlaybackBackAndDeleteAreReachableInTheHostUi() {
+        val item = ImportedAudioItem(
+            id = "00000000-0000-0000-0000-000000000150",
+            origin = ImportedAudioOrigin.USER_SELECTED_DOCUMENT,
+            displayName = "offline voice note.wav",
+            importedAtEpochMillis = 1_700_000_000_000L,
+            byteCount = 44L + 32_000L,
+            sha256 = "a".repeat(64),
+            sampleRateHz = 16_000,
+            channelCount = 1,
+            durationMillis = 1_000L,
+        )
+        val audioFile = File(composeRule.activity.cacheDir, "instrumented-imported-audio.wav")
+            .apply { writeBytes(pcmWavForPlayback()) }
+        val items = mutableStateOf(listOf(item))
+        val selected = mutableStateOf<ImportedAudioItem?>(null)
+        val selectedFile = mutableStateOf<File?>(null)
+        val importRequested = mutableStateOf(false)
+
+        composeRule.setContent {
+            MaterialTheme {
+                RecorderRootScreen(
+                    records = emptyList(),
+                    settings = RecorderSettings(),
+                    selectedRecord = null,
+                    captureStrategySnapshot = CaptureStrategySnapshot(),
+                    diagnosticsContent = {},
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    onDeleteRecord = {},
+                    onStorageLimitChanged = {},
+                    onRecordingModeChanged = {},
+                    onRequestMicrophonePermission = {},
+                    importedAudioItems = items.value,
+                    selectedImportedAudio = selected.value,
+                    selectedImportedAudioFile = selectedFile.value,
+                    importedAudioStatus = null,
+                    onImportAudio = { importRequested.value = true },
+                    onOpenImportedAudio = {
+                        selected.value = it
+                        selectedFile.value = audioFile
+                    },
+                    onDeleteImportedAudio = {
+                        items.value = items.value.filterNot { current -> current.id == it.id }
+                        selected.value = null
+                        selectedFile.value = null
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Imported").performClick()
+        composeRule.onNodeWithText("Imported audio").assertIsDisplayed()
+        composeRule.onNodeWithText("Import WAV audio").performClick()
+        composeRule.runOnIdle { assertTrue(importRequested.value) }
+
+        composeRule.onNodeWithText("offline voice note.wav").assertIsDisplayed()
+        composeRule.onNodeWithText("Play").performClick()
+        composeRule.onNodeWithText("Back to imported audio").assertIsDisplayed()
+        composeRule.onNodeWithText("offline voice note.wav").assertIsDisplayed()
+        // Exercise the ExoPlayer play control with a valid local PCM WAV fixture.
+        composeRule.onNodeWithText("Play").performClick()
+
+        // Exercise Android's Back dispatcher, not only the in-screen back button.
+        composeRule.activity.onBackPressedDispatcher.onBackPressed()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("offline voice note.wav").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("No imported audio yet.").assertIsDisplayed()
+        audioFile.delete()
+    }
+
+    private fun pcmWavForPlayback(): ByteArray {
+        val payload = ByteArray(32_000)
+        return ByteBuffer.allocate(44 + payload.size).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray(Charsets.US_ASCII))
+            putInt(36 + payload.size)
+            put("WAVE".toByteArray(Charsets.US_ASCII))
+            put("fmt ".toByteArray(Charsets.US_ASCII))
+            putInt(16)
+            putShort(1)
+            putShort(1)
+            putInt(16_000)
+            putInt(32_000)
+            putShort(2)
+            putShort(16)
+            put("data".toByteArray(Charsets.US_ASCII))
+            putInt(payload.size)
+            put(payload)
+        }.array()
     }
 
     private fun record(id: Long, name: String, slot: Int, start: Long) = CallRecord(
