@@ -50,8 +50,11 @@ import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -290,7 +293,10 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit) {
 @Composable
 fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -> Unit) {
     val file = remember(record.filePath) { File(record.filePath) }
-    if (record.status != "COMPLETED" || !file.isFile || !file.canRead()) {
+    if (record.status !in setOf("COMPLETED", "RECOVERED") ||
+        !file.isFile || !file.canRead() ||
+        (record.status == "RECOVERED" && record.fileSha256.isNullOrBlank())
+    ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -335,6 +341,37 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
                 onClick = onDelete,
                 enabled = record.status != "RECORDING",
             ) { Text("Remove record") }
+        }
+        return
+    }
+
+    var integrityVerified by remember(file.absolutePath, record.fileSha256) {
+        mutableStateOf(record.fileSha256 == null)
+    }
+    var integrityFailed by remember(file.absolutePath, record.fileSha256) { mutableStateOf(false) }
+    LaunchedEffect(file.absolutePath, record.fileSha256) {
+        val expected = record.fileSha256
+        if (expected != null) {
+            val actual = withContext(Dispatchers.IO) { sha256File(file) }
+            integrityVerified = actual == expected
+            integrityFailed = !integrityVerified
+        }
+    }
+    if (!integrityVerified) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                if (integrityFailed) "Recording integrity check failed" else "Verifying recording file…",
+                style = MaterialTheme.typography.headlineSmall,
+                color = if (integrityFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                if (integrityFailed) "The private WAV no longer matches its finalized SHA-256. Playback is disabled to avoid presenting corrupted audio."
+                else "The WAV is checked against its finalized digest before playback.",
+            )
+            Button(onClick = onBack) { Text("Back") }
         }
         return
     }
@@ -387,6 +424,13 @@ fun RecordingPlayerScreen(record: CallRecord, onBack: () -> Unit, onDelete: () -
         Text("SIM ${record.simSlotIndex + 1} · ${formatRecordDate(record.startedAtEpochMillis)}")
         Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
         Text("Duration: ${formatDuration(record.durationMillis ?: 0L)}")
+        if (record.status == "RECOVERED") {
+            Text(
+                "Recovered after interruption · WAV integrity verified",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
         if (record.isSilent == true) Text("Digital silence detected", color = MaterialTheme.colorScheme.error)
         RecordingQualityDetails(record)
         if (record.captureProfile != null || record.captureDiagnostics != null || record.fallbackReason != null) {
@@ -554,6 +598,19 @@ fun RecorderSettingsScreen(
             style = MaterialTheme.typography.bodySmall,
         )
     }
+}
+
+private suspend fun sha256File(file: File): String = withContext(Dispatchers.IO) {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count > 0) digest.update(buffer, 0, count)
+        }
+    }
+    digest.digest().joinToString("") { "%02x".format(it) }
 }
 
 private fun formatRecordDate(epochMillis: Long): String =
