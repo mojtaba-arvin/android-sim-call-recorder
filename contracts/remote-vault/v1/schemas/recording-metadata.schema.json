@@ -39,10 +39,6 @@
     },
     "audioFormat": {
       "$ref": "#/$defs/audioFormat"
-    },
-    "userLabel": {
-      "type": "string",
-      "maxLength": 120
     }
   },
   "$defs": {
