@@ -7,7 +7,7 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import com.mojtaba.simcallrecorder.recording.shizuku.ShizukuAudioRecorderClient
+import com.mojtaba.simcallrecorder.recording.PrivilegedAudioRecorderClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,7 +21,7 @@ import javax.inject.Singleton
 @Singleton
 internal class CaptureDeviceProfileProvider @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val shizukuClient: ShizukuAudioRecorderClient,
+    private val shizukuClient: PrivilegedAudioRecorderClient,
 ) {
     fun snapshot(): CaptureDeviceProfile {
         val hostUid = shizukuClient.authorizedHostUid
