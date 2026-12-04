@@ -188,7 +188,7 @@ def collect_contract_errors() -> list[str]:
         for parameter in upload.get("parameters", [])
         if isinstance(parameter, dict)
     }
-    for header in ("Content-Range", "Digest"):
+    for header in ("Content-Range", "Content-Digest"):
         if header not in upload_headers or upload_headers[header].get("required") is not True:
             errors.append(f"upload chunk operation must require {header}")
     download = paths.get("/recordings/{recordingId}/content", {}).get("get", {})
