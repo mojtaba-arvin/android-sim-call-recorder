@@ -51,6 +51,13 @@ class RemoteVaultContractTests(unittest.TestCase):
         self.assertIn("sha-256=:", headers["Content-Digest"]["schema"]["pattern"])
         self.assertIn("Upload-Offset", operation["responses"]["204"]["headers"])
 
+    def test_bearer_auth_does_not_assume_token_format(self):
+        openapi = contract.load_json(contract.OPENAPI_PATH)
+        bearer = openapi["components"]["securitySchemes"]["bearerAuth"]
+        self.assertEqual("http", bearer["type"])
+        self.assertEqual("bearer", bearer["scheme"])
+        self.assertNotIn("bearerFormat", bearer)
+
     def test_recording_source_is_a_coarse_category(self):
         schema = contract.load_json(
             contract.CONTRACT_DIR / "schemas" / "recording-metadata.schema.json"
