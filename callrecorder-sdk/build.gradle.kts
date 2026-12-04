@@ -63,9 +63,10 @@ androidBcvBridge {
 // Filter its generated dump before either releaseApiCheck compares it or releaseApiDump
 // copies it into the committed baseline. Keep the public facade and the legacy DTOs it
 // still exposes; never freeze app, DI, data, or recording implementation classes.
+val generatedReleaseAbiFile = layout.buildDirectory.file("bcv/${project.name}.api")
 tasks.matching { it.name == "releaseApiBuild" }.configureEach {
     doLast {
-        val generated = layout.buildDirectory.file("bcv/callrecorder-sdk.api").get().asFile
+        val generated = generatedReleaseAbiFile.get().asFile
         val blocks = generated.readText().trim().split(Regex("\\n\\s*\\n"))
         val filtered = blocks.filter { block ->
             val header = block.lineSequence().firstOrNull().orEmpty()
