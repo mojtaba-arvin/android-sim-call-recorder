@@ -48,6 +48,7 @@ class RemoteVaultContractTests(unittest.TestCase):
         }
         self.assertTrue(headers["Content-Range"]["required"])
         self.assertTrue(headers["Content-Digest"]["required"])
+        self.assertIn("sha-256=:", headers["Content-Digest"]["schema"]["pattern"])
         self.assertIn("Upload-Offset", operation["responses"]["204"]["headers"])
 
     def test_recording_source_is_a_coarse_category(self):
