@@ -7,6 +7,8 @@ on:
       - "scripts/validate_remote_vault_contract.py"
       - "scripts/tests/test_remote_vault_contract.py"
       - ".github/workflows/remote-vault-contract.yml"
+      - "agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md"
+      - "agent-system/benchmarks/v1/tasks.json"
   push:
     branches:
       - main
@@ -15,6 +17,8 @@ on:
       - "scripts/validate_remote_vault_contract.py"
       - "scripts/tests/test_remote_vault_contract.py"
       - ".github/workflows/remote-vault-contract.yml"
+      - "agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md"
+      - "agent-system/benchmarks/v1/tasks.json"
   workflow_dispatch:
 
 permissions:
