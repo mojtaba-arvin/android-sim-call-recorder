@@ -94,6 +94,14 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 **Exit criteria:** the SDK AAR release is reproducible and verifiable after manual approval; any app APK is production-signed, fingerprint-verified, and accepted on the documented physical-device matrix. Release notes disclose experimental audio support honestly.
 
+### P5 — Optional remote sync (deferred)
+
+1. Keep offline local recording, import, playback, export and recovery fully usable without an account or network.
+2. For #144, define an independently versioned Remote Vault contract before any client implementation: identity/session, device registration, metadata, resumable upload, idempotency, SHA-256 integrity, retention/deletion and conflict behavior.
+3. Add provider conformance tests and a fake/local server before selecting a backend. Do not couple the Android SDK to Ghif endpoints, identity, storage or business logic.
+
+**Exit criteria:** contract and conformance suite are independently usable; the local product remains fully functional when remote sync is absent or unavailable.
+
 ## R&D agent system
 
 The agent platform is tracked separately from product implementation under umbrella issue [#10](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/10), with phase issues #11–#15. Its authority and evidence contract is defined in [R&D Agent System Charter](RD_AGENT_CHARTER.md), and its session input/output format is specified in [R&D Agent Task Contract](RD_AGENT_TASK_CONTRACT.md) and `agent-system/contracts/task.schema.json`. The planned sequence is A0 (charter/task contract/context pack/benchmark), A1 (GitHub-aware orchestrator and execution ledger), A2 (bounded specialists), A3 (evaluation and safety), and A4 (controlled automation and dry run). The system must operate the existing product backlog (#2–#9), not replace it. Research is read-only; code changes use reviewed branches/PRs; merge, release, permission, and hardware-evidence gates remain human-controlled.
@@ -109,15 +117,17 @@ The agent platform is tracked separately from product implementation under umbre
 
 ## Immediate next actions
 
-1. For #3, execute the documented consented incoming/outgoing call protocol on physical handsets, preserve device/build/carrier/SIM/route/backend provenance, assess near-end and far-end intelligibility separately, and obtain independent reviewer sign-off. Keep unsupported combinations unknown.
-2. For #38, have the repository owner configure the protected `android-production-signing` Environment and documented secrets/fingerprint out-of-band; then manually dispatch the signing workflow with explicit confirmation only after exact-main-SHA required checks pass. Keep public APK distribution blocked until #3 and separate owner authorization are complete.
-3. For #121, wait for a genuine approved agent prompt/tool/skill behavior change and an authorized non-paid execution path; then capture both complete versioned runs, validate evidence, and retain a non-overwriting comparison report.
-4. Re-audit issue/branch/PR state whenever any external prerequisite becomes available. Do not create speculative implementation branches while the remaining acceptance criteria require physical devices, owner-held signing material, or genuine live evaluation.
-
+1. **P0 — Finish #167:** complete exact-head Android CI, Agent System Contracts, API 36 Shizuku probe, core-only dependency/manifest isolation, optional AAR packaging and both consumer smoke builds; merge PR #181 only when every required check passes.
+2. **P0/P2 — Start #171 after #167 merges:** generate and commit the Kotlin ABI baseline, enforce `:checkKotlinAbi`, and verify deprecated compatibility surfaces and optional-module API versioning.
+3. **P3 — #3 physical evidence:** prepare the consented incoming/outgoing call protocol and capture device/build/carrier/SIM/route/backend provenance; run only on real handsets and assess near-end/far-end intelligibility separately. Keep unsupported combinations unknown.
+4. **P4 — #38 signing:** have the repository owner configure the protected `android-production-signing` Environment and documented secrets/fingerprint out-of-band; manually dispatch only after exact-main-SHA checks and explicit owner confirmation.
+5. **Agent evaluation — #121:** wait for a genuine approved agent prompt/tool/skill behavior change and an authorized non-paid execution path; then capture both complete versioned runs, validate evidence, and retain a non-overwriting comparison report.
+6. **Deferred — #144 Remote Vault:** stabilize the independent contract and conformance suite before implementing a client. Do not let remote sync delay offline local product quality.
+7. Re-audit issue/branch/PR state whenever a prerequisite changes. Do not create speculative implementation branches while remaining acceptance criteria require physical devices, owner-held signing material, or genuine live evaluation.
 
 
 ---
 
-## Product-direction refresh — 2026-12-02
+## Product-direction refresh — 2026-12-04
 
-See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for the current project boundary, current Issue/PR inventory, Gradle Wrapper gap, optional Remote Vault integration and release gates. This refresh supersedes the older operational snapshot in this file: the currently observed open issues are #3, #38 and #121; open PRs #137/#138 are Dependabot maintenance; current branch inventory is main plus their two dependency branches. Physical-device evidence remains the product acceptance gate.
+See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for the current project boundary, live Issue/PR inventory, SDK provider milestones and release gates. The current protected main SHA is `e3e69627d707b6c8bb2043fc70f1689b94889435`; the only open PR is draft #181 for optional Shizuku packaging. Current open issues are #3, #38, #121, #144, #167 and #171. Physical-device evidence remains the product acceptance gate.
