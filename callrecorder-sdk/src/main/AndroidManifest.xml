@@ -16,7 +16,7 @@
             android:foregroundServiceType="specialUse|microphone">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-initiated cellular-call audio capture through an explicitly authorized Shizuku shell service, with a persistent stop notification." />
+                android:value="User-initiated audio capture through an explicitly selected and authorized capture provider, with a persistent stop notification." />
         </service>
         <service
             android:name="com.mojtaba.simcallrecorder.recording.CallAudioAccessibilityService"

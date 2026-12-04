@@ -333,7 +333,9 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit, onExport:
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}" else "SIM unknown",
+                    if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}"
+                    else if (record.recordingMode == "EXTERNAL_PROVIDER") "External provider"
+                    else "SIM unknown",
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge,
                 )
@@ -498,7 +500,10 @@ fun RecordingPlayerScreen(
         TextButton(onClick = onBack) { Text("← Back to recordings") }
         Text("Recording details", style = MaterialTheme.typography.headlineMedium)
         Text(file.name, style = MaterialTheme.typography.titleMedium)
-        Text("SIM ${record.simSlotIndex + 1} · ${formatRecordDate(record.startedAtEpochMillis)}")
+        Text(
+            (if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}" else "External provider") +
+                " · ${formatRecordDate(record.startedAtEpochMillis)}",
+        )
         Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
         Text("Duration: ${formatDuration(record.durationMillis ?: 0L)}")
         if (record.status == "RECOVERED") {

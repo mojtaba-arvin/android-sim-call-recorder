@@ -186,4 +186,65 @@ class RecordingServiceStateMachineTest {
         state = state,
         observedAtEpochMillis = 1L,
     )
+    @Test
+    fun externalProviderRecordingDoesNotInventASimSlotOrRequireOffhook() {
+        val machine = RecordingServiceStateMachine()
+        val request = RecordingStartRequest(
+            mode = RecordingMode.EXTERNAL_PROVIDER,
+            callState = CallState.IDLE,
+            simSlotIndex = -1,
+            participantConsentConfirmed = true,
+            providerId = "test.external-provider",
+            providerSampleRateHz = 16_000,
+            providerChannelCount = 1,
+            recordingAuthorizationConfirmed = true,
+        )
+
+        assertTrue(machine.beginStart(request))
+        assertEquals(null, machine.activeSimSlotIndex)
+        assertTrue(machine.recordingStarted())
+        assertFalse(machine.shouldStopFor(event(slot = 0, state = CallState.IDLE)))
+        assertTrue(machine.beginStop())
+        machine.stopCompleted()
+        assertEquals(RecordingServiceStateMachine.State.IDLE, machine.state)
+    }
+
+    @Test
+    fun externalProviderStartRejectsMissingProviderIdentityOrAudioFormat() {
+        val machine = RecordingServiceStateMachine()
+        val request = RecordingStartRequest(
+            mode = RecordingMode.EXTERNAL_PROVIDER,
+            callState = CallState.IDLE,
+            simSlotIndex = -1,
+            participantConsentConfirmed = true,
+            providerId = null,
+            providerSampleRateHz = 16_000,
+            providerChannelCount = 1,
+            recordingAuthorizationConfirmed = true,
+        )
+
+        assertFalse(machine.beginStart(request))
+        assertEquals(RecordingServiceStateMachine.State.IDLE, machine.state)
+    }
+
+    @Test
+    fun providerRecordingAuthorizationCanBeSeparateFromParticipantConsentPolicy() {
+        val machine = RecordingServiceStateMachine()
+        val request = RecordingStartRequest(
+            mode = RecordingMode.EXTERNAL_PROVIDER,
+            callState = CallState.IDLE,
+            simSlotIndex = -1,
+            participantConsentConfirmed = false,
+            providerId = "test.authorization-only-provider",
+            providerSampleRateHz = 16_000,
+            providerChannelCount = 1,
+            recordingAuthorizationConfirmed = true,
+        )
+
+        assertTrue(machine.beginStart(request))
+        assertTrue(machine.recordingStarted())
+        assertTrue(machine.beginStop())
+        machine.stopCompleted()
+    }
+
 }

@@ -10,4 +10,6 @@ enum class RecordingMode {
     OEM_VOICE_RECOGNITION,
     ACCESSIBILITY_VOICE_RECOGNITION,
     SHIZUKU_VOICE_CALL,
+    /** Explicit third-party provider capture; not associated with a SIM slot. */
+    EXTERNAL_PROVIDER,
 }

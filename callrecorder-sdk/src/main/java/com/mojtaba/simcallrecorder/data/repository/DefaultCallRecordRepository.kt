@@ -37,7 +37,9 @@ internal class DefaultCallRecordRepository @Inject constructor(
     override suspend fun createActiveRecording(record: CallRecord): Long = withContext(Dispatchers.IO) {
         require(record.status == STATUS_RECORDING) { "A new record must start in RECORDING state." }
         require(record.durationMillis == null) { "An active recording must not have a finalized duration." }
-        require(record.simSlotIndex >= 0) { "A valid SIM slot is required." }
+        require(record.simSlotIndex >= 0 || (record.simSlotIndex == -1 && record.recordingMode == "EXTERNAL_PROVIDER")) {
+            "A valid SIM slot is required for SIM recordings; provider recordings use the explicit -1 sentinel."
+        }
         requirePrivateRecordingPath(record.filePath)
         dao.insert(record.toEntity())
     }

@@ -5,6 +5,7 @@ data class CallRecord(
     val startedAtEpochMillis: Long,
     val durationMillis: Long?,
     val phoneNumber: String?,
+    /** Non-negative for SIM captures; -1 exclusively identifies EXTERNAL_PROVIDER records. */
     val simSlotIndex: Int,
     val filePath: String,
     val recordingMode: String,

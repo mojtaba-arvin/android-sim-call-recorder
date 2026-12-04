@@ -30,6 +30,9 @@ class CaptureProviderRegistry @Inject constructor(
 
     fun providerIds(): Set<String> = providersById.keys
 
+    /** Read the registered capability declaration before foreground-service type promotion. */
+    fun descriptor(providerId: String): CaptureProviderDescriptor? = providersById[providerId]?.descriptor
+
     suspend fun inspect(): List<CaptureProviderStatus> = providersById.values.map { provider ->
         val status = provider.inspect()
         require(status.descriptor == provider.descriptor) {

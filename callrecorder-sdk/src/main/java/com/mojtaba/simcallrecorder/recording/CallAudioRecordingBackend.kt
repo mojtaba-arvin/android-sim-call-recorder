@@ -18,6 +18,7 @@ internal interface CallCaptureStrategy {
     val audioSourceLabel: String get() = mode.name
     suspend fun start(request: RecordingStartRequest): File
     suspend fun stop(): FinalizedAudioCapture?
+    suspend fun cancel() { stop() }
 }
 
 /** Compatibility name retained for the existing Hilt multibindings and tests. */
@@ -28,6 +29,10 @@ internal data class RecordingStartRequest(
     val callState: CallState,
     val simSlotIndex: Int,
     val participantConsentConfirmed: Boolean,
+    val providerId: String? = null,
+    val providerSampleRateHz: Int? = null,
+    val providerChannelCount: Int? = null,
+    val recordingAuthorizationConfirmed: Boolean = participantConsentConfirmed,
 )
 
 /**
@@ -76,6 +81,14 @@ internal class RecordingCoordinator(
     private val captureManager = CallCaptureManager(backends, shizukuCaptureEnabled)
 
     suspend fun start(request: RecordingStartRequest, profile: CaptureDeviceProfile): File {
+        if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
+            require(request.recordingAuthorizationConfirmed) {
+                "Recording authorization and required participant consent must be confirmed."
+            }
+            val backend = captureManager.strategyFor(request.mode)
+                ?: throw UnsupportedOperationException("The external provider runtime is not installed.")
+            return backend.start(request)
+        }
         require(request.participantConsentConfirmed) {
             "Confirm that you are authorized to record and have obtained all required participant consent."
         }
@@ -125,4 +138,8 @@ internal class RecordingCoordinator(
 
     suspend fun stop(mode: RecordingMode): FinalizedAudioCapture? =
         captureManager.strategyFor(mode)?.stop()
+
+    suspend fun cancel(mode: RecordingMode) {
+        captureManager.strategyFor(mode)?.cancel()
+    }
 }
