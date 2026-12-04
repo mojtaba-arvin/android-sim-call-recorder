@@ -7,7 +7,7 @@ The core Android library publishes two related but distinct surfaces:
 
 ## Generated ABI boundary
 
-`callrecorder-sdk/api/callrecorder-sdk.api` is generated from the Release variant's compiled classes. The Gradle bridge filters the input to:
+`callrecorder-sdk/api/callrecorder-sdk.api` is generated from the Release variant's compiled classes. The Gradle bridge generates the full module dump, then the project filters the generated BCV output before either checking or committing it. The allowed packages are:
 
 - `com/mojtaba/simcallrecorder/sdk/**`
 - `com/mojtaba/simcallrecorder/domain/model/**`
