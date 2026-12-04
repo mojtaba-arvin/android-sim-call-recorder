@@ -62,8 +62,6 @@ audio behavior.
 
 See the [SDK API and ABI compatibility policy](SDK_API_COMPATIBILITY.md) for the generated compatibility boundary, legacy DTO status, privacy constraints, and baseline update procedure.
 
-See the [SDK API and ABI compatibility policy](SDK_API_COMPATIBILITY.md) for the generated compatibility boundary, legacy DTO status, privacy constraints, and baseline update procedure.
-
 Inject `SimCallRecorderSdk` from the host Hilt graph. For integration code that does not use field injection, the SDK publishes `SimCallRecorderSdkEntryPoint` from its library module; this is the supported Hilt entry point and avoids recreating an app-local entry point:
 
 ```kotlin
