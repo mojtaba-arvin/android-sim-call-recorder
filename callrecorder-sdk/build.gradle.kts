@@ -59,6 +59,39 @@ androidBcvBridge {
     variant.set("release")
 }
 
+// BCV's AGP 9 bridge consumes compiled class directories directly and does not expose
+// package filters. Restrict its input to the SDK facade and the domain DTOs that the
+// current legacy facade still exposes; never freeze app, DI, data, or recording internals.
+val releaseAbiClasses = tasks.register<Sync>("prepareReleaseAbiClasses") {
+    dependsOn("compileReleaseKotlin", "compileReleaseJavaWithJavac")
+    from(provider { tasks.getByName("compileReleaseKotlin").outputs.files }) {
+        include("com/mojtaba/simcallrecorder/sdk/**")
+        include("com/mojtaba/simcallrecorder/domain/model/**")
+        exclude("**/*_Factory.class")
+        exclude("**/*_MembersInjector.class")
+        exclude("**/HiltWrapper_*.class")
+        exclude("**/*_GeneratedInjector.class")
+        exclude("**/BuildConfig.class")
+    }
+    from(provider { tasks.getByName("compileReleaseJavaWithJavac").outputs.files }) {
+        include("com/mojtaba/simcallrecorder/sdk/**")
+        include("com/mojtaba/simcallrecorder/domain/model/**")
+        exclude("**/*_Factory.class")
+        exclude("**/*_MembersInjector.class")
+        exclude("**/HiltWrapper_*.class")
+        exclude("**/*_GeneratedInjector.class")
+        exclude("**/BuildConfig.class")
+    }
+    into(layout.buildDirectory.dir("abi-classes/release"))
+}
+
+tasks.matching { it.name == "releaseApiBuild" }.configureEach {
+    dependsOn(releaseAbiClasses)
+    (this as kotlinx.validation.KotlinApiBuildTask).inputClassesDirs.setFrom(
+        releaseAbiClasses.map { it.destinationDir },
+    )
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
