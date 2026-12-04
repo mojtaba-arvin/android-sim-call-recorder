@@ -19,7 +19,7 @@ import com.mojtaba.simcallrecorder.sdk.CaptureRequest
 import com.mojtaba.simcallrecorder.sdk.CaptureSession
 import com.mojtaba.simcallrecorder.sdk.CaptureOutput
 import com.mojtaba.simcallrecorder.sdk.CloseableCaptureOutput
-import com.mojtaba.simcallrecorder.sdk.privileged.PrivilegedCaptureTransport
+import com.mojtaba.simcallrecorder.sdk.PrivilegedCaptureTransport
 import com.mojtaba.simcallrecorder.sdk.shizuku.ShizukuProviderControl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
