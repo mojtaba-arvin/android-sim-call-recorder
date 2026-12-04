@@ -17,7 +17,7 @@ A compatible implementation may be written in any language and deployed by any o
 - Mutating requests require an Idempotency-Key scoped to subject, method and path. Servers retain
   keys for at least 24 hours. Replaying the same key and request returns the original logical result;
   reusing a key with a different request returns 409.
-- Uploads are resumable by byte offset. Content-Range uses inclusive byte bounds, Digest carries
+- Uploads are resumable by byte offset. Content-Range uses inclusive byte bounds, Content-Digest carries
   the RFC 9530 SHA-256 digest of that chunk, and Upload-Offset reports the next expected byte.
   Chunks cannot exceed the session chunkSizeBytes; the final chunk may be smaller. Completion
   verifies the declared whole-object length and SHA-256 before the recording is committed. A
