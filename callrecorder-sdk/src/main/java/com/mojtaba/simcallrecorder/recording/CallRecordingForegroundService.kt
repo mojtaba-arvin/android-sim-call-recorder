@@ -21,7 +21,7 @@ import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import com.mojtaba.simcallrecorder.domain.repository.CallRecordRepository
 import com.mojtaba.simcallrecorder.domain.repository.DeviceDiagnosticsRepository
 import com.mojtaba.simcallrecorder.domain.repository.RecorderSettingsRepository
-import com.mojtaba.simcallrecorder.recording.shizuku.ShizukuAudioRecorderClient
+import com.mojtaba.simcallrecorder.recording.PrivilegedAudioRecorderClient
 import com.mojtaba.simcallrecorder.sdk.CaptureCapability
 import com.mojtaba.simcallrecorder.sdk.CaptureProviderRegistry
 import dagger.hilt.android.AndroidEntryPoint
@@ -45,7 +45,7 @@ import javax.inject.Inject
 internal class CallRecordingForegroundService : Service() {
     @Inject lateinit var recordingCoordinator: RecordingCoordinator
     @Inject lateinit var captureDeviceProfileProvider: CaptureDeviceProfileProvider
-    @Inject lateinit var recorderClient: ShizukuAudioRecorderClient
+    @Inject lateinit var recorderClient: PrivilegedAudioRecorderClient
     @Inject lateinit var diagnosticsRepository: DeviceDiagnosticsRepository
     @Inject lateinit var callRecordRepository: CallRecordRepository
     @Inject lateinit var recorderSettingsRepository: RecorderSettingsRepository
