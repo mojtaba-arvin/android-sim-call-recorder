@@ -64,7 +64,7 @@ This snapshot is maintained by Issue #168; GitHub Issues and PRs remain authorit
 
 1. **Complete:** public Capture Provider SPI (#176) and SDK-owned provider lifecycle (#166).
 2. **In progress:** remove Shizuku runtime classes/dependencies and manifest components from the core SDK; deliver Shizuku as an optional artifact (#167).
-3. **Next:** enforce generated Kotlin ABI compatibility (#171) after #167 merges.
+3. **Next:** complete post-merge context refresh #184, then enforce generated Kotlin ABI compatibility (#171).
 4. Keep explicit provider selection, consent, disclosure, permission enforcement and fail-closed behavior.
 5. Validate independent core-only and core-plus-Shizuku consumer artifacts, including runtime/manifest inspection and ABI compatibility checks.
 
