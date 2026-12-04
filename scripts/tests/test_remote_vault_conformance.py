@@ -132,7 +132,7 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         first_digest = base64.b64encode(hashlib.sha256(first).digest()).decode("ascii")
         first_headers = {
             "Content-Range": f"bytes 0-{len(first) - 1}/{len(wav)}",
-            "Digest": f"sha-256={first_digest}",
+            "Content-Digest": f"sha-256=:{first_digest}:",
             "Idempotency-Key": str(uuid.uuid4()),
             "Content-Type": "application/octet-stream",
         }
@@ -153,7 +153,7 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         remainder_digest = base64.b64encode(hashlib.sha256(remainder).digest()).decode("ascii")
         remainder_headers = {
             "Content-Range": f"bytes {len(first)}-{len(wav) - 1}/{len(wav)}",
-            "Digest": f"sha-256={remainder_digest}",
+            "Content-Digest": f"sha-256=:{remainder_digest}:",
             "Idempotency-Key": str(uuid.uuid4()),
             "Content-Type": "application/octet-stream",
         }
@@ -313,7 +313,7 @@ class RemoteVaultConformanceTests(unittest.TestCase):
             first,
             {
                 "Content-Range": f"bytes 1-{len(first)}/{len(wav)}",
-                "Digest": f"sha-256={digest}",
+                "Content-Digest": f"sha-256={digest}",
                 "Idempotency-Key": str(uuid.uuid4()),
                 "Content-Type": "application/octet-stream",
             },
@@ -327,7 +327,7 @@ class RemoteVaultConformanceTests(unittest.TestCase):
             first,
             {
                 "Content-Range": f"bytes 0-{len(first) - 1}/{len(wav)}",
-                "Digest": "sha-256=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                "Content-Digest": "sha-256=:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=:",
                 "Idempotency-Key": str(uuid.uuid4()),
                 "Content-Type": "application/octet-stream",
             },
