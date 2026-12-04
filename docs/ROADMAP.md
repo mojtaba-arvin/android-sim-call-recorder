@@ -29,7 +29,7 @@ A recording is accepted as successful only when the file is finalized, persisted
 - Current `main` baseline is `e3e69627d707b6c8bb2043fc70f1689b94889435`.
 - Closed delivery issues: #150 import, #151 export, #153 recovery, #166 provider lifecycle, #170 context refresh and #176 public Capture Provider SPI.
 - Open product/owner issues: #3 physical-device/audio-route evidence; #38 production APK signing; #121 genuine agent regression baseline; #144 optional Remote Vault Android client; #167 optional Shizuku artifact; #171 generated Kotlin ABI enforcement; #182 Remote Vault Contract v1/conformance suite; #184 post-merge Agent System context refresh.
-- Only open PR is draft #181 for #167 on `feat/issue-167-shizuku-optional-artifact`. PR #180 and its `refactor/issue-167-shizuku-optional-artifact` branch are superseded; do not continue work there.
+- Open PRs are draft #181 for #167 on `feat/issue-167-shizuku-optional-artifact` and draft #183 for #182 on `docs/issue-182-remote-vault-contract-v1`. PR #180 and its `refactor/issue-167-shizuku-optional-artifact` branch are superseded; do not continue work there.
 - The #167 PR includes a core-only consumer and a dual-AAR consumer, plus dependency/manifest isolation checks. Its exact-head Android CI and Agent System Contracts must pass before merge.
 - Physical-device evidence remains zero accepted handset trials. Emulator, Robolectric, synthetic WAV, Shizuku authorization and green CI are software evidence only.
 - Production signing remains owner-controlled. Do not provision, print or commit signing secrets; no signed public APK or release is claimed.
