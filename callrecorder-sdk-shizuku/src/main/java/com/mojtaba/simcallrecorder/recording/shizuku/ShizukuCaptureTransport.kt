@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,6 +90,7 @@ internal class ShizukuCaptureTransport @Inject constructor(
         val writer = activeCopyJob.also { activeCopyJob = null }
         val temporaryFile = activeTemporaryPcm.also { activeTemporaryPcm = null }
         if (reader != null || writer?.isActive == true || temporaryFile != null) {
+            _connectionStatus.value = "Shizuku stopped; cleaning up the unconfirmed capture."
             scope.launch {
                 val clean = discardUnconfirmedPrivilegedCapture(reader, writer, listOfNotNull(temporaryFile))
                 _connectionStatus.value = if (clean) {
@@ -97,11 +99,12 @@ internal class ShizukuCaptureTransport @Inject constructor(
                     "Shizuku stopped; incomplete capture cleanup could not be fully confirmed."
                 }
             }
+        } else {
+            _connectionStatus.value = "Shizuku stopped. Restart Shizuku and reconnect."
         }
         if (staleConnection != null) {
             runCatching { Shizuku.unbindUserService(userServiceArgs, staleConnection, true) }
         }
-        _connectionStatus.value = "Shizuku stopped. Restart Shizuku and reconnect."
     }
 
     private val permissionResultListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
