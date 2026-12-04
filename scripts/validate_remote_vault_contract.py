@@ -251,6 +251,22 @@ def collect_contract_errors() -> list[str]:
         except (ContractValidationError, KeyError) as exc:
             errors.append(str(exc))
 
+    inline_examples = {
+        "upload-create-request.json": "UploadCreateRequest",
+        "upload-complete-request.json": "UploadCompleteRequest",
+    }
+    openapi_schemas = openapi.get("components", {}).get("schemas", {})
+    for example_name, schema_name in inline_examples.items():
+        try:
+            instance = load_json(CONTRACT_DIR / "examples" / example_name)
+            schema = openapi_schemas[schema_name]
+            errors.extend(
+                f"{example_name}: {message}"
+                for message in validate_instance(instance, schema, OPENAPI_PATH)
+            )
+        except (ContractValidationError, KeyError) as exc:
+            errors.append(str(exc))
+
     problem_schema = schemas.get("problem.schema.json", {})
     if not {"code", "retryable", "requestId"}.issubset(set(problem_schema.get("required", []))):
         errors.append("ProblemDetails must require code, retryable and requestId")
