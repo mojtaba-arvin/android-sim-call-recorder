@@ -24,7 +24,8 @@ permissions:
 # Do not include github.sha here: that would create a different group for every commit.
 concurrency:
   group: android-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  # New PR commits supersede older emulator/ABI runs; never cancel protected-main pushes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
