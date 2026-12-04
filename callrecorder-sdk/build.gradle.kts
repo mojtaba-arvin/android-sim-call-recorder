@@ -22,7 +22,6 @@ android {
     }
 
     buildFeatures {
-        aidl = true
         buildConfig = true
     }
 
@@ -92,8 +91,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     ksp(libs.androidx.room.compiler)
 
-    implementation(libs.shizuku.api)
-    implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
