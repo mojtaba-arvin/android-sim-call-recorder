@@ -202,6 +202,29 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         )
         self.assertEqual(204, status)
 
+        wav = make_wav()
+        metadata = {
+            "clientRecordingId": str(uuid.uuid4()),
+            "deviceId": first["deviceId"],
+            "recordedAt": "2026-12-04T03:30:00Z",
+            "durationMs": 729,
+            "source": "MICROPHONE",
+            "audioFormat": {
+                "container": "WAV",
+                "encoding": "PCM_S16LE",
+                "sampleRateHz": 48_000,
+                "channelCount": 1,
+                "byteLength": len(wav),
+                "sha256": hashlib.sha256(wav).hexdigest(),
+            },
+        }
+        status, _, problem = self.json_request(
+            "POST", "/uploads", {"recording": metadata},
+            {"Idempotency-Key": str(uuid.uuid4())},
+        )
+        self.assertEqual(403, status)
+        self.assertEqual("DEVICE_NOT_ACTIVE", problem["code"])
+
     def test_upload_creation_is_idempotent(self):
         device, _, _ = self.register_device()
         wav = make_wav()
