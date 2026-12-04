@@ -184,19 +184,33 @@ jobs:
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
 
-      - name: Generate Android release-variant SDK binary API dump
+      - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
-          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiDump
+          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
           test -s callrecorder-sdk/api/callrecorder-sdk.api
-          cat callrecorder-sdk/api/callrecorder-sdk.api
 
-      - name: Upload generated Android SDK ABI dump for review
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: callrecorder-sdk-kotlin-abi-dump
-          path: callrecorder-sdk/api/callrecorder-sdk.api
-          if-no-files-found: error
-          retention-days: 7
+      - name: Prove SDK ABI drift is rejected
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline="callrecorder-sdk/api/callrecorder-sdk.api"
+          backup="$(mktemp)"
+          cp "$baseline" "$backup"
+          restore_baseline() {
+            cp "$backup" "$baseline"
+            rm -f "$backup"
+          }
+          trap restore_baseline EXIT
+
+          printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$baseline"
+          if ./gradlew --no-build-cache --console=plain :callrecorder-sdk:releaseApiCheck; then
+            echo "ABI check accepted an unapproved public signature change." >&2
+            exit 1
+          fi
+
+          restore_baseline
+          trap - EXIT
+          ./gradlew --no-build-cache --console=plain :callrecorder-sdk:releaseApiCheck
 
       # Run the complete SDK suite once. The previous filtered class/method invocations
       # repeated tests that the complete task runs again, adding Gradle configuration
