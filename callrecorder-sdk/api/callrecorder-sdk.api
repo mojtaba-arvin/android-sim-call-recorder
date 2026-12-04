@@ -243,11 +243,6 @@ public final class com/mojtaba/simcallrecorder/sdk/CaptureProviderAvailability :
 	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/CaptureProviderAvailability;
 }
 
-public abstract class com/mojtaba/simcallrecorder/sdk/CaptureProviderBindings {
-	public fun <init> ()V
-	public abstract fun captureProviders ()Ljava/util/Set;
-}
-
 public final class com/mojtaba/simcallrecorder/sdk/CaptureProviderDescriptor {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/util/Set;Lcom/mojtaba/simcallrecorder/sdk/CaptureConsentPolicy;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/util/Set;Lcom/mojtaba/simcallrecorder/sdk/CaptureConsentPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
