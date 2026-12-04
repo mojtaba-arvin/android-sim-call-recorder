@@ -11,9 +11,15 @@ for artifact in "$CORE_AAR" "$SHIZUKU_AAR"; do
   fi
 done
 
-core_dependencies="$(./gradlew --console=plain :sdk-consumer-smoke:dependencies --configuration debugRuntimeClasspath)"
+core_dependencies="$(./gradlew --console=plain :callrecorder-sdk:dependencies --configuration releaseRuntimeClasspath)"
 if grep -Eiq 'dev\.rikka\.shizuku' <<< "$core_dependencies"; then
-  echo "Core-only consumer unexpectedly resolves a Shizuku runtime dependency." >&2
+  echo "Core SDK unexpectedly resolves a Shizuku runtime dependency." >&2
+  exit 1
+fi
+
+optional_dependencies="$(./gradlew --console=plain :callrecorder-sdk-shizuku:dependencies --configuration releaseRuntimeClasspath)"
+if ! grep -Eiq 'dev\.rikka\.shizuku' <<< "$optional_dependencies"; then
+  echo "Optional Shizuku SDK does not resolve its required Shizuku runtime dependencies." >&2
   exit 1
 fi
 
