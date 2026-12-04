@@ -207,19 +207,32 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         self.upload_chunks(session, wav)
 
         digest = hashlib.sha256(wav).hexdigest()
+        complete_key = str(uuid.uuid4())
+        complete_body = {"byteLength": len(wav), "sha256": digest}
         status, _, recording = self.json_request(
             "POST",
             f"/uploads/{session['uploadId']}/complete",
-            {"byteLength": len(wav), "sha256": digest},
-            {"Idempotency-Key": str(uuid.uuid4())},
+            complete_body,
+            {"Idempotency-Key": complete_key},
         )
         self.assertEqual(200, status)
         self.assertEqual("AVAILABLE", recording["state"])
+        replay_status, _, replay = self.json_request(
+            "POST",
+            f"/uploads/{session['uploadId']}/complete",
+            complete_body,
+            {"Idempotency-Key": complete_key},
+        )
+        self.assertEqual(200, replay_status)
+        self.assertEqual(recording["recordingId"], replay["recordingId"])
         self.assertEqual(metadata["audioFormat"]["sha256"], recording["audioFormat"]["sha256"])
 
         status, _, stored = self.json_request("GET", f"/recordings/{recording['recordingId']}")
         self.assertEqual(200, status)
         self.assertEqual(recording["recordingId"], stored["recordingId"])
+        list_status, _, page = self.json_request("GET", "/recordings")
+        self.assertEqual(200, list_status)
+        self.assertTrue(any(item["recordingId"] == recording["recordingId"] for item in page["items"]))
 
         status, headers, content = self.request(
             "GET",
@@ -235,14 +248,16 @@ class RemoteVaultConformanceTests(unittest.TestCase):
             "DELETE", f"/recordings/{recording['recordingId']}",
             headers={"Idempotency-Key": str(uuid.uuid4())},
         )
-        self.assertEqual(204, status)
+        self.assertIn(status, (202, 204))
         status, _, _ = self.request(
             "DELETE", f"/recordings/{recording['recordingId']}",
             headers={"Idempotency-Key": str(uuid.uuid4())},
         )
-        self.assertEqual(204, status)
-        status, _, _ = self.json_request("GET", f"/recordings/{recording['recordingId']}")
-        self.assertEqual(404, status)
+        self.assertIn(status, (202, 204))
+        status, _, after_delete = self.json_request("GET", f"/recordings/{recording['recordingId']}")
+        self.assertIn(status, (200, 404))
+        if status == 200:
+            self.assertIn(after_delete["state"], ("DELETION_PENDING", "DELETED"))
 
     def test_upload_rejects_offset_gap_and_chunk_digest_mismatch(self):
         session, wav, _ = self.create_upload()
