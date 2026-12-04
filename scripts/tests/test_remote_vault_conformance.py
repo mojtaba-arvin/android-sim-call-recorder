@@ -244,6 +244,10 @@ class RemoteVaultConformanceTests(unittest.TestCase):
             "DELETE", f"/uploads/{first['uploadId']}",
             headers={"Idempotency-Key": str(uuid.uuid4())},
         )
+        self.request(
+            "DELETE", f"/devices/{device['deviceId']}",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
 
     def test_resumable_upload_integrity_range_download_and_idempotent_delete(self):
         session, wav, metadata = self.create_upload()
@@ -317,9 +321,13 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         self.assertIn(status, (200, 404))
         if status == 200:
             self.assertIn(after_delete["state"], ("DELETION_PENDING", "DELETED"))
+        self.request(
+            "DELETE", f"/devices/{metadata['deviceId']}",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
 
     def test_upload_rejects_offset_gap_and_chunk_digest_mismatch(self):
-        session, wav, _ = self.create_upload()
+        session, wav, metadata = self.create_upload()
         first = wav[:65_536]
         digest = base64.b64encode(hashlib.sha256(first).digest()).decode("ascii")
 
@@ -356,9 +364,13 @@ class RemoteVaultConformanceTests(unittest.TestCase):
             headers={"Idempotency-Key": str(uuid.uuid4())},
         )
         self.assertEqual(204, status)
+        self.request(
+            "DELETE", f"/devices/{metadata['deviceId']}",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
 
     def test_completion_rejects_whole_object_hash_mismatch(self):
-        session, wav, _ = self.create_upload()
+        session, wav, metadata = self.create_upload()
         self.upload_chunks(session, wav)
         status, _, problem = self.json_request(
             "POST",
@@ -372,8 +384,13 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         status, _, upload = self.json_request("GET", f"/uploads/{session['uploadId']}")
         self.assertEqual(200, status)
         self.assertEqual("OPEN", upload["state"])
-        self.request(
+        cancel_status, _, _ = self.request(
             "DELETE", f"/uploads/{session['uploadId']}",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+        self.assertEqual(204, cancel_status)
+        self.request(
+            "DELETE", f"/devices/{metadata['deviceId']}",
             headers={"Idempotency-Key": str(uuid.uuid4())},
         )
 
