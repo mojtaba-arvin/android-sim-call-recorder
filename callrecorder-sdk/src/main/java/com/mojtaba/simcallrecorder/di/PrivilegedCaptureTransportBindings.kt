@@ -1,6 +1,6 @@
 package com.mojtaba.simcallrecorder.di
 
-import com.mojtaba.simcallrecorder.sdk.privileged.PrivilegedCaptureTransport
+import com.mojtaba.simcallrecorder.sdk.PrivilegedCaptureTransport
 import dagger.Module
 import dagger.multibindings.Multibinds
 import dagger.hilt.InstallIn
