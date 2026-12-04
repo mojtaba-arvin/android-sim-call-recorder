@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.example.invalid/remote-vault/v1/schemas/recording.schema.json",
+  "title": "Recording",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "recordingId",
+    "clientRecordingId",
+    "deviceId",
+    "recordedAt",
+    "durationMs",
+    "source",
+    "audioFormat",
+    "state",
+    "createdAt"
+  ],
+  "properties": {
+    "recordingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "clientRecordingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "deviceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "MICROPHONE",
+        "PRIVILEGED_CALL",
+        "IMPORT"
+      ]
+    },
+    "audioFormat": {
+      "$ref": "recording-metadata.schema.json#/$defs/audioFormat"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "AVAILABLE",
+        "DELETION_PENDING",
+        "DELETED",
+        "EXPIRED"
+      ]
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "userLabel": {
+      "type": "string",
+      "maxLength": 120
+    }
+  }
+}
