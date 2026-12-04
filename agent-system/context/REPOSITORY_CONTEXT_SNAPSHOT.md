@@ -2,8 +2,8 @@
 
 **Captured during:** live GitHub execution on 2026-12-04 (UTC+04:00)  
 **Source branch:** `main`  
-**Source HEAD:** `7c449101c9f884f5c2a54d50054f672343b4e655`  
-**Integrated main HEAD:** `7c449101c9f884f5c2a54d50054f672343b4e655`
+**Source HEAD:** `2887f4a422e4beb2f18df466c7991d6cff5867f1`  
+**Integrated main HEAD:** `2887f4a422e4beb2f18df466c7991d6cff5867f1`
 
 ## Current repository state
 
