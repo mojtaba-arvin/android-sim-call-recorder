@@ -14,13 +14,19 @@ A compatible implementation may be written in any language and deployed by any o
 - Access tokens are issued by an external identity authority. This contract does not prescribe login,
   password storage, OAuth provider, or token issuance.
 - Requests use TLS. Authenticated requests carry a bearer access token with the required scopes.
-- Mutating requests require an Idempotency-Key. Replaying the same key and same request returns
-  the original logical result; reusing a key with a different request returns 409.
-- Uploads are resumable by byte offset. Each chunk has a Content-Range and SHA-256 Digest;
-  completion verifies the declared whole-object length and SHA-256 before the recording is committed.
+- Mutating requests require an Idempotency-Key scoped to subject, method and path. Servers retain
+  keys for at least 24 hours. Replaying the same key and request returns the original logical result;
+  reusing a key with a different request returns 409.
+- Uploads are resumable by byte offset. Content-Range uses inclusive byte bounds, Digest carries
+  the RFC 9530 SHA-256 digest of that chunk, and Upload-Offset reports the next expected byte.
+  Chunks cannot exceed the session chunkSizeBytes; the final chunk may be smaller. Completion
+  verifies the declared whole-object length and SHA-256 before the recording is committed. A
+  digest/length mismatch returns 422 and leaves the upload open for explicit retry or cancellation.
 - A successful upload is not inferred from a timeout, connection close, or ambiguous response.
   A client may delete local media only after receiving and validating a committed recording response.
-- Deletes are idempotent. Retention expiry and deletion state are visible in metadata.
+- Deletes are idempotent. Repeated deletion of an already deleted resource returns success;
+  404 means the resource is unknown or not visible to the authenticated subject. Retention expiry
+  and deletion state are visible in metadata; the server applies policy and returns expiresAt.
 - Errors use RFC 9457 Problem Details with a stable machine-readable code and retryable flag.
 
 ## Privacy and data minimization
@@ -33,6 +39,16 @@ never included in diagnostic logs or error payloads.
 
 A recording's source is a coarse user-visible category (MICROPHONE, PRIVILEGED_CALL, or IMPORT).
 It is not a claim that two-sided cellular audio was captured or verified.
+
+## Authorization scopes
+
+- `vault:read`: inspect session identity, list/get recordings and devices, inspect upload state,
+  and download recording content.
+- `vault:write`: create uploads, append chunks, complete/cancel uploads, and request recording
+  deletion.
+- `devices:manage`: register, list and revoke app installations.
+
+Servers must enforce subject ownership on every resource lookup. An opaque ID is not authorization.
 
 ## Main resources
 
@@ -54,8 +70,8 @@ See openapi.json and the reusable JSON Schemas under schemas/.
   cannot change within v1.
 - New required request fields, removed fields, changed enum meanings, or changed upload/delete
   semantics require a new major version.
-- Servers return Remote-Vault-Version: 1. Clients reject unsupported major versions rather than
-  guessing.
+- The versioned path is authoritative. Servers SHOULD return Remote-Vault-Version: 1;
+  clients reject unsupported major versions rather than guessing.
 - Pagination cursors are opaque and bound to the authenticated subject.
 - All timestamps are RFC 3339 UTC. Durations and offsets are integer milliseconds/bytes.
 
