@@ -202,6 +202,49 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         )
         self.assertEqual(204, status)
 
+    def test_upload_creation_is_idempotent(self):
+        device, _, _ = self.register_device()
+        wav = make_wav()
+        metadata = {
+            "clientRecordingId": str(uuid.uuid4()),
+            "deviceId": device["deviceId"],
+            "recordedAt": "2026-12-04T03:30:00Z",
+            "durationMs": 729,
+            "source": "MICROPHONE",
+            "audioFormat": {
+                "container": "WAV",
+                "encoding": "PCM_S16LE",
+                "sampleRateHz": 48_000,
+                "channelCount": 1,
+                "byteLength": len(wav),
+                "sha256": hashlib.sha256(wav).hexdigest(),
+            },
+        }
+        payload = {"recording": metadata}
+        key = str(uuid.uuid4())
+        status, _, first = self.json_request(
+            "POST", "/uploads", payload, {"Idempotency-Key": key}
+        )
+        self.assertEqual(201, status)
+        status, _, replay = self.json_request(
+            "POST", "/uploads", payload, {"Idempotency-Key": key}
+        )
+        self.assertEqual(200, status)
+        self.assertEqual(first["uploadId"], replay["uploadId"])
+
+        conflict = {"recording": dict(metadata)}
+        conflict["recording"]["clientRecordingId"] = str(uuid.uuid4())
+        status, _, problem = self.json_request(
+            "POST", "/uploads", conflict, {"Idempotency-Key": key}
+        )
+        self.assertEqual(409, status)
+        self.assertEqual("IDEMPOTENCY_CONFLICT", problem["code"])
+
+        self.request(
+            "DELETE", f"/uploads/{first['uploadId']}",
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+
     def test_resumable_upload_integrity_range_download_and_idempotent_delete(self):
         session, wav, metadata = self.create_upload()
         self.upload_chunks(session, wav)
