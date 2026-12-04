@@ -139,6 +139,12 @@ def make_handler(state: MockState):
             schema = load_json(schema_path)
             return validate_instance(value, schema, schema_path)
 
+        def _openapi_schema_errors(self, value: dict[str, Any], schema_name: str) -> list[str]:
+            openapi_path = CONTRACT_DIR / "openapi.json"
+            openapi = load_json(openapi_path)
+            schema = openapi["components"]["schemas"][schema_name]
+            return validate_instance(value, schema, openapi_path)
+
         def do_GET(self) -> None:
             if not self._authorized():
                 return
@@ -243,6 +249,10 @@ def make_handler(state: MockState):
                 return
 
             if path == "/v1/uploads":
+                request_errors = self._openapi_schema_errors(value, "UploadCreateRequest")
+                if request_errors:
+                    self._problem(422, "INVALID_UPLOAD_REQUEST", "Upload request is invalid.")
+                    return
                 recording = value.get("recording")
                 if not isinstance(recording, dict):
                     self._problem(422, "INVALID_RECORDING_METADATA", "The recording metadata is required.")
@@ -283,6 +293,10 @@ def make_handler(state: MockState):
                 upload = state.uploads.get(upload_id)
                 if upload is None:
                     self._problem(404, "UPLOAD_NOT_FOUND", "Upload was not found.")
+                    return
+                request_errors = self._openapi_schema_errors(value, "UploadCompleteRequest")
+                if request_errors:
+                    self._problem(422, "INVALID_UPLOAD_COMPLETION", "Upload completion request is invalid.")
                     return
 
                 def complete():
