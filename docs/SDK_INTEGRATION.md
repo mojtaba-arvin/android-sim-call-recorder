@@ -20,7 +20,7 @@ The core SDK contributes its Hilt bindings and merged Android manifest declarati
 
 ## Optional Shizuku artifact
 
-Shizuku is an opt-in integration. A core-only consumer needs only :callrecorder-sdk and resolves no
+Shizuku is an opt-in integration. A core-only consumer needs only `:callrecorder-sdk` and resolves no
 Shizuku runtime artifacts or rikka.shizuku.ShizukuProvider manifest component. Add the separate
 artifact only when the host product explicitly offers Shizuku capture:
 
@@ -53,8 +53,8 @@ until the Shizuku server, explicit authorization, accepted shell/root UID, and p
 attribution are all ready. A missing optional artifact or failed authorization is fail-closed; it
 never silently changes the selected source to microphone capture.
 
-The :sdk-consumer-smoke module consumes only the core Release AAR and is the isolation gate.
-The separate :sdk-consumer-smoke-shizuku module consumes both Release AARs and compiles the
+The `:sdk-consumer-smoke` module consumes only the core Release AAR and is the isolation gate.
+The separate `:sdk-consumer-smoke-shizuku` module consumes both Release AARs and compiles the
 optional provider-control and registry surface. Neither smoke app starts capture or proves device
 audio behavior.
 
