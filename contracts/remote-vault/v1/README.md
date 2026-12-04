@@ -93,7 +93,8 @@ deletes test devices, uploads and recordings; never point it at production data.
 ## Conformance status
 
 The in-memory reference server and reusable conformance tests are implemented in this repository.
-They must pass before the draft can be considered internally consistent. A real server-side
-compatibility run and contract review are still required before v1 can be declared stable. Do not
-implement #144's Android client against draft behavior or describe this contract as compatible with
-any production server until a real compatible server passes the same conformance suite.
+They must pass, and the wire semantics must be reviewed, before #182 can close and v1 can be
+published as a stable contract specification. A real server-side compatibility run is a separate
+prerequisite for #144's Android client; it is not required to close the contract-definition issue.
+Do not describe this draft as compatible with any production server until a real compatible server
+passes the same conformance suite.
