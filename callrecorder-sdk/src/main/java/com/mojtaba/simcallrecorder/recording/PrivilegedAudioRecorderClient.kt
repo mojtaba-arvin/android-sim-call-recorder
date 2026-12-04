@@ -183,7 +183,7 @@ internal class PrivilegedAudioRecorderClient @Inject constructor(
     suspend fun stopRecording(): FinalizedAudioCapture? = withContext(Dispatchers.IO) {
         val startedAtEpochMillis = activeCaptureStartedAtEpochMillis
         val startedAtElapsedRealtime = activeCaptureStartedElapsedRealtime
-        val remoteStopSucceeded = transport.isCaptureReady && runCatching {
+        val remoteStopSucceeded = runCatching {
             transport.stopVoiceCallCapture()
         }.onFailure {
             _captureStatus.value = "Capture stop request failed: ${it.message}"
