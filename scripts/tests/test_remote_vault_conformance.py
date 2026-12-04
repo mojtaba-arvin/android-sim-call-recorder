@@ -313,7 +313,7 @@ class RemoteVaultConformanceTests(unittest.TestCase):
             first,
             {
                 "Content-Range": f"bytes 1-{len(first)}/{len(wav)}",
-                "Content-Digest": f"sha-256={digest}",
+                "Content-Digest": f"sha-256=:{digest}:",
                 "Idempotency-Key": str(uuid.uuid4()),
                 "Content-Type": "application/octet-stream",
             },
