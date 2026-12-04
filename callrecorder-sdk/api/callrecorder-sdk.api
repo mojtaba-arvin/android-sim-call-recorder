@@ -688,3 +688,4 @@ public class hilt_aggregated_deps/_com_mojtaba_simcallrecorder_sdk_CaptureProvid
 public class hilt_aggregated_deps/_com_mojtaba_simcallrecorder_sdk_SimCallRecorderSdkEntryPoint {
 	public fun <init> ()V
 }
+
