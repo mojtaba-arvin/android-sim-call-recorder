@@ -72,6 +72,7 @@ val releaseAbiClasses = tasks.register<Sync>("prepareReleaseAbiClasses") {
         exclude("**/HiltWrapper_*.class")
         exclude("**/*_GeneratedInjector.class")
         exclude("**/BuildConfig.class")
+        exclude("**/CaptureProviderBindings.class")
     }
     from(provider { tasks.getByName("compileReleaseJavaWithJavac").outputs.files }) {
         include("com/mojtaba/simcallrecorder/sdk/**")
