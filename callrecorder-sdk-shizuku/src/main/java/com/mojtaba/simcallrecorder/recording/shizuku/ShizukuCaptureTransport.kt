@@ -20,6 +20,7 @@ import com.mojtaba.simcallrecorder.sdk.CaptureSession
 import com.mojtaba.simcallrecorder.sdk.CaptureOutput
 import com.mojtaba.simcallrecorder.sdk.CloseableCaptureOutput
 import com.mojtaba.simcallrecorder.sdk.privileged.PrivilegedCaptureTransport
+import com.mojtaba.simcallrecorder.sdk.shizuku.ShizukuProviderControl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileInputStream
@@ -46,7 +47,7 @@ import javax.inject.Singleton
 @Singleton
 internal class ShizukuCaptureTransport @Inject constructor(
     @ApplicationContext private val context: Context,
-) : PrivilegedCaptureTransport, CaptureProvider {
+) : PrivilegedCaptureTransport, CaptureProvider, ShizukuProviderControl {
     override val descriptor = CaptureProviderDescriptor(
         id = PROVIDER_ID,
         displayName = "Shizuku privileged VOICE_CALL",
