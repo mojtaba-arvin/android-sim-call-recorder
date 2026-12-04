@@ -64,7 +64,10 @@ class RecorderServiceControllerTest {
 
     @Test
     fun partialPcmIsNotAcceptedWhenRemoteStopOrBackendHealthIsUnconfirmed() {
-        assertTrue(privilegedCaptureFailure(remoteStopSucceeded = false, backendError = null) != null)
+        assertEquals(
+            "The privileged recorder did not confirm a clean stop.",
+            privilegedCaptureFailure(remoteStopSucceeded = false, backendError = null),
+        )
         assertEquals(
             "AudioRecord read failed with code -6.",
             privilegedCaptureFailure(remoteStopSucceeded = true, backendError = "AudioRecord read failed with code -6."),

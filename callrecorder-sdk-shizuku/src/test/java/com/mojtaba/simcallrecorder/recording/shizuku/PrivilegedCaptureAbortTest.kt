@@ -1,4 +1,4 @@
-package com.mojtaba.simcallrecorder.recording
+package com.mojtaba.simcallrecorder.recording.shizuku
 
 import android.os.ParcelFileDescriptor
 import java.io.File
@@ -44,7 +44,7 @@ class PrivilegedCaptureAbortTest {
     @Test
     fun cleanupIsIdempotentWhenFilesWereAlreadyRemoved() = runBlocking {
         assertTrue(
-            discardUnconfirmedCapture(
+            discardUnconfirmedPrivilegedCapture(
                 reader = null,
                 writer = null,
                 files = listOf(File(temporaryFolder.root, "already-gone.wav")),

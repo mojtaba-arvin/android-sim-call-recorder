@@ -30,6 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.withTimeout
@@ -62,6 +63,9 @@ internal class ShizukuCaptureTransport @Inject constructor(
     @Volatile private var remote: IPrivilegedCallRecorder? = null
     @Volatile private var serviceConnection: ServiceConnection? = null
     private val captureActive = AtomicBoolean(false)
+    @Volatile private var activeReadPipe: ParcelFileDescriptor? = null
+    @Volatile private var activeCopyJob: Job? = null
+    @Volatile private var activeTemporaryPcm: File? = null
 
     private val userServiceArgs by lazy {
         Shizuku.UserServiceArgs(
@@ -81,6 +85,19 @@ internal class ShizukuCaptureTransport @Inject constructor(
         remote = null
         serviceConnection = null
         captureActive.set(false)
+        val reader = activeReadPipe.also { activeReadPipe = null }
+        val writer = activeCopyJob.also { activeCopyJob = null }
+        val temporaryFile = activeTemporaryPcm.also { activeTemporaryPcm = null }
+        if (reader != null || writer?.isActive == true || temporaryFile != null) {
+            scope.launch {
+                val clean = discardUnconfirmedPrivilegedCapture(reader, writer, listOfNotNull(temporaryFile))
+                _connectionStatus.value = if (clean) {
+                    "Shizuku stopped; incomplete PCM capture was discarded."
+                } else {
+                    "Shizuku stopped; incomplete capture cleanup could not be fully confirmed."
+                }
+            }
+        }
         if (staleConnection != null) {
             runCatching { Shizuku.unbindUserService(userServiceArgs, staleConnection, true) }
         }
@@ -260,7 +277,9 @@ internal class ShizukuCaptureTransport @Inject constructor(
             }
             api.stopVoiceCallCapture()
             val error = runCatching { api.lastError }.getOrNull().orEmpty()
-            if (error.isNotBlank()) throw IllegalStateException(error)
+            privilegedCaptureFailure(remoteStopSucceeded = true, backendError = error)?.let {
+                throw IllegalStateException(it)
+            }
         } finally {
             captureActive.set(false)
         }
@@ -300,6 +319,8 @@ internal class ShizukuCaptureTransport @Inject constructor(
         }
         val readEnd = pipe[0]
         val writeEnd = pipe[1]
+        activeReadPipe = readEnd
+        activeTemporaryPcm = temporaryPcm
         val actualChannels = try {
             startVoiceCallCapture(
                 output = writeEnd,
@@ -307,8 +328,8 @@ internal class ShizukuCaptureTransport @Inject constructor(
                 preferredChannels = request.audioFormat.channelCount,
             )
         } catch (failure: Throwable) {
-            runCatching { readEnd.close() }
-            runCatching { temporaryPcm.delete() }
+            discardUnconfirmedPrivilegedCapture(readEnd, null, listOf(temporaryPcm))
+            clearActiveCapture(readEnd, null, temporaryPcm)
             throw failure
         } finally {
             runCatching { writeEnd.close() }
@@ -316,8 +337,8 @@ internal class ShizukuCaptureTransport @Inject constructor(
 
         if (actualChannels != request.audioFormat.channelCount) {
             runCatching { stopVoiceCallCapture() }
-            runCatching { readEnd.close() }
-            runCatching { temporaryPcm.delete() }
+            discardUnconfirmedPrivilegedCapture(readEnd, null, listOf(temporaryPcm))
+            clearActiveCapture(readEnd, null, temporaryPcm)
             throw IllegalStateException(
                 "Shizuku returned $actualChannels channel(s), but the requested provider format requires ${request.audioFormat.channelCount}.",
             )
@@ -328,6 +349,7 @@ internal class ShizukuCaptureTransport @Inject constructor(
                 FileOutputStream(temporaryPcm).use { output -> input.copyTo(output) }
             }
         }
+        activeCopyJob = copyJob
 
         return object : CaptureSession {
             private val terminal = AtomicBoolean(false)
@@ -342,7 +364,7 @@ internal class ShizukuCaptureTransport @Inject constructor(
                     if (byteCount <= 0L || byteCount % bytesPerFrame != 0L) {
                         throw IOException("Shizuku returned an empty or incomplete PCM frame stream.")
                     }
-                    return object : CloseableCaptureOutput {
+                    val output = object : CloseableCaptureOutput {
                         private val closed = AtomicBoolean(false)
                         override val audioFormat: CaptureAudioFormat = request.audioFormat
                         override val byteCount: Long = byteCount
@@ -351,10 +373,11 @@ internal class ShizukuCaptureTransport @Inject constructor(
                             if (closed.compareAndSet(false, true)) temporaryPcm.delete()
                         }
                     }
+                    clearActiveCapture(readEnd, copyJob, temporaryPcm)
+                    return output
                 } catch (failure: Throwable) {
-                    runCatching { readEnd.close() }
-                    runCatching { copyJob.cancelAndJoin() }
-                    runCatching { temporaryPcm.delete() }
+                    discardUnconfirmedPrivilegedCapture(readEnd, copyJob, listOf(temporaryPcm))
+                    clearActiveCapture(readEnd, copyJob, temporaryPcm)
                     throw failure
                 }
             }
@@ -364,12 +387,17 @@ internal class ShizukuCaptureTransport @Inject constructor(
                 try {
                     runCatching { stopVoiceCallCapture() }
                 } finally {
-                    runCatching { readEnd.close() }
-                    runCatching { copyJob.cancelAndJoin() }
-                    runCatching { temporaryPcm.delete() }
+                    discardUnconfirmedPrivilegedCapture(readEnd, copyJob, listOf(temporaryPcm))
+                    clearActiveCapture(readEnd, copyJob, temporaryPcm)
                 }
             }
         }
+    }
+
+    private fun clearActiveCapture(reader: ParcelFileDescriptor, writer: Job?, file: File) {
+        if (activeReadPipe === reader) activeReadPipe = null
+        if (activeCopyJob === writer) activeCopyJob = null
+        if (activeTemporaryPcm == file) activeTemporaryPcm = null
     }
 
     private companion object {
