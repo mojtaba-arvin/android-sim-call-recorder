@@ -350,7 +350,7 @@ def make_handler(state: MockState):
                     return 409, self._problem_value(409, "UPLOAD_OFFSET_CONFLICT", "Chunk does not begin at the expected upload offset."), {}, "application/problem+json"
                 digest_match = re.fullmatch(r"sha-256=:([A-Za-z0-9+/]+={0,2}):", digest)
                 if digest_match is None:
-                    return 400, self._problem_value(400, "INVALID_CHUNK_DIGEST", "Chunk Digest header is invalid."), {}, "application/problem+json"
+                    return 400, self._problem_value(400, "INVALID_CHUNK_DIGEST", "Content-Digest header is invalid."), {}, "application/problem+json"
                 expected = base64.b64encode(hashlib.sha256(raw).digest()).decode("ascii")
                 if digest_match.group(1) != expected:
                     return 422, self._problem_value(422, "CHUNK_DIGEST_MISMATCH", "Chunk digest verification failed."), {}, "application/problem+json"
