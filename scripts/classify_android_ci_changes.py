@@ -27,6 +27,7 @@ SHIZUKU_AUDIO_PREFIXES = (
     "callrecorder-sdk-shizuku/",
     "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/PrivilegedAudioRecorderClient.kt",
     "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/sdk/PrivilegedCaptureTransport.kt",
+    "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/sdk/PrivilegedCaptureTransportTest.kt",
 )
 
 
