@@ -44,7 +44,7 @@ class PrivilegedCaptureAbortTest {
     @Test
     fun cleanupIsIdempotentWhenFilesWereAlreadyRemoved() = runBlocking {
         assertTrue(
-            discardUnconfirmedShizukuCapture(
+            discardUnconfirmedCapture(
                 reader = null,
                 writer = null,
                 files = listOf(File(temporaryFolder.root, "already-gone.wav")),
