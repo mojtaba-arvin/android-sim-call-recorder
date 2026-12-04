@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+    id("io.github.tjokinen.android-bcv-bridge") version "0.2.0"
 }
 
 android {
@@ -54,16 +55,8 @@ android {
     }
 }
 
-kotlin {
-    @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
-    abiValidation {
-        referenceDumpDir.set(layout.projectDirectory.dir("api"))
-        filters {
-            include {
-                byNames.add("com.mojtaba.simcallrecorder.sdk.**")
-            }
-        }
-    }
+androidBcvBridge {
+    variant.set("release")
 }
 
 ksp {
