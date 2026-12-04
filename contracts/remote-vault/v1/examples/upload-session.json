@@ -1,0 +1,9 @@
+{
+  "uploadId": "1e8cdb21-c5d3-4f3a-a6c7-8cfe3e72b8f1",
+  "recordingId": "2f7fbbd4-0b4a-4d63-8f7f-4f4a9d2d6c3e",
+  "state": "OPEN",
+  "nextOffset": 4194304,
+  "totalBytes": 12000044,
+  "chunkSizeBytes": 1048576,
+  "expiresAt": "2026-12-05T03:30:00Z"
+}
