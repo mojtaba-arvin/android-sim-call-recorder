@@ -46,7 +46,7 @@ This snapshot is maintained by Issue #168; GitHub Issues and PRs remain authorit
 - External acceptance gates remain open: #3 physical-device evidence (zero accepted evidence), #38 production APK signing (owner-controlled Environment/secrets/certificate verification), and #121 genuine non-paid agent regression baseline.
 - Remote Vault is split contract-first: #182 owns the independently versioned provider-neutral Contract v1 and conformance suite; #144 owns the later optional Android client and depends on #182 plus server-side compatibility evidence.
 - Product documentation reconciliation #168 is closed. The older `docs/product-direction-2026-12` branch is historical and not a merge candidate.
-- Only open PR is draft #181. Active #167 branch is `feat/issue-167-shizuku-optional-artifact`; PR #180 and its `refactor/issue-167-shizuku-optional-artifact` branch are superseded. Older #151/#152/#153 branches are historical and must not be used for new work.
+- Open PRs are draft #181 (#167) and draft #183 (#182). Active branches are `feat/issue-167-shizuku-optional-artifact` and `docs/issue-182-remote-vault-contract-v1`; PR #180 and its `refactor/issue-167-shizuku-optional-artifact` branch are superseded. Older #151/#152/#153 branches are historical and must not be used for new work.
 - Current open issues are #3, #38, #121, #144, #167, #171, #182 and #184.
 
 ## Delivery sequence
