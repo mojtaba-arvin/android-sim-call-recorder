@@ -646,7 +646,6 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "JWT",
         "description": "Externally issued access token. This contract does not define the identity provider or token endpoint."
       }
     },
