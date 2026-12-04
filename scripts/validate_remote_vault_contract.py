@@ -191,6 +191,9 @@ def collect_contract_errors() -> list[str]:
     for header in ("Content-Range", "Content-Digest"):
         if header not in upload_headers or upload_headers[header].get("required") is not True:
             errors.append(f"upload chunk operation must require {header}")
+    digest_pattern = upload_headers.get("Content-Digest", {}).get("schema", {}).get("pattern", "")
+    if "sha-256=:" not in digest_pattern:
+        errors.append("Content-Digest must use RFC 9530 Structured Fields byte-sequence syntax")
     download = paths.get("/recordings/{recordingId}/content", {}).get("get", {})
     if not any(p.get("name") == "Range" for p in download.get("parameters", [])):
         errors.append("recording download must support Range requests")
