@@ -1,0 +1,67 @@
+# Remote Vault Contract v1 (draft)
+
+**Status:** proposal only — not a stable contract or a production server compatibility claim.  
+**Contract version:** 1.0.0-draft.1  
+**Parent client issue:** #144  
+**Contract work:** #182
+
+This directory is intentionally independent of Android implementation and of any one server.
+A compatible implementation may be written in any language and deployed by any operator.
+
+## Normative boundary
+
+- The HTTP API is rooted at /v1; breaking wire changes require a new major path.
+- Access tokens are issued by an external identity authority. This contract does not prescribe login,
+  password storage, OAuth provider, or token issuance.
+- Requests use TLS. Authenticated requests carry a bearer access token with the required scopes.
+- Mutating requests require an Idempotency-Key. Replaying the same key and same request returns
+  the original logical result; reusing a key with a different request returns 409.
+- Uploads are resumable by byte offset. Each chunk has a Content-Range and SHA-256 Digest;
+  completion verifies the declared whole-object length and SHA-256 before the recording is committed.
+- A successful upload is not inferred from a timeout, connection close, or ambiguous response.
+  A client may delete local media only after receiving and validating a committed recording response.
+- Deletes are idempotent. Retention expiry and deletion state are visible in metadata.
+- Errors use RFC 9457 Problem Details with a stable machine-readable code and retryable flag.
+
+## Privacy and data minimization
+
+The contract deliberately excludes phone numbers, call participant identities, ICCIDs, IMSIs,
+subscriber IDs, SIM-slot identifiers, IMEI/serial/Android hardware IDs, contacts, and call content
+from metadata. Device IDs are random client-generated installation identifiers or opaque server
+IDs, not hardware identifiers. Audio bytes are uploaded only after explicit user opt-in and are
+never included in diagnostic logs or error payloads.
+
+A recording's source is a coarse user-visible category (MICROPHONE, PRIVILEGED_CALL, or IMPORT).
+It is not a claim that two-sided cellular audio was captured or verified.
+
+## Main resources
+
+| Resource | Purpose |
+| --- | --- |
+| GET /whoami | Validate the current access token and return its subject/scopes/expiry |
+| /devices | Register, list and revoke app installations without hardware identifiers |
+| /uploads | Create, resume, inspect, complete or cancel a resumable upload |
+| /recordings | List and inspect committed recording metadata |
+| /recordings/{id}/content | Download verified content, including byte-range reads |
+| DELETE /recordings/{id} | Idempotently request deletion |
+
+See openapi.json and the reusable JSON Schemas under schemas/.
+
+## Compatibility rules
+
+- Additive optional response fields are compatible. Clients ignore unknown response fields.
+- Existing required fields, enum meanings, error codes, idempotency rules and integrity semantics
+  cannot change within v1.
+- New required request fields, removed fields, changed enum meanings, or changed upload/delete
+  semantics require a new major version.
+- Servers return Remote-Vault-Version: 1. Clients reject unsupported major versions rather than
+  guessing.
+- Pagination cursors are opaque and bound to the authenticated subject.
+- All timestamps are RFC 3339 UTC. Durations and offsets are integer milliseconds/bytes.
+
+## Conformance status
+
+This is a draft wire contract. The mock/reference conformance harness and server-side compatibility
+runs are still required before v1 can be declared stable. Do not implement #144's Android client
+against draft behavior or describe this contract as compatible with any production server until a
+real compatible server passes the same conformance suite.
