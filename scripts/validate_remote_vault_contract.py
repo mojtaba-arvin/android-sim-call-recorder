@@ -150,6 +150,11 @@ def collect_contract_errors() -> list[str]:
 
     if openapi.get("openapi") != "3.1.0":
         errors.append("OpenAPI document must declare version 3.1.0")
+    bearer = openapi.get("components", {}).get("securitySchemes", {}).get("bearerAuth", {})
+    if bearer.get("type") != "http" or bearer.get("scheme") != "bearer":
+        errors.append("authentication must use the provider-neutral HTTP bearer scheme")
+    if "bearerFormat" in bearer:
+        errors.append("bearer token format must not be provider-specific")
 
     paths = openapi.get("paths", {})
     required_operations = {
