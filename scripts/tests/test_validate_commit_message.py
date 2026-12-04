@@ -17,7 +17,7 @@ from validate_commit_message import (  # noqa: E402
 class CommitMessageValidationTests(unittest.TestCase):
     def test_accepts_repository_types_and_optional_scope(self):
         for kind in (
-            "build", "chore", "ci", "compat", "db", "docs", "feat", "fix",
+            "build", "chore", "ci", "compat", "db", "docs", "feat", "fix", "deprecate",
             "perf", "probe", "refactor", "release", "revert", "security",
             "style", "test", "ui",
         ):
