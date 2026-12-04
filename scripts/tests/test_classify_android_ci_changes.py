@@ -34,12 +34,17 @@ class ClassifyAndroidCiChangesTest(unittest.TestCase):
 
     def test_shizuku_source_requires_full_pipeline_and_permission_probe(self):
         self.assertEqual((True, True), classify_paths([
-            "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedVoiceCallCaptureEngine.kt",
+            "callrecorder-sdk-shizuku/src/main/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedVoiceCallCaptureEngine.kt",
         ]))
 
     def test_shizuku_tests_require_audio_probe(self):
         self.assertEqual((True, True), classify_paths([
-            "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/shizuku/RecorderServiceControllerTest.kt",
+            "callrecorder-sdk-shizuku/src/test/java/com/mojtaba/simcallrecorder/recording/shizuku/RecorderServiceControllerTest.kt",
+        ]))
+
+    def test_core_privileged_transport_requires_audio_probe(self):
+        self.assertEqual((True, True), classify_paths([
+            "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/PrivilegedAudioRecorderClient.kt",
         ]))
 
     def test_emulator_harness_tests_require_full_pipeline(self):
