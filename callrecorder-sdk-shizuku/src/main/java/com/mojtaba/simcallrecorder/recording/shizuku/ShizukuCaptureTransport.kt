@@ -291,10 +291,15 @@ internal class ShizukuCaptureTransport @Inject constructor(
             "Shizuku capture currently supports signed 16-bit PCM only."
         }
 
-        val pipe = ParcelFileDescriptor.createPipe()
+        val temporaryPcm = File.createTempFile("shizuku-provider-", ".pcm", context.cacheDir)
+        val pipe = try {
+            ParcelFileDescriptor.createPipe()
+        } catch (failure: Throwable) {
+            temporaryPcm.delete()
+            throw failure
+        }
         val readEnd = pipe[0]
         val writeEnd = pipe[1]
-        val temporaryPcm = File.createTempFile("shizuku-provider-", ".pcm", context.cacheDir)
         val actualChannels = try {
             startVoiceCallCapture(
                 output = writeEnd,
