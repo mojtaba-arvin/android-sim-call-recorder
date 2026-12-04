@@ -1,0 +1,42 @@
+name: Remote Vault contract
+
+on:
+  pull_request:
+    paths:
+      - "contracts/remote-vault/**"
+      - "scripts/validate_remote_vault_contract.py"
+      - "scripts/tests/test_remote_vault_contract.py"
+      - ".github/workflows/remote-vault-contract.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "contracts/remote-vault/**"
+      - "scripts/validate_remote_vault_contract.py"
+      - "scripts/tests/test_remote_vault_contract.py"
+      - ".github/workflows/remote-vault-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remote-vault-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate contract and conformance fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Validate OpenAPI, schemas, privacy boundary and examples
+        run: |
+          python3 --version
+          python3 scripts/validate_remote_vault_contract.py
+
+      - name: Run contract regression tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_remote_vault_*.py' -v

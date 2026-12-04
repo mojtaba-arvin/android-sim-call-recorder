@@ -1,0 +1,19 @@
+{
+  "recordingId": "2f7fbbd4-0b4a-4d63-8f7f-4f4a9d2d6c3e",
+  "clientRecordingId": "6e6f4a1b-2e6a-4a74-b0f2-4c64d8f6c6d9",
+  "deviceId": "e98b9ad5-29b7-4b85-8f8a-5b9c9a9d8e10",
+  "recordedAt": "2026-12-04T03:30:00Z",
+  "durationMs": 125000,
+  "source": "PRIVILEGED_CALL",
+  "audioFormat": {
+    "container": "WAV",
+    "encoding": "PCM_S16LE",
+    "sampleRateHz": 48000,
+    "channelCount": 1,
+    "byteLength": 12000044,
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "state": "AVAILABLE",
+  "createdAt": "2026-12-04T03:31:00Z",
+  "expiresAt": "2027-01-03T03:31:00Z"
+}

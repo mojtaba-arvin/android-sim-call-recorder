@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.example.invalid/remote-vault/v1/schemas/upload-session.schema.json",
+  "title": "UploadSession",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "uploadId",
+    "recordingId",
+    "state",
+    "nextOffset",
+    "totalBytes",
+    "chunkSizeBytes",
+    "expiresAt"
+  ],
+  "properties": {
+    "uploadId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "recordingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "COMMITTED",
+        "CANCELLED",
+        "EXPIRED"
+      ]
+    },
+    "nextOffset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "totalBytes": {
+      "type": "integer",
+      "minimum": 44
+    },
+    "chunkSizeBytes": {
+      "type": "integer",
+      "minimum": 65536,
+      "maximum": 16777216
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.example.invalid/remote-vault/v1/schemas/device.schema.json",
+  "title": "Device",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "deviceId",
+    "clientDeviceId",
+    "platform",
+    "state",
+    "createdAt"
+  ],
+  "properties": {
+    "deviceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "clientDeviceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "platform": {
+      "const": "ANDROID"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "REVOKED"
+      ]
+    },
+    "displayName": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lastSeenAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

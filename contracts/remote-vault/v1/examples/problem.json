@@ -1,0 +1,8 @@
+{
+  "type": "https://errors.example.invalid/remote-vault/idempotency-conflict",
+  "title": "Idempotency key conflict",
+  "status": 409,
+  "code": "IDEMPOTENCY_CONFLICT",
+  "retryable": false,
+  "requestId": "req_01JGF3H3T4KJQ7R9"
+}
