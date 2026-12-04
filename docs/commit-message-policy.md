@@ -24,14 +24,14 @@ Examples:
 feat(sdk): expose capture status to host applications
 fix(recording): preserve cleanup ownership after cancellation
 test(audio): cover AudioRecord initialization failure
-docs(compat): clarify the experimental API floor
+docs(compat): clarify the experimental API floor\ndeprecate(sdk): mark the legacy facade deprecated
 ci(android): validate every PR commit subject
 build(deps): update Android Gradle Plugin
 chore(git): document commit message policy
 ```
 
 Rules:
-- Type is lowercase and must be one of: `build`, `chore`, `ci`, `compat`, `db`, `docs`, `feat`, `fix`, `perf`, `probe`, `refactor`, `release`, `revert`, `security`, `style`, `test`, `ui`.
+- Type is lowercase and must be one of: `build`, `chore`, `ci`, `compat`, `db`, `docs`, `feat`, `fix`, `deprecate`, `perf`, `probe`, `refactor`, `release`, `revert`, `security`, `style`, `test`, `ui`.
 - Scope is optional. When present it must be lowercase kebab-case; do not invent a scope just to fill the parentheses.
 - Summary is required, begins with a lowercase letter or digit, and must not end in a period.
 - Maximum subject length is 100 characters, including type and scope.
