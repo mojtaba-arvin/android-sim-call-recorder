@@ -25,6 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -91,23 +92,51 @@ class SimCallRecorderSdk @Inject internal constructor(
     @Deprecated("Shizuku is optional; use inspectCaptureProviders() and the optional artifact's provider controls.")
     val shizukuConnectionStatus: StateFlow<String> = shizukuClient.connectionStatus
 
+    /** Privacy-safe recording summaries; identifiers and implementation details are not exposed. */
+    val recordingSummaries: StateFlow<List<SdkRecordingSummary>> = callRecords.observeRecords()
+        .map { records -> records.map { it.toSdkRecordingSummary() } }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Recent telephony events, retained as a bounded, read-only state stream. */
+    @Deprecated("Use observeCallEvents(); it omits SIM-slot identifiers.")
     val callStates: StateFlow<List<CallStateEvent>> = diagnostics.observeCallStateEvents()
         .scan(emptyList<CallStateEvent>()) { events, event -> (events + event).takeLast(100) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Default recordings stream; use [observeRecordings] when filtering is required. */
+    /** Legacy model stream. Use [recordingSummaries] for the privacy-safe consumer contract. */
+    @Deprecated("Use recordingSummaries; CallRecord exposes phone numbers, SIM slots and private paths.")
     val recordedItems: StateFlow<List<CallRecord>> = callRecords.observeRecords()
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    @Deprecated("Use the typed settings API in a future SDK migration; RecorderSettings is an app-domain model.")
     val settings: StateFlow<RecorderSettings> = settingsRepository.settings
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), RecorderSettings())
 
+    /** Filtered privacy-safe recording stream. SIM-slot filtering is intentionally not public. */
+    fun observeLibraryRecordings(filter: SdkRecordingFilter = SdkRecordingFilter()): Flow<List<SdkRecordingSummary>> =
+        callRecords.observeRecords(
+            CallRecordFilter(
+                fromEpochMillis = filter.fromEpochMillis,
+                toEpochMillisExclusive = filter.toEpochMillisExclusive,
+                query = filter.query,
+            ),
+        ).map { records -> records.map { it.toSdkRecordingSummary() } }
+
+    /** Telephony state stream without SIM-slot or subscription identifiers. */
+    fun observeCallEvents(): Flow<SdkCallEvent> =
+        diagnostics.observeCallStateEvents().map { it.toSdkCallEvent() }
+
+    @Deprecated("Use observeLibraryRecordings(); CallRecord exposes phone numbers, SIM slots and private paths.")
     fun observeRecordings(filter: CallRecordFilter = CallRecordFilter()): Flow<List<CallRecord>> =
         callRecords.observeRecords(filter)
 
+    @Deprecated("Use observeCallEvents(); CallStateEvent exposes a SIM-slot identifier.")
     fun observeCallStateEvents(): Flow<CallStateEvent> = diagnostics.observeCallStateEvents()
+
+    @Deprecated("Use provider-neutral diagnostics; SimSlot exposes a device-specific slot identifier.")
     suspend fun activeSimSlots(): List<SimSlot> = diagnostics.getActiveSimSlots()
+
+    @Deprecated("Use provider-neutral diagnostics; AudioRoute is an app-domain model.")
     fun audioRoutes(): List<AudioRoute> = diagnostics.getAudioRoutes()
     suspend fun deleteRecording(recordId: Long): Boolean = callRecords.deleteRecording(recordId)
     suspend fun updateStorageLimit(megabytes: Int) = settingsRepository.updateStorageLimit(megabytes)
