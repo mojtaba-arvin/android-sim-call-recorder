@@ -176,7 +176,8 @@
             "$ref": "#/components/responses/Problem"
           },
           "404": {
-            "$ref": "#/components/responses/Problem"
+            "$ref": "#/components/responses/Problem",
+            "description": "Resource is unknown or not visible to this subject; a previously revoked device returns 204."
           }
         }
       }
@@ -298,7 +299,8 @@
             "$ref": "#/components/responses/Problem"
           },
           "404": {
-            "$ref": "#/components/responses/Problem"
+            "$ref": "#/components/responses/Problem",
+            "description": "Upload is unknown or not visible to this subject; a previously cancelled upload returns 204."
           }
         }
       }
@@ -534,7 +536,7 @@
             "$ref": "#/components/responses/Problem"
           },
           "404": {
-            "description": "Already absent or not visible to this subject"
+            "description": "Resource is unknown or not visible to this subject; a previously deleted recording returns 204."
           }
         }
       }
