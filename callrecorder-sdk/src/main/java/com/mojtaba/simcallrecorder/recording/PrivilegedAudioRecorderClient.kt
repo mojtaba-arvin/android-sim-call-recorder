@@ -7,8 +7,8 @@ import com.mojtaba.simcallrecorder.recording.FinalizedAudioCapture
 import com.mojtaba.simcallrecorder.recording.RecordingFileFactory
 import com.mojtaba.simcallrecorder.recording.WavCaptureResult
 import com.mojtaba.simcallrecorder.recording.WavPcmFileWriter
-import com.mojtaba.simcallrecorder.sdk.privileged.PrivilegedCaptureTransport
-import com.mojtaba.simcallrecorder.sdk.privileged.UnavailablePrivilegedCaptureTransport
+import com.mojtaba.simcallrecorder.sdk.PrivilegedCaptureTransport
+import com.mojtaba.simcallrecorder.sdk.UnavailablePrivilegedCaptureTransport
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
