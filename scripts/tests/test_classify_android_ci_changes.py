@@ -47,6 +47,11 @@ class ClassifyAndroidCiChangesTest(unittest.TestCase):
             "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/PrivilegedAudioRecorderClient.kt",
         ]))
 
+    def test_public_privileged_transport_contract_requires_audio_probe(self):
+        self.assertEqual((True, True), classify_paths([
+            "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/sdk/PrivilegedCaptureTransport.kt",
+        ]))
+
     def test_emulator_harness_tests_require_full_pipeline(self):
         self.assertEqual((True, False), classify_paths([
             "scripts/tests/run-emulator-logcat-preflight-test.sh",
