@@ -236,6 +236,7 @@ def collect_contract_errors() -> list[str]:
 
     examples = {
         "device-registration.json": "device-registration.schema.json",
+        "device.json": "device.schema.json",
         "recording-metadata.json": "recording-metadata.schema.json",
         "upload-session.json": "upload-session.schema.json",
         "recording.json": "recording.schema.json",
