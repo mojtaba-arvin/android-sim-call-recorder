@@ -36,6 +36,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -226,7 +227,7 @@ internal class ShizukuCaptureTransport @Inject constructor(
         output: ParcelFileDescriptor,
         sampleRate: Int,
         preferredChannels: Int,
-    ): Int {
+    ): Int = withContext(Dispatchers.IO) {
         check(isCaptureReady) { "Connect and authorize the Shizuku recorder first." }
         check(captureActive.compareAndSet(false, true)) { "A privileged capture session is already active." }
         try {
@@ -241,14 +242,14 @@ internal class ShizukuCaptureTransport @Inject constructor(
             check(remote === api && isCaptureReady) {
                 "The Shizuku recorder disconnected during capture startup."
             }
-            return channels
+            channels
         } catch (failure: Throwable) {
             captureActive.set(false)
             throw failure
         }
     }
 
-    override suspend fun stopVoiceCallCapture() {
+    override suspend fun stopVoiceCallCapture() = withContext(Dispatchers.IO) {
         val api = remote ?: run {
             captureActive.set(false)
             throw IllegalStateException("The Shizuku recorder disconnected before it confirmed a clean stop.")
