@@ -81,7 +81,7 @@ tasks.matching { it.name == "releaseApiBuild" }.configureEach {
             ).any(header::contains)
             inScope && !generatedBinding
         }
-        generated.writeText(filtered.joinToString("\\n\\n") + "\\n")
+        generated.writeText(filtered.joinToString("\n\n") + "\n")
     }
 }
 
