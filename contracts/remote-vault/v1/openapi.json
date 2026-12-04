@@ -327,13 +327,13 @@
             }
           },
           {
-            "name": "Digest",
+            "name": "Content-Digest",
             "in": "header",
             "required": true,
-            "description": "RFC 9530 digest field using sha-256 and base64-encoded digest bytes.",
+            "description": "RFC 9530 Content-Digest field using sha-256 and a Structured Fields byte sequence.",
             "schema": {
               "type": "string",
-              "pattern": "^sha-256=[A-Za-z0-9+/]+={0,2}$"
+              "pattern": "^sha-256=:[A-Za-z0-9+/]+={0,2}:$"
             }
           },
           {
