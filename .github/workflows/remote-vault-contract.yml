@@ -39,4 +39,4 @@ jobs:
           python3 scripts/validate_remote_vault_contract.py
 
       - name: Run contract regression tests
-        run: python3 -m unittest discover -s scripts/tests -p 'test_remote_vault_contract.py' -v
+        run: python3 -m unittest discover -s scripts/tests -p 'test_remote_vault_*.py' -v
