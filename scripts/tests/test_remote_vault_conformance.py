@@ -287,6 +287,22 @@ class RemoteVaultConformanceTests(unittest.TestCase):
         self.assertEqual(f"bytes 0-127/{len(wav)}", headers.get("Content-Range"))
         self.assertEqual(f'"{digest}"', headers.get("ETag"))
 
+        suffix_status, _, suffix_content = self.request(
+            "GET",
+            f"/recordings/{recording['recordingId']}/content",
+            headers={"Range": "bytes=-128"},
+        )
+        self.assertEqual(206, suffix_status)
+        self.assertEqual(wav[-128:], suffix_content)
+
+        if_range_status, _, full_content = self.request(
+            "GET",
+            f"/recordings/{recording['recordingId']}/content",
+            headers={"Range": "bytes=0-127", "If-Range": '"different-etag"'},
+        )
+        self.assertEqual(200, if_range_status)
+        self.assertEqual(wav, full_content)
+
         status, _, _ = self.request(
             "DELETE", f"/recordings/{recording['recordingId']}",
             headers={"Idempotency-Key": str(uuid.uuid4())},
