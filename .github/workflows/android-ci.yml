@@ -188,6 +188,14 @@ jobs:
           ./gradlew --console=plain :callrecorder-sdk:updateKotlinAbi
           find . -type f -name '*.api' -print -exec cat {} \;
 
+      - name: Upload generated Kotlin ABI dump for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: callrecorder-sdk-kotlin-abi-dump
+          path: callrecorder-sdk/api/*.api
+          if-no-files-found: error
+          retention-days: 7
+
       # Run the complete SDK suite once. The previous filtered class/method invocations
       # repeated tests that the complete task runs again, adding Gradle configuration
       # and task scheduling overhead. Test-level STARTED/PASSED/FAILED logging plus
