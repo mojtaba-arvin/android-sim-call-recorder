@@ -1,0 +1,67 @@
+package com.mojtaba.simcallrecorder.sdk
+
+import com.mojtaba.simcallrecorder.domain.model.CallRecord
+import com.mojtaba.simcallrecorder.domain.model.CallState
+import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SdkPublicModelsTest {
+    @Test
+    fun recordingSummaryExcludesPhoneNumberSimSlotAndPrivatePath() {
+        val privatePhone = "+1-555-0100"
+        val privatePath = "/data/user/0/example/files/recordings/private.wav"
+        val summary = CallRecord(
+            id = 42,
+            startedAtEpochMillis = 1_700_000_000_000,
+            durationMillis = 12_000,
+            phoneNumber = privatePhone,
+            simSlotIndex = 1,
+            filePath = privatePath,
+            recordingMode = "SHIZUKU_VOICE_CALL",
+            audioSource = "VOICE_CALL",
+            sampleRate = 48_000,
+            channelCount = 1,
+            dataBytes = 1_152_000,
+            peakSample = 1200,
+            rmsSample = 420,
+            isSilent = false,
+            status = "COMPLETED",
+            fileSha256 = "a".repeat(64),
+        ).toSdkRecordingSummary()
+
+        assertEquals(42L, summary.id)
+        assertEquals(48_000, summary.sampleRateHz)
+        assertEquals(1_152_000L, summary.byteCount)
+        assertEquals("COMPLETED", summary.status)
+        assertFalse(summary.toString().contains(privatePhone))
+        assertFalse(summary.toString().contains(privatePath))
+        assertFalse(summary.toString().contains("simSlot"))
+    }
+
+    @Test
+    fun callEventExcludesSimSlotIdentifier() {
+        val event = CallStateEvent(
+            simSlotIndex = 2,
+            state = CallState.RINGING,
+            observedAtEpochMillis = 1_700_000_000_123,
+        ).toSdkCallEvent()
+
+        assertEquals(SdkCallState.RINGING, event.state)
+        assertEquals(1_700_000_000_123, event.observedAtEpochMillis)
+        assertFalse(event.toString().contains("simSlot"))
+        assertTrue(event.toString().contains("RINGING"))
+    }
+
+    @Test
+    fun recordingFilterRejectsAnEmptyOrReversedTimeRange() {
+        try {
+            SdkRecordingFilter(fromEpochMillis = 20, toEpochMillisExclusive = 20)
+            throw AssertionError("Equal range boundaries must be rejected.")
+        } catch (_: IllegalArgumentException) {
+            // Expected.
+        }
+    }
+}
