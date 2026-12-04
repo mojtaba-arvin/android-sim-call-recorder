@@ -117,7 +117,8 @@ def make_handler(state: MockState):
                     if previous["fingerprint"] != fingerprint:
                         self._problem(409, "IDEMPOTENCY_CONFLICT", "The key was already used for a different request.")
                         return
-                    self._send(previous["status"], previous["body"], previous["content_type"], previous["headers"])
+                    replay_status = 200 if previous["status"] == 201 else previous["status"]
+                    self._send(replay_status, previous["body"], previous["content_type"], previous["headers"])
                     return
                 status, response, headers, content_type = action()
                 body = response if isinstance(response, bytes) else json.dumps(
