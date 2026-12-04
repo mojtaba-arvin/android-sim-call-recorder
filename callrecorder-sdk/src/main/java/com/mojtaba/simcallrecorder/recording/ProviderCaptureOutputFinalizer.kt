@@ -2,6 +2,7 @@ package com.mojtaba.simcallrecorder.recording
 
 import com.mojtaba.simcallrecorder.sdk.CaptureAudioEncoding
 import com.mojtaba.simcallrecorder.sdk.CaptureOutput
+import com.mojtaba.simcallrecorder.sdk.CloseableCaptureOutput
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -13,15 +14,16 @@ import java.io.File
  */
 internal object ProviderCaptureOutputFinalizer {
     fun finalize(output: CaptureOutput, destination: File): WavCaptureResult {
-        require(output.audioFormat.encoding == CaptureAudioEncoding.PCM_SIGNED_16_BIT) {
-            "Only signed 16-bit PCM provider output can be finalized as WAV."
-        }
-        require(output.byteCount > 0L) { "Provider output must contain at least one PCM frame." }
+        var stream: InputStream? = null
+        try {
+            require(output.audioFormat.encoding == CaptureAudioEncoding.PCM_SIGNED_16_BIT) {
+                "Only signed 16-bit PCM provider output can be finalized as WAV."
+            }
+            require(output.byteCount > 0L) { "Provider output must contain at least one PCM frame." }
 
-        val format = output.audioFormat
-        val stream = output.openStream()
-        return try {
-            WavPcmFileWriter.copyPcm(
+            val format = output.audioFormat
+            stream = output.openStream()
+            return WavPcmFileWriter.copyPcm(
                 input = ExactLengthInputStream(stream, output.byteCount),
                 destination = destination,
                 sampleRate = format.sampleRateHz,
@@ -30,6 +32,9 @@ internal object ProviderCaptureOutputFinalizer {
         } catch (failure: Throwable) {
             File(destination.parentFile, destination.name + ".part").delete()
             throw failure
+        } finally {
+            runCatching { stream?.close() }
+            (output as? CloseableCaptureOutput)?.let { runCatching { it.close() } }
         }
     }
 
