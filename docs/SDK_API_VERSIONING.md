@@ -19,6 +19,15 @@ The current release workflow derives the release version from the existing tag a
 
 The app's `versionName` is a separate application version and must not be treated as the SDK's version.
 
+## Optional integrations
+
+Shizuku is not a core SDK runtime dependency. Consumers that need the Shizuku provider must add
+the separate :callrecorder-sdk-shizuku artifact and use its ShizukuProviderControl surface.
+The legacy SHIZUKU_VOICE_CALL enum value and shizuku-prefixed SimCallRecorderSdk facade members
+remain deprecated compatibility surfaces and fail closed when the optional artifact is absent.
+The optional artifact owns its own manifest provider, AIDL/UserService implementation, and
+Shizuku runtime dependencies.
+
 ## Semantic compatibility rules
 
 - **MAJOR:** removal/renaming of public types or members; incompatible parameter/return-type changes; changed threading, lifecycle, permission, consent, storage, or callback semantics; changed minimum supported Android API.
