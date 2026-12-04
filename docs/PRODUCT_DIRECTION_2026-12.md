@@ -2,6 +2,22 @@
 
 **Status:** independent open-source Android recording SDK and sample/diagnostics app. Local-first behavior is the product baseline. This document supplements [the Engineering Roadmap](ROADMAP.md); it does not claim cellular two-way capture has been proven.
 
+## Execution update — 2026-12-04
+
+- Public provider SPI (#176) is complete through merged PR #175.
+- Provider lifecycle integration (#166) is complete through merged PR #179 at merge commit
+  e3e69627d707b6c8bb2043fc70f1689b94889435. Exact-head Android CI, API 24/26/35, SDK/app tests,
+  lint and AAR checks passed; this does not establish physical-device audio acceptance.
+- Optional Shizuku artifact separation (#167) is being implemented in draft PR #181 on
+  feat/issue-167-shizuku-optional-artifact. The core/optional module split, consumer smoke apps,
+  dependency/manifest isolation checks and API 36 audio-probe classification are in place;
+  exact-head CI is pending.
+- Generated Kotlin ABI enforcement (#171) follows #167 so the baseline includes the final public
+  provider and optional-integration contract.
+- Physical-device acceptance (#3), production signing (#38), real agent benchmark (#121), and
+  Remote Vault contract/client (#144) remain separate delivery gates and do not block SDK module
+  isolation work.
+
 ## Product role and boundaries
 
 This repository owns the native Kotlin recording engine and reusable SDK, the Android sample/diagnostics host, consent and permission UX, capture-strategy selection, local persistence, WAV finalization/recovery, playback, import/export and device-specific compatibility evidence.
