@@ -269,7 +269,7 @@ internal class ShizukuCaptureTransport @Inject constructor(
         }
     }
 
-    override suspend fun stopVoiceCallCapture() = withContext(Dispatchers.IO) {
+    override suspend fun stopVoiceCallCapture(): Unit = withContext(Dispatchers.IO) {
         val api = remote ?: run {
             captureActive.set(false)
             throw IllegalStateException("The Shizuku recorder disconnected before it confirmed a clean stop.")
