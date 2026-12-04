@@ -63,10 +63,6 @@
     "expiresAt": {
       "type": "string",
       "format": "date-time"
-    },
-    "userLabel": {
-      "type": "string",
-      "maxLength": 120
     }
   }
 }
