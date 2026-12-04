@@ -47,7 +47,7 @@ class RemoteVaultContractTests(unittest.TestCase):
             if "name" in parameter
         }
         self.assertTrue(headers["Content-Range"]["required"])
-        self.assertTrue(headers["Digest"]["required"])
+        self.assertTrue(headers["Content-Digest"]["required"])
         self.assertIn("Upload-Offset", operation["responses"]["204"]["headers"])
 
     def test_recording_source_is_a_coarse_category(self):
