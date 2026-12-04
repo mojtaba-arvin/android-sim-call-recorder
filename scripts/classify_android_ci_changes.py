@@ -26,7 +26,7 @@ NON_ANDROID_PATTERNS = (
 SHIZUKU_AUDIO_PREFIXES = (
     "callrecorder-sdk-shizuku/",
     "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/PrivilegedAudioRecorderClient.kt",
-    "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/sdk/privileged/",
+    "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/sdk/PrivilegedCaptureTransport.kt",
 )
 
 
