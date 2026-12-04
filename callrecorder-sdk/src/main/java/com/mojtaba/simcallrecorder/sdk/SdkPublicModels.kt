@@ -1,0 +1,83 @@
+package com.mojtaba.simcallrecorder.sdk
+
+import com.mojtaba.simcallrecorder.domain.model.CallRecord
+import com.mojtaba.simcallrecorder.domain.model.CallState
+import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
+
+/**
+ * Filter for the privacy-safe recording library API.
+ *
+ * It intentionally has no SIM-slot, phone-number, filesystem-path, or subscriber identifier.
+ */
+data class SdkRecordingFilter(
+    val fromEpochMillis: Long? = null,
+    val toEpochMillisExclusive: Long? = null,
+    val query: String = "",
+) {
+    init {
+        require(fromEpochMillis == null || fromEpochMillis >= 0) { "Start time must not be negative." }
+        require(toEpochMillisExclusive == null || toEpochMillisExclusive >= 0) { "End time must not be negative." }
+        require(
+            fromEpochMillis == null || toEpochMillisExclusive == null ||
+                toEpochMillisExclusive > fromEpochMillis,
+        ) { "End time must be after start time." }
+    }
+}
+
+/**
+ * Privacy-safe recording metadata exposed to independent SDK consumers.
+ *
+ * Phone numbers, SIM-slot identifiers, private filesystem paths, raw diagnostics and call content
+ * are deliberately excluded. A non-null SHA-256 identifies verified finalized bytes; it does not
+ * establish that both call participants are intelligible.
+ */
+data class SdkRecordingSummary(
+    val id: Long,
+    val startedAtEpochMillis: Long,
+    val durationMillis: Long?,
+    val status: String,
+    val recordingMode: String,
+    val audioSource: String,
+    val sampleRateHz: Int,
+    val channelCount: Int,
+    val byteCount: Long,
+    val isSilent: Boolean?,
+    val sha256: String?,
+)
+
+enum class SdkCallState {
+    IDLE,
+    RINGING,
+    OFFHOOK,
+    UNKNOWN,
+}
+
+/** Telephony event without SIM-slot or subscription identifiers. */
+data class SdkCallEvent(
+    val state: SdkCallState,
+    val observedAtEpochMillis: Long,
+)
+
+internal fun CallRecord.toSdkRecordingSummary() = SdkRecordingSummary(
+    id = id,
+    startedAtEpochMillis = startedAtEpochMillis,
+    durationMillis = durationMillis,
+    status = status,
+    recordingMode = recordingMode,
+    audioSource = audioSource,
+    sampleRateHz = sampleRate,
+    channelCount = channelCount,
+    byteCount = dataBytes,
+    isSilent = isSilent,
+    sha256 = fileSha256,
+)
+
+internal fun CallStateEvent.toSdkCallEvent() = SdkCallEvent(
+    state = when (state) {
+        CallState.IDLE -> SdkCallState.IDLE
+        CallState.RINGING -> SdkCallState.RINGING
+        CallState.OFFHOOK -> SdkCallState.OFFHOOK
+        CallState.UNKNOWN -> SdkCallState.UNKNOWN
+    },
+    observedAtEpochMillis = observedAtEpochMillis,
+)
