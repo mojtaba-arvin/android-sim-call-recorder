@@ -282,7 +282,7 @@ class MainActivity : ComponentActivity() {
         automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
         refreshPermissionState()
         refreshDiagnostics()
-        recorderSdk.refreshShizukuConnection()
+        shizukuProviderControl.refreshConnectionStatus()
         lifecycleScope.launch {
             shizukuProviderControl.connectionStatus.collect { status ->
                 recorderConnectionStatus = status
@@ -429,7 +429,7 @@ class MainActivity : ComponentActivity() {
                                 onRefresh = ::refreshDiagnostics,
                                 onStartMonitoring = ::startMonitoring,
                                 onStopMonitoring = ::stopMonitoring,
-                                onConnectRecorder = recorderSdk::connectShizuku,
+                                onConnectRecorder = shizukuProviderControl::connectOrRequestPermission,
                                 onStartRecording = ::requestStartRecording,
                                 onStopRecording = ::stopRecording,
                             )
@@ -445,7 +445,7 @@ class MainActivity : ComponentActivity() {
         if (::permissionLauncher.isInitialized) {
             refreshPermissionState()
             refreshDiagnostics()
-            recorderSdk.refreshShizukuConnection()
+            shizukuProviderControl.refreshConnectionStatus()
         }
     }
 
