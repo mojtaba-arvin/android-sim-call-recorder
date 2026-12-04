@@ -75,9 +75,25 @@ See openapi.json and the reusable JSON Schemas under schemas/.
 - Pagination cursors are opaque and bound to the authenticated subject.
 - All timestamps are RFC 3339 UTC. Durations and offsets are integer milliseconds/bytes.
 
+## Validate and run conformance
+
+The validator and mock conformance suite use only Python's standard library:
+
+```sh
+python3 scripts/validate_remote_vault_contract.py
+python3 -m unittest discover -s scripts/tests -p 'test_remote_vault_*.py' -v
+```
+
+By default, the HTTP conformance suite runs against an in-memory reference server. To run the same
+suite against a compatible disposable test server, set both
+`REMOTE_VAULT_CONFORMANCE_BASE_URL` (the server's `/v1` base URL) and
+`REMOTE_VAULT_CONFORMANCE_TOKEN` (a test token with the documented scopes). The suite creates and
+deletes test devices, uploads and recordings; never point it at production data.
+
 ## Conformance status
 
-This is a draft wire contract. The mock/reference conformance harness and server-side compatibility
-runs are still required before v1 can be declared stable. Do not implement #144's Android client
-against draft behavior or describe this contract as compatible with any production server until a
-real compatible server passes the same conformance suite.
+The in-memory reference server and reusable conformance tests are implemented in this repository.
+They must pass before the draft can be considered internally consistent. A real server-side
+compatibility run and contract review are still required before v1 can be declared stable. Do not
+implement #144's Android client against draft behavior or describe this contract as compatible with
+any production server until a real compatible server passes the same conformance suite.
