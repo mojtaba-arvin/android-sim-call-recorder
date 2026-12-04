@@ -17,7 +17,7 @@ import com.mojtaba.simcallrecorder.recording.AudioRecordingDiagnostics
 import com.mojtaba.simcallrecorder.recording.CallRecordingForegroundService
 import com.mojtaba.simcallrecorder.recording.CaptureDeviceProfileProvider
 import com.mojtaba.simcallrecorder.recording.RecordingCoordinator
-import com.mojtaba.simcallrecorder.recording.shizuku.ShizukuAudioRecorderClient
+import com.mojtaba.simcallrecorder.recording.PrivilegedAudioRecorderClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +66,7 @@ class SimCallRecorderSdk @Inject internal constructor(
     private val permissions: CallPermissionManager,
     private val profileProvider: CaptureDeviceProfileProvider,
     private val coordinator: RecordingCoordinator,
-    private val shizukuClient: ShizukuAudioRecorderClient,
+    private val shizukuClient: PrivilegedAudioRecorderClient,
     private val providerRegistry: CaptureProviderRegistry,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
