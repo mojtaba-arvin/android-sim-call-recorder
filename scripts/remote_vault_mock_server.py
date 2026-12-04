@@ -183,15 +183,25 @@ def make_handler(state: MockState):
                 etag = '"' + recording["audioFormat"]["sha256"] + '"'
                 range_header = self.headers.get("Range")
                 headers = {"ETag": etag, "Accept-Ranges": "bytes"}
-                if not range_header:
+                if not range_header or (
+                    self.headers.get("If-Range") and self.headers.get("If-Range") != etag
+                ):
                     self._send(200, content, "audio/wav", headers)
                     return
-                match = re.fullmatch(r"bytes=(\d+)-(\d*)", range_header)
-                if match is None:
+                match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header)
+                if match is None or (not match.group(1) and not match.group(2)):
                     self._problem(416, "RANGE_NOT_SATISFIABLE", "The requested byte range is invalid.")
                     return
-                start = int(match.group(1))
-                end = int(match.group(2)) if match.group(2) else len(content) - 1
+                if not match.group(1):
+                    suffix_length = int(match.group(2))
+                    if suffix_length <= 0:
+                        self._problem(416, "RANGE_NOT_SATISFIABLE", "The requested suffix range is invalid.")
+                        return
+                    start = max(0, len(content) - suffix_length)
+                    end = len(content) - 1
+                else:
+                    start = int(match.group(1))
+                    end = int(match.group(2)) if match.group(2) else len(content) - 1
                 if start >= len(content) or end < start:
                     self._problem(416, "RANGE_NOT_SATISFIABLE", "The requested byte range is outside the object.")
                     return
