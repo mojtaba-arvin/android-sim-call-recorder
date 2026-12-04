@@ -24,12 +24,12 @@ Shizuku is an opt-in integration. A core-only consumer needs only :callrecorder-
 Shizuku runtime artifacts or rikka.shizuku.ShizukuProvider manifest component. Add the separate
 artifact only when the host product explicitly offers Shizuku capture:
 
-\`\`\`kotlin
+```kotlin
 dependencies {
     implementation(project(":callrecorder-sdk"))
     implementation(project(":callrecorder-sdk-shizuku"))
 }
-\`\`\`
+```
 
 The optional artifact owns the Shizuku API/provider dependencies, UserService AIDL and implementation,
 shell-attribution boundary, provider manifest declaration, and Hilt registrations. It contributes
@@ -39,12 +39,12 @@ com.mojtaba.simcallrecorder.shizuku through the public CaptureProvider SPI.
 Inject ShizukuProviderControl from
 com.mojtaba.simcallrecorder.sdk.shizuku for explicit connection and permission UX:
 
-\`\`\`kotlin
+```kotlin
 @AndroidEntryPoint
 class RecorderHostActivity : ComponentActivity() {
     @Inject lateinit var shizukuControl: ShizukuProviderControl
 }
-\`\`\`
+```
 
 Call refreshConnectionStatus() when the screen resumes and
 connectOrRequestPermission() only from a visible, user-initiated action. Inspect registered
