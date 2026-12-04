@@ -312,8 +312,6 @@ def make_handler(state: MockState):
                         "createdAt": utc_now(),
                         "content": content,
                     })
-                    if "userLabel" not in recording:
-                        recording.pop("userLabel", None)
                     recording["audioFormat"] = dict(recording["audioFormat"])
                     state.recordings[session["recordingId"]] = recording
                     session["state"] = "COMMITTED"
