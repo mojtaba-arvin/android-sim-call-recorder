@@ -2,7 +2,7 @@ package com.mojtaba.simcallrecorder.di
 
 import com.mojtaba.simcallrecorder.recording.shizuku.ShizukuCaptureTransport
 import com.mojtaba.simcallrecorder.sdk.CaptureProvider
-import com.mojtaba.simcallrecorder.sdk.privileged.PrivilegedCaptureTransport
+import com.mojtaba.simcallrecorder.sdk.PrivilegedCaptureTransport
 import com.mojtaba.simcallrecorder.sdk.shizuku.ShizukuProviderControl
 import dagger.Binds
 import dagger.Module
