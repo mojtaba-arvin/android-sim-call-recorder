@@ -326,7 +326,7 @@ def make_handler(state: MockState):
             upload_id = match_path.group(1)
             raw = self._body()
             content_range = self.headers.get("Content-Range", "")
-            digest = self.headers.get("Digest", "")
+            digest = self.headers.get("Content-Digest", "")
             extra = (content_range + "\n" + digest).encode()
             upload = state.uploads.get(upload_id)
             if upload is None:
@@ -348,7 +348,7 @@ def make_handler(state: MockState):
                     or start != session["nextOffset"]
                 ):
                     return 409, self._problem_value(409, "UPLOAD_OFFSET_CONFLICT", "Chunk does not begin at the expected upload offset."), {}, "application/problem+json"
-                digest_match = re.fullmatch(r"sha-256=([A-Za-z0-9+/]+={0,2})", digest)
+                digest_match = re.fullmatch(r"sha-256=:([A-Za-z0-9+/]+={0,2}):", digest)
                 if digest_match is None:
                     return 400, self._problem_value(400, "INVALID_CHUNK_DIGEST", "Chunk Digest header is invalid."), {}, "application/problem+json"
                 expected = base64.b64encode(hashlib.sha256(raw).digest()).decode("ascii")
