@@ -29,6 +29,21 @@ A compatible implementation may be written in any language and deployed by any o
   and deletion state are visible in metadata; the server applies policy and returns expiresAt.
 - Errors use RFC 9457 Problem Details with a stable machine-readable code and retryable flag.
 
+## Resumable upload recovery
+
+Clients persist the upload ID, each in-flight chunk's Idempotency-Key, byte range and digest until
+the server confirms the chunk. After a timeout or lost response, the client first reads
+`GET /uploads/{uploadId}`:
+
+- If `nextOffset` equals the end of the attempted chunk plus one, the chunk was accepted.
+- If `nextOffset` equals the attempted chunk's start, retry the exact same bytes, range, digest and
+  Idempotency-Key.
+- Any other offset is a conflict. Stop and reconcile; never skip bytes or overwrite accepted bytes.
+
+The server accepts a chunk only when its start equals the current `nextOffset`. Revoking a device
+prevents that device from creating new uploads. Server retention expiry or remote deletion never
+deletes the local copy; local cleanup is a separate user action.
+
 ## Privacy and data minimization
 
 The contract deliberately excludes phone numbers, call participant identities, ICCIDs, IMSIs,
