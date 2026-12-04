@@ -12,7 +12,7 @@
   feat/issue-167-shizuku-optional-artifact. The core/optional module split, consumer smoke apps,
   dependency/manifest isolation checks and API 36 audio-probe classification are in place;
   exact-head CI is pending.
-- Generated Kotlin ABI enforcement (#171) follows #167 so the baseline includes the final public
+- Generated Kotlin ABI enforcement (#171) follows #167 and post-merge context refresh #184 so the baseline includes the final public
   provider and optional-integration contract.
 - Physical-device acceptance (#3), production signing (#38), real agent benchmark (#121), and
   Remote Vault Contract v1/conformance (#182) and the later Android client (#144) remain separate
@@ -42,7 +42,7 @@ This snapshot is maintained by Issue #168; GitHub Issues and PRs remain authorit
 - Current protected main baseline: `e3e69627d707b6c8bb2043fc70f1689b94889435`.
 - Local-library delivery: import #150, export #151 and recoverable WAV lifecycle #153 are closed and integrated. Continue preserving offline-only behavior, digest/read-back validation and crash-window coverage; do not reopen completed issues for physical cellular audio evidence.
 - SDK extension work: public Capture Provider SPI #176 is complete through merged PR #175; provider lifecycle integration #166 is complete through merged PR #179; optional Shizuku artifact separation #167 is active in draft PR #181. The core-only AAR boundary is not considered delivered until #181's exact-head checks pass and it merges.
-- ABI enforcement #171 follows #167. Generate the Kotlin ABI baseline only after the optional transport/output API and provider module have merged.
+- ABI enforcement #171 follows #167 and #184. Generate the Kotlin ABI baseline only after the optional transport/output API and provider module have merged and the post-merge context snapshot is refreshed.
 - External acceptance gates remain open: #3 physical-device evidence (zero accepted evidence), #38 production APK signing (owner-controlled Environment/secrets/certificate verification), and #121 genuine non-paid agent regression baseline.
 - Remote Vault is split contract-first: #182 owns the independently versioned provider-neutral Contract v1 and conformance suite; #144 owns the later optional Android client and depends on #182 plus server-side compatibility evidence.
 - Product documentation reconciliation #168 is closed. The older `docs/product-direction-2026-12` branch is historical and not a merge candidate.
@@ -98,7 +98,7 @@ Keep #121 deferred until a genuine versioned prompt/tool/skill behavior change a
 - Do not merge a stale branch blindly or force-push/rewrite shared history.
 - Require fresh checks on the exact current PR head; cancelled, superseded or older-head runs are not passes.
 - Preserve fail-closed checks. Do not bypass branch protection or weaken tests to obtain a green run.
-- Keep #3, #38, #121, #144, #167, #171 and #182 open until their own acceptance criteria are met.
+- Keep #3, #38, #121, #144, #167, #171, #182 and #184 open until their own acceptance criteria are met.
 - Close an issue only after its full scope and evidence are complete; software implementation alone does not close external acceptance gates.
 
 ## Explicitly deferred
