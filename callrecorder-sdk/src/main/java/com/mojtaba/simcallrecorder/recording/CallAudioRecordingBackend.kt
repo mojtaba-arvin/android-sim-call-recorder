@@ -1,7 +1,7 @@
 package com.mojtaba.simcallrecorder.recording
 
 import com.mojtaba.simcallrecorder.domain.model.CallState
-import com.mojtaba.simcallrecorder.recording.shizuku.ShizukuAudioRecorderClient
+import com.mojtaba.simcallrecorder.recording.PrivilegedAudioRecorderClient
 import java.io.File
 import javax.inject.Inject
 
@@ -55,7 +55,7 @@ internal class StandardCallRecordingBackend @Inject constructor() : CallAudioRec
 }
 
 internal class ShizukuVoiceCallRecordingBackend @Inject constructor(
-    private val client: ShizukuAudioRecorderClient,
+    private val client: PrivilegedAudioRecorderClient,
 ) : CallAudioRecordingBackend {
     override val mode: RecordingMode = RecordingMode.SHIZUKU_VOICE_CALL
     override val displayName: String = "Shizuku · privileged VOICE_CALL"
