@@ -16,7 +16,47 @@ dependencies {
 }
 ```
 
-The SDK contributes its Hilt bindings and merged Android manifest declarations for permissions, Room-backed persistence, Shizuku provider, telephony listeners, accessibility/notification listeners, and recording foreground service. The host app owns the Hilt application component and runtime permission UX.
+The core SDK contributes its Hilt bindings and merged Android manifest declarations for recording permissions, Room-backed persistence, telephony listeners, accessibility/notification listeners, and the recording foreground service. The core artifact does not resolve Shizuku runtime dependencies or declare the Shizuku provider component. The host app owns the Hilt application component and runtime permission UX.
+
+## Optional Shizuku artifact
+
+Shizuku is an opt-in integration. A core-only consumer needs only :callrecorder-sdk and resolves no
+Shizuku runtime artifacts or rikka.shizuku.ShizukuProvider manifest component. Add the separate
+artifact only when the host product explicitly offers Shizuku capture:
+
+\`\`\`kotlin
+dependencies {
+    implementation(project(":callrecorder-sdk"))
+    implementation(project(":callrecorder-sdk-shizuku"))
+}
+\`\`\`
+
+The optional artifact owns the Shizuku API/provider dependencies, UserService AIDL and implementation,
+shell-attribution boundary, provider manifest declaration, and Hilt registrations. It contributes
+the Shizuku implementation to the provider-neutral privileged transport contract and registers
+com.mojtaba.simcallrecorder.shizuku through the public CaptureProvider SPI.
+
+Inject ShizukuProviderControl from
+com.mojtaba.simcallrecorder.sdk.shizuku for explicit connection and permission UX:
+
+\`\`\`kotlin
+@AndroidEntryPoint
+class RecorderHostActivity : ComponentActivity() {
+    @Inject lateinit var shizukuControl: ShizukuProviderControl
+}
+\`\`\`
+
+Call refreshConnectionStatus() when the screen resumes and
+connectOrRequestPermission() only from a visible, user-initiated action. Inspect registered
+providers with recorderSdk.inspectCaptureProviders(). The Shizuku provider reports unavailable
+until the Shizuku server, explicit authorization, accepted shell/root UID, and privileged audio
+attribution are all ready. A missing optional artifact or failed authorization is fail-closed; it
+never silently changes the selected source to microphone capture.
+
+The :sdk-consumer-smoke module consumes only the core Release AAR and is the isolation gate.
+The separate :sdk-consumer-smoke-shizuku module consumes both Release AARs and compiles the
+optional provider-control and registry surface. Neither smoke app starts capture or proves device
+audio behavior.
 
 ## Public facade
 
@@ -29,7 +69,7 @@ class RecorderHostActivity : ComponentActivity() {
 }
 ```
 
-The facade exposes read-only StateFlow streams for recording status, automatic-monitoring state, audio-input diagnostics, Shizuku connection status, recent call-state events, recordings, and settings. It also provides suspend operations for querying SIM slots, observing/filtering recordings, deleting a recording, and updating settings.
+The facade exposes read-only StateFlow streams for recording status, automatic-monitoring state, audio-input diagnostics, recent call-state events, recordings, and settings. Legacy Shizuku facade properties and methods remain deprecated compatibility surfaces; use ShizukuProviderControl from the optional artifact when Shizuku is installed. It also provides suspend operations for querying SIM slots, observing/filtering recordings, deleting a recording, and updating settings.
 
 ```kotlin
 val sdk = EntryPointAccessors.fromApplication(
