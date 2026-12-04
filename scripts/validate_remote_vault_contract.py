@@ -222,6 +222,12 @@ def collect_contract_errors() -> list[str]:
                 for property_name in node.get("properties", {}):
                     if property_name in FORBIDDEN_PROPERTIES:
                         errors.append(f"{path.name} exposes forbidden property {property_name}")
+                ref = node.get("$ref")
+                if isinstance(ref, str) and not ref.startswith("#"):
+                    try:
+                        resolve_ref(ref, path)
+                    except (ContractValidationError, KeyError, TypeError) as exc:
+                        errors.append(f"{path.name} has invalid external reference {ref}: {exc}")
         except ContractValidationError as exc:
             errors.append(str(exc))
 
@@ -229,6 +235,7 @@ def collect_contract_errors() -> list[str]:
         "device-registration.json": "device-registration.schema.json",
         "recording-metadata.json": "recording-metadata.schema.json",
         "upload-session.json": "upload-session.schema.json",
+        "recording.json": "recording.schema.json",
         "problem.json": "problem.schema.json",
     }
     for example_name, schema_name in examples.items():
@@ -247,6 +254,13 @@ def collect_contract_errors() -> list[str]:
     problem_schema = schemas.get("problem.schema.json", {})
     if not {"code", "retryable", "requestId"}.issubset(set(problem_schema.get("required", []))):
         errors.append("ProblemDetails must require code, retryable and requestId")
+    if problem_schema.get("additionalProperties") is not False:
+        errors.append("ProblemDetails must reject undeclared extension fields to preserve the privacy boundary")
+
+    complete_schema = openapi.get("components", {}).get("schemas", {}).get("UploadCompleteRequest", {})
+    complete_required = set(complete_schema.get("required", []))
+    if not {"byteLength", "sha256"}.issubset(complete_required):
+        errors.append("upload completion must require whole-object byteLength and sha256")
 
     readme = CONTRACT_DIR / "README.md"
     if readme.exists():
@@ -257,6 +271,9 @@ def collect_contract_errors() -> list[str]:
     serialized = json.dumps(openapi, sort_keys=True).lower()
     if "ghif" in serialized:
         errors.append("OpenAPI contract must not contain Ghif-specific identifiers or routes")
+    for path in sorted(schema_dir.glob("*.schema.json")):
+        if "ghif" in path.read_text(encoding="utf-8").lower():
+            errors.append(f"{path.name} must not contain Ghif-specific identifiers or routes")
 
     return errors
 
