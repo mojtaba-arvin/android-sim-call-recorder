@@ -3,7 +3,7 @@
   "$id": "https://contracts.example.invalid/remote-vault/v1/schemas/problem.schema.json",
   "title": "ProblemDetails",
   "type": "object",
-  "additionalProperties": true,
+  "additionalProperties": false,
   "required": [
     "type",
     "title",
