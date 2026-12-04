@@ -107,6 +107,7 @@ tasks.configureEach {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(project(":callrecorder-sdk"))
+    implementation(project(":callrecorder-sdk-shizuku"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
