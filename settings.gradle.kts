@@ -40,4 +40,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sim-call-recorder"
-include(":app", ":callrecorder-sdk", ":sdk-consumer-smoke")
+include(":app", ":callrecorder-sdk", ":callrecorder-sdk-shizuku", ":sdk-consumer-smoke", ":sdk-consumer-smoke-shizuku")

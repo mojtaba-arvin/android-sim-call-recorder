@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           output="$(printf '%s\n' \
             'README.md' \
-            'callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedVoiceCallCaptureEngine.kt' \
+            'callrecorder-sdk-shizuku/src/main/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedVoiceCallCaptureEngine.kt' \
             | python scripts/classify_android_ci_changes.py)"
           grep -Fxq 'code=true' <<< "$output"
           grep -Fxq 'audio=true' <<< "$output"
@@ -147,7 +147,7 @@ jobs:
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Verify resolved AAR metadata and manifest merge
-        run: ./gradlew --console=plain :callrecorder-sdk:checkDebugAarMetadata :app:checkDebugAarMetadata
+        run: ./gradlew --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkDebugAarMetadata
 
       - name: Verify sample app consumes only the SDK public boundary
         run: bash scripts/verify-sdk-boundary.sh
@@ -197,7 +197,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          timeout 15m ./gradlew --info --console=plain :callrecorder-sdk:testDebugUnitTest &
+          timeout 15m ./gradlew --info --console=plain :callrecorder-sdk:testDebugUnitTest :callrecorder-sdk-shizuku:testDebugUnitTest &
           gradle_timeout_pid="$!"
 
           # Capture the worker's live stacks while the full suite is still blocked.
@@ -224,7 +224,10 @@ jobs:
           exit "$status"
 
       - name: Run app unit tests, lint, and assemble artifacts
-        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :app:checkDebugAarMetadata :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug
+        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkDebugAarMetadata :app:testDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
+
+      - name: Verify core-only and optional Shizuku artifact isolation
+        run: bash scripts/verify-shizuku-artifact-isolation.sh
 
       - name: Upload unit test and lint reports
         if: always()
@@ -250,6 +253,15 @@ jobs:
         with:
           name: callrecorder-sdk-release-aar
           path: callrecorder-sdk/build/outputs/aar/callrecorder-sdk-release.aar
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload optional Shizuku SDK release AAR
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: callrecorder-sdk-shizuku-release-aar
+          path: callrecorder-sdk-shizuku/build/outputs/aar/callrecorder-sdk-shizuku-release.aar
           if-no-files-found: warn
           retention-days: 14
 

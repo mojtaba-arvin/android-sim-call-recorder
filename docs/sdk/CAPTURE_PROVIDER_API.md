@@ -30,26 +30,36 @@ A provider implementation lives in the host app or a separate provider artifact.
 only the public SDK package and Hilt APIs; it must not import SDK `data`, `domain`, `di`,
 `recording`, or Shizuku implementation packages.
 
-See `sdk-consumer-smoke` for a compile-time example. Its fake provider is not a real recorder
-and is not evidence of physical capture compatibility.
+See `sdk-consumer-smoke` for a core-only compile-time example and
+`sdk-consumer-smoke-shizuku` for a consumer that compiles against both AARs. The fake provider is
+not a real recorder and is not evidence of physical capture compatibility.
 
-## Shizuku and the core artifact
+## Optional Shizuku artifact
 
-The provider contract itself has no Shizuku types. However, the current SDK AAR still contains
-Shizuku implementation references, dependencies and manifest integration. The disabled
-`enableShizukuCallCapture=false` flag prevents selection but does not remove those runtime
-dependencies. A core-only artifact with a separate optional Shizuku provider artifact remains
-an explicit release blocker tracked by Issue #167; this document does not claim that separation
-is already complete.
+The provider contract itself has no Shizuku types. Shizuku is supplied by the separate
+`:callrecorder-sdk-shizuku` artifact, which owns the Shizuku API/provider dependencies, AIDL,
+UserService, shell-attribution implementation and ShizukuProvider manifest declaration. It
+registers provider ID `com.mojtaba.simcallrecorder.shizuku` through the same CaptureProvider SPI
+and exposes `ShizukuProviderControl` for explicit server/permission UX.
+
+A core-only consumer resolves no Shizuku runtime dependencies and does not merge the
+ShizukuProvider manifest component. The legacy Shizuku enum and facade members remain deprecated
+compatibility surfaces and report unavailable when the optional artifact is absent. Provider
+availability means only that the privileged service is ready; it does not establish two-way
+cellular audio on any OEM/carrier/device combination.
+
+When a provider returns a `CloseableCaptureOutput`, the SDK-owned finalizer closes it after copying
+the stream. A low-level consumer that finalizes provider output itself must close the output after
+use so provider-owned temporary resources can be released.
 
 ## Legacy facade boundary
 
 The older sample-app facade still contains deprecated methods returning `CallRecord`, call-state,
 SIM-slot and Shizuku-specific values. These are legacy app integration APIs, not part of the new
 provider extension contract, and are explicitly marked deprecated. The next facade revision must
-replace them with typed, privacy-safe recording handles and optional integration modules before
-1.0.0. The current core AAR still has Shizuku implementation references; deprecation does not
-remove those runtime dependencies.
+replace them with typed, privacy-safe recording handles before 1.0.0. The core retains only the
+provider-neutral privileged transport contract needed by its deprecated compatibility path; the
+Shizuku runtime implementation and manifest component live in the optional artifact.
 
 ## Versioning
 

@@ -24,7 +24,7 @@ A native Android (Kotlin) project investigating reliable SIM-call recording on r
 | Dependency injection | Hilt |
 | Metadata | Room / SQLite |
 | Build | Gradle Kotlin DSL, version catalog |
-| Privileged helper | MIT-licensed Shizuku API 13.1.5, optional UserService |
+| Optional privileged helper | MIT-licensed Shizuku API 13.1.5 in `:callrecorder-sdk-shizuku`; not resolved by the core SDK |
 | Playback | AndroidX Media3 ExoPlayer |
 | Settings | Preferences DataStore |
 | Tests | JUnit, Robolectric, and app-side SDK integration tests |
@@ -36,7 +36,7 @@ See [the beta installation and capture guide](docs/INSTALLING_BETA.md) for sidel
 
 ## SDK module and integration
 
-The recording engine is extracted into `:callrecorder-sdk`; `:app` consumes it with `implementation(project(":callrecorder-sdk"))`. The SDK owns capture strategies, Shizuku integration, telephony listeners, foreground services, Room persistence, and storage repositories. The app owns Compose screens, playback, permission UX, and diagnostics presentation. See [the SDK integration guide](docs/SDK_INTEGRATION.md) for Hilt setup and the `SimCallRecorderSdk` facade.
+The recording engine is extracted into `:callrecorder-sdk`; `:app` consumes it with `implementation(project(":callrecorder-sdk"))`. The core SDK has no Shizuku runtime dependency or Shizuku manifest provider. The app opts into `:callrecorder-sdk-shizuku` separately for the Shizuku UserService, provider, and connection controls. The core owns capture strategies, telephony listeners, foreground services, Room persistence, and storage repositories. The app owns Compose screens, playback, permission UX, and diagnostics presentation. See [the SDK integration guide](docs/SDK_INTEGRATION.md) for Hilt setup and the `SimCallRecorderSdk` facade.
 
 ### Downloadable releases
 

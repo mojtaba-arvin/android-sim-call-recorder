@@ -115,6 +115,9 @@ interface CaptureOutput {
     fun openStream(): InputStream
 }
 
+/** Optional cleanup hook for outputs backed by temporary files or other host-managed resources. */
+interface CloseableCaptureOutput : CaptureOutput, AutoCloseable
+
 enum class CaptureProviderErrorCode {
     NOT_FOUND,
     NOT_AVAILABLE,

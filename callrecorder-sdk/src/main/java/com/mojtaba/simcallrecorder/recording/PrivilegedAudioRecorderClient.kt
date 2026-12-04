@@ -1,17 +1,14 @@
-package com.mojtaba.simcallrecorder.recording.shizuku
+package com.mojtaba.simcallrecorder.recording
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.ServiceConnection
-import android.content.pm.PackageManager
-import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import androidx.annotation.MainThread
 import com.mojtaba.simcallrecorder.recording.FinalizedAudioCapture
 import com.mojtaba.simcallrecorder.recording.RecordingFileFactory
 import com.mojtaba.simcallrecorder.recording.WavCaptureResult
 import com.mojtaba.simcallrecorder.recording.WavPcmFileWriter
+import com.mojtaba.simcallrecorder.sdk.PrivilegedCaptureTransport
+import com.mojtaba.simcallrecorder.sdk.UnavailablePrivilegedCaptureTransport
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,48 +19,33 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import rikka.shizuku.Shizuku
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-internal class ShizukuAudioRecorderClient @Inject constructor(
+internal class PrivilegedAudioRecorderClient @Inject constructor(
     @ApplicationContext private val context: Context,
+    transports: Set<@JvmSuppressWildcards PrivilegedCaptureTransport>,
 ) {
+    private val transport: PrivilegedCaptureTransport = when (transports.size) {
+        0 -> UnavailablePrivilegedCaptureTransport()
+        1 -> transports.single()
+        else -> error("Only one privileged capture transport may be installed.")
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private val _connectionStatus = MutableStateFlow("Not connected")
-    val connectionStatus: StateFlow<String> = _connectionStatus.asStateFlow()
-
-    /**
-     * Non-null only while the actual Shizuku UserService binder is alive and reports an
-     * explicitly accepted shell/root identity. Shizuku permission alone is not capture readiness.
-     */
-    val isCaptureReady: Boolean
-        get() {
-            val service = remote ?: return false
-            if (!runCatching { service.asBinder().isBinderAlive }.getOrDefault(false)) return false
-            return runCatching { service.isCaptureReady }.getOrDefault(false)
-        }
-
-    val authorizedHostUid: Int?
-        get() {
-            val service = remote ?: return null
-            if (!runCatching { service.asBinder().isBinderAlive }.getOrDefault(false)) return null
-            val uid = runCatching { service.hostUid }.getOrNull() ?: return null
-            val ready = runCatching { service.isCaptureReady }.getOrDefault(false)
-            return uid.takeIf { ready && (it == SHELL_UID || it == ROOT_UID) }
-        }
+    val connectionStatus: StateFlow<String> = transport.connectionStatus
+    val isCaptureReady: Boolean get() = transport.isCaptureReady
+    val authorizedHostUid: Int? get() = transport.authorizedHostUid
 
     private val _captureStatus = MutableStateFlow("Idle")
     val captureStatus: StateFlow<String> = _captureStatus.asStateFlow()
 
-    @Volatile private var remote: IPrivilegedCallRecorder? = null
-    private var serviceConnection: ServiceConnection? = null
     @Volatile private var copyJob: Job? = null
     @Volatile private var activeReadPipe: ParcelFileDescriptor? = null
     @Volatile private var activeFile: File? = null
@@ -79,175 +61,41 @@ internal class ShizukuAudioRecorderClient @Inject constructor(
     @Volatile
     private var activeCaptureStartedElapsedRealtime: Long? = null
 
-    private val userServiceArgs by lazy {
-        Shizuku.UserServiceArgs(
-            ComponentName(context, PrivilegedCallRecorderUserService::class.java),
-        )
-            .daemon(false)
-            .processNameSuffix("voice-call-capture")
-            .version(USER_SERVICE_VERSION)
-    }
-
-    private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
-        refreshConnectionStatus()
-    }
-
-    private val binderDeadListener = Shizuku.OnBinderDeadListener {
-        val staleConnection = serviceConnection
-        remote = null
-        serviceConnection = null
-        if (staleConnection != null) {
-            runCatching { Shizuku.unbindUserService(userServiceArgs, staleConnection, true) }
-        }
-
-        // A pipe reaching EOF after Binder death is not proof of a clean backend stop. Invalidate
-        // the generation before closing the reader so an in-flight writer cannot publish a WAV.
-        val captureWasActive = activeReadPipe != null ||
-            copyJob?.isActive == true ||
-            activeCaptureStartedAtEpochMillis != null
-        if (captureWasActive) {
-            val interruptedGeneration = ++captureGeneration
-            val reader = activeReadPipe.also { activeReadPipe = null }
-            val writer = copyJob.also { copyJob = null }
-            val files = listOfNotNull(activeFile, lastCaptureResult?.file).distinct()
-            activeFile = null
-            lastCaptureResult = null
-            lastCaptureChannels = 0
-            activeCaptureStartedAtEpochMillis = null
-            activeCaptureStartedElapsedRealtime = null
-            scope.launch {
-                val discarded = discardUnconfirmedShizukuCapture(reader, writer, files)
-                if (captureGeneration == interruptedGeneration) {
-                    _captureStatus.value = if (discarded) {
-                        "Capture aborted: Shizuku Binder disconnected; incomplete audio discarded."
-                    } else {
-                        "Capture interrupted: Shizuku Binder disconnected; cleanup could not be fully confirmed."
+    init {
+        // The optional transport owns Binder lifecycle. If it disappears during capture, an EOF
+        // is not treated as a clean stop: invalidate the writer and discard any unconfirmed WAV.
+        scope.launch {
+            transport.connectionStatus.collect {
+                if (!transport.isCaptureReady && activeReadPipe != null) {
+                    val interruptedGeneration = ++captureGeneration
+                    val reader = activeReadPipe.also { activeReadPipe = null }
+                    val writer = copyJob.also { copyJob = null }
+                    val files = listOfNotNull(activeFile, lastCaptureResult?.file).distinct()
+                    activeFile = null
+                    lastCaptureResult = null
+                    lastCaptureChannels = 0
+                    activeCaptureStartedAtEpochMillis = null
+                    activeCaptureStartedElapsedRealtime = null
+                    val discarded = discardUnconfirmedPrivilegedCapture(reader, writer, files)
+                    if (captureGeneration == interruptedGeneration) {
+                        _captureStatus.value = if (discarded) {
+                            "Capture aborted: privileged transport disconnected; incomplete audio discarded."
+                        } else {
+                            "Capture interrupted: privileged transport disconnected; cleanup could not be fully confirmed."
+                        }
                     }
                 }
             }
         }
-        _connectionStatus.value = "Shizuku stopped. Restart Shizuku and reconnect."
     }
 
-    private val permissionResultListener =
-        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
-            if (requestCode == SHIZUKU_PERMISSION_REQUEST) {
-                if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                    bindUserService()
-                } else {
-                    _connectionStatus.value = "Shizuku permission was denied."
-                }
-            }
-        }
+    fun refreshConnectionStatus() = transport.refreshConnectionStatus()
 
-    init {
-        runCatching { Shizuku.addBinderReceivedListenerSticky(binderReceivedListener) }
-        runCatching { Shizuku.addBinderDeadListener(binderDeadListener) }
-        runCatching { Shizuku.addRequestPermissionResultListener(permissionResultListener) }
-    }
-
-    fun refreshConnectionStatus() {
-        val existing = remote
-        if (existing != null && runCatching { existing.asBinder().isBinderAlive }.getOrDefault(false)) {
-            val uid = runCatching { existing.hostUid }.getOrDefault(-1)
-            if (uid == SHELL_UID || uid == ROOT_UID) {
-                val ready = runCatching { existing.isCaptureReady }.getOrDefault(false)
-                val identity = if (uid == ROOT_UID) "root UID 0" else "shell UID 2000"
-                _connectionStatus.value = if (ready) {
-                    "Connected · $identity · audio attribution ready"
-                } else {
-                    "Connected · $identity · VOICE_CALL permission or audio attribution unavailable; capture disabled"
-                }
-                return
-            }
-            remote = null
-            serviceConnection = null
-        }
-        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            _connectionStatus.value = "Shizuku is not running. Start it, then reconnect here."
-            return
-        }
-        if (runCatching { Shizuku.isPreV11() }.getOrDefault(true)) {
-            _connectionStatus.value = "This Shizuku server version is not supported."
-            return
-        }
-        val permission = runCatching { Shizuku.checkSelfPermission() }
-            .getOrDefault(PackageManager.PERMISSION_DENIED)
-        _connectionStatus.value = if (permission == PackageManager.PERMISSION_GRANTED) {
-            "Shizuku is ready. Tap Connect to start the authorized capture service."
-        } else {
-            "Shizuku authorization is required."
-        }
-    }
-
-    @MainThread
-    fun connectOrRequestPermission() {
-        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) {
-            _connectionStatus.value = "Shizuku is not running. Start it, then tap Connect again."
-            return
-        }
-        val permission = runCatching { Shizuku.checkSelfPermission() }
-            .getOrDefault(PackageManager.PERMISSION_DENIED)
-        if (permission != PackageManager.PERMISSION_GRANTED) {
-            _connectionStatus.value = "Waiting for Shizuku authorization…"
-            runCatching { Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST) }
-                .onFailure { _connectionStatus.value = "Could not request Shizuku permission: ${it.message}" }
-            return
-        }
-        bindUserService()
-    }
-
-    @MainThread
-    private fun bindUserService() {
-        if (remote != null || serviceConnection != null) return
-        _connectionStatus.value = "Connecting to the Shizuku recorder process…"
-
-        val newConnection = object : ServiceConnection {
-            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                if (binder == null || !binder.isBinderAlive) {
-                    remote = null
-                    serviceConnection = null
-                    _connectionStatus.value = "Shizuku returned an invalid recorder binder."
-                    return
-                }
-                val api = IPrivilegedCallRecorder.Stub.asInterface(binder)
-                val uid = runCatching { api.hostUid }.getOrDefault(-1)
-                if (uid != SHELL_UID && uid != ROOT_UID) {
-                    remote = null
-                    serviceConnection = null
-                    _connectionStatus.value = "Recorder process has unexpected UID $uid; capture is disabled."
-                    runCatching { Shizuku.unbindUserService(userServiceArgs, this, true) }
-                    return
-                }
-                remote = api
-                val ready = runCatching { api.isCaptureReady }.getOrDefault(false)
-                val identity = if (uid == ROOT_UID) "root UID 0" else "shell UID 2000"
-                _connectionStatus.value = if (ready) {
-                    "Connected · $identity · audio attribution ready"
-                } else {
-                    "Connected · $identity · VOICE_CALL permission or audio attribution unavailable; capture disabled"
-                }
-            }
-
-            override fun onServiceDisconnected(name: ComponentName?) {
-                remote = null
-                serviceConnection = null
-                _connectionStatus.value = "Shizuku recorder process disconnected."
-            }
-        }
-
-        serviceConnection = newConnection
-        runCatching {
-            Shizuku.bindUserService(userServiceArgs, newConnection)
-        }.onFailure {
-            serviceConnection = null
-            _connectionStatus.value = "Could not bind Shizuku recorder: ${it.message}"
-        }
-    }
+    fun connectOrRequestPermission() = transport.connectOrRequestPermission()
 
     suspend fun startRecording(): File = withContext(Dispatchers.IO) {
         check(copyJob?.isActive != true) { "A recording is already active." }
-        val api = remote ?: error("Connect and authorize the Shizuku recorder first.")
+        check(transport.isCaptureReady) { "Install, connect and authorize the optional privileged capture provider first." }
 
         // Never let a failed new start expose a previous session's file/result as current.
         val captureSessionId = ++captureGeneration
@@ -265,7 +113,7 @@ internal class ShizukuAudioRecorderClient @Inject constructor(
         val startElapsedRealtime = SystemClock.elapsedRealtime()
 
         val channels = try {
-            api.startVoiceCallCapture(writeEnd, SAMPLE_RATE, PREFERRED_CHANNELS)
+            transport.startVoiceCallCapture(writeEnd, SAMPLE_RATE, PREFERRED_CHANNELS)
         } catch (exception: Exception) {
             runCatching { readEnd.close() }
             _captureStatus.value = "Capture request failed: ${exception.message}"
@@ -278,7 +126,7 @@ internal class ShizukuAudioRecorderClient @Inject constructor(
 
         // The Binder may die after the start transaction returns but before the listener runs.
         // Never publish an active session unless the same remote endpoint is still alive.
-        if (remote !== api || !runCatching { api.asBinder().isBinderAlive }.getOrDefault(false)) {
+        if (!transport.isCaptureReady) {
             runCatching { readEnd.close() }
             runCatching { destination.delete() }
             activeCaptureStartedAtEpochMillis = null
@@ -289,7 +137,7 @@ internal class ShizukuAudioRecorderClient @Inject constructor(
 
         if (channels !in 1..2) {
             runCatching { readEnd.close() }
-            val reason = runCatching { api.lastError }.getOrNull().orEmpty()
+            val reason = transport.lastError
             _captureStatus.value = "Capture failed: ${reason.ifBlank { "VOICE_CALL is unavailable on this device." }}"
             activeCaptureStartedAtEpochMillis = null
             activeCaptureStartedElapsedRealtime = null
@@ -336,9 +184,8 @@ internal class ShizukuAudioRecorderClient @Inject constructor(
     suspend fun stopRecording(): FinalizedAudioCapture? = withContext(Dispatchers.IO) {
         val startedAtEpochMillis = activeCaptureStartedAtEpochMillis
         val startedAtElapsedRealtime = activeCaptureStartedElapsedRealtime
-        val api = remote
-        val remoteStopSucceeded = api != null && runCatching {
-            api.stopVoiceCallCapture()
+        val remoteStopSucceeded = runCatching {
+            transport.stopVoiceCallCapture()
         }.onFailure {
             _captureStatus.value = "Capture stop request failed: ${it.message}"
         }.isSuccess
@@ -365,7 +212,7 @@ internal class ShizukuAudioRecorderClient @Inject constructor(
         copyJob = null
 
         val backendError = if (remoteStopSucceeded) {
-            runCatching { api?.lastError }.getOrElse {
+            runCatching { transport.lastError }.getOrElse {
                 "Could not verify the privileged recorder's final status: ${it.message}"
             }
         } else {
@@ -457,7 +304,7 @@ internal fun privilegedCaptureFailure(remoteStopSucceeded: Boolean, backendError
  * cancel its writer, and discard both the temporary/current file and any prematurely promoted WAV.
  * Returns false when descriptor closure, writer termination, or file deletion cannot be confirmed.
  */
-internal suspend fun discardUnconfirmedShizukuCapture(
+internal suspend fun discardUnconfirmedPrivilegedCapture(
     reader: ParcelFileDescriptor?,
     writer: Job?,
     files: List<File>,

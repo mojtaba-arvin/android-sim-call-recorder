@@ -44,6 +44,7 @@ import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
+import com.mojtaba.simcallrecorder.sdk.shizuku.ShizukuProviderControl
 import com.mojtaba.simcallrecorder.ui.RecorderRootScreen
 import com.mojtaba.simcallrecorder.library.ImportedAudioItem
 import com.mojtaba.simcallrecorder.library.ImportedAudioStore
@@ -84,6 +85,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var recorderSdk: SimCallRecorderSdk
 
+    @Inject
+    lateinit var shizukuProviderControl: ShizukuProviderControl
+
     private lateinit var permissionLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
     private lateinit var importAudioLauncher: ActivityResultLauncher<Array<String>>
@@ -114,7 +118,7 @@ class MainActivity : ComponentActivity() {
     private var speakerphoneConsentConfirmed by mutableStateOf(false)
     private var shizukuConsentConfirmed by mutableStateOf(false)
     private var automaticRecordingArmed by mutableStateOf(false)
-    // Hilt injects recorderSdk after Activity construction; never dereference it in a property initializer.
+    // Hilt injects the SDK and optional Shizuku controls after Activity construction.
     private var audioInputDiagnostics by mutableStateOf("No microphone capture active")
     private var callRecords by mutableStateOf(emptyList<CallRecord>())
     private var selectedRecord by mutableStateOf<CallRecord?>(null)
@@ -167,7 +171,7 @@ class MainActivity : ComponentActivity() {
             automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
             refreshPermissionState()
             refreshDiagnostics()
-            recorderSdk.refreshShizukuConnection()
+            shizukuProviderControl.refreshConnectionStatus()
             if (pendingMicrophoneStart) {
                 pendingMicrophoneStart = false
                 if (grants[android.Manifest.permission.RECORD_AUDIO] == true) {
@@ -278,11 +282,11 @@ class MainActivity : ComponentActivity() {
         automaticRecordingArmed = recorderSdk.automaticRecordingArmed.value
         refreshPermissionState()
         refreshDiagnostics()
-        recorderSdk.refreshShizukuConnection()
+        shizukuProviderControl.refreshConnectionStatus()
         lifecycleScope.launch {
-            recorderSdk.shizukuConnectionStatus.collect { status ->
+            shizukuProviderControl.connectionStatus.collect { status ->
                 recorderConnectionStatus = status
-                recorderServiceUid = recorderSdk.shizukuHostUid
+                recorderServiceUid = shizukuProviderControl.authorizedHostUid
             }
         }
         lifecycleScope.launch {
@@ -425,7 +429,7 @@ class MainActivity : ComponentActivity() {
                                 onRefresh = ::refreshDiagnostics,
                                 onStartMonitoring = ::startMonitoring,
                                 onStopMonitoring = ::stopMonitoring,
-                                onConnectRecorder = recorderSdk::connectShizuku,
+                                onConnectRecorder = shizukuProviderControl::connectOrRequestPermission,
                                 onStartRecording = ::requestStartRecording,
                                 onStopRecording = ::stopRecording,
                             )
@@ -441,7 +445,7 @@ class MainActivity : ComponentActivity() {
         if (::permissionLauncher.isInitialized) {
             refreshPermissionState()
             refreshDiagnostics()
-            recorderSdk.refreshShizukuConnection()
+            shizukuProviderControl.refreshConnectionStatus()
         }
     }
 

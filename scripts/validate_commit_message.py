@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 ALLOWED_TYPES = {
-    "build", "chore", "ci", "compat", "db", "docs", "feat", "fix",
+    "build", "chore", "ci", "compat", "db", "docs", "feat", "fix", "deprecate",
     "perf", "probe", "refactor", "release", "revert", "security",
     "style", "test", "ui",
 }

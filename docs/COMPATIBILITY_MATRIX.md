@@ -36,7 +36,7 @@ A physical row is deliberately device/build/carrier/SIM/route-specific. The vali
 
 ## Software API floor experiment — 2026-11-18
 
-The app and SDK now declare **minSdk 24 (Android 7.0)** as a software compatibility experiment. API 24 is the lowest floor shared by the current Shizuku 13.1.5 dependency build and the app's guarded framework APIs. Accept this floor only after Gradle AAR metadata checks, API 24 emulator instrumentation, unit/Robolectric tests, lint, and APK assembly pass on the exact PR head.
+The app and core SDK declare **minSdk 24 (Android 7.0)** as a software compatibility experiment. The optional Shizuku artifact also declares minSdk 24 for its Shizuku 13.1.5 dependency; the core SDK does not resolve that runtime dependency. Accept this floor only after Gradle AAR metadata checks, API 24 emulator instrumentation, unit/Robolectric tests, lint, and APK assembly pass on the exact PR head.
 
 Telephony observer Robolectric coverage is being expanded across:
 - API 24–30: legacy `PhoneStateListener` path.
@@ -93,7 +93,7 @@ Source-level audit of the current app/SDK implementation (app `minSdk 24`, `targ
 | Protected Shizuku call-audio permission | Checks the API 36+ `CALL_AUDIO_INTERCEPTION` permission by string and the legacy `CAPTURE_AUDIO_OUTPUT` permission, with UID and shell-attribution checks; no app-UID fallback is accepted. | `PrivilegedCallRecorderUserService`, `PrivilegedVoiceCallCaptureEngine` |
 
 Dependency evidence:
-- Shizuku API/provider are pinned to `13.1.5`; app and SDK both declare minSdk 24. The product selector deliberately gates Shizuku capture to API 26+ despite the dependency's lower install floor.
+- Shizuku API/provider are pinned to `13.1.5` in `:callrecorder-sdk-shizuku`; the app, core SDK, and optional artifact declare minSdk 24. The product selector deliberately gates Shizuku capture to API 26+ despite the dependency's lower install floor.
 - The early CI `checkDebugAarMetadata` tasks for both SDK and app passed on integration head `aa5a284`. This validates resolved AAR minSdk metadata against the declared app/SDK floor for that exact build; it does not replace a full direct-API inventory or physical runtime testing.
 - Current CI emulator lanes on the prior code head `818fcf3` passed API 24, 26 and 35 instrumentation. On code head `aa5a284`, API 24/26/35 and API 36 Shell probe passed; the full SDK unit suite was still running at this documentation update.
 

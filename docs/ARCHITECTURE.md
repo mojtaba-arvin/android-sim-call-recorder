@@ -4,7 +4,7 @@
 
 The repository is a native Kotlin Android application plus a reusable Android library:
 
-- `:callrecorder-sdk` owns the recording engine, capture strategies, telephony integration, foreground services, Shizuku UserService integration, Room persistence, and storage/finalization.
+- `:callrecorder-sdk` owns the recording engine, capture strategies, telephony integration, foreground services, provider SPI, Room persistence, and storage/finalization. The optional `:callrecorder-sdk-shizuku` artifact owns Shizuku runtime dependencies, AIDL/UserService, shell attribution, and its provider registration.
 - `:app` is the sample/consumer host. It owns Compose presentation, permission and consent UX, playback, diagnostics presentation, and SDK integration tests.
 - The app consumes the SDK through the public `SimCallRecorderSdk` facade and public domain contracts. Implementation packages, repositories, DAOs/entities, services, platform adapters, capture backends, and DI modules remain internal. `scripts/verify-sdk-boundary.sh` enforces the import boundary.
 
@@ -95,7 +95,7 @@ Package names may evolve; verify the actual source tree before changing them.
 - `data.local`: Room database, DAO, migrations, and recording metadata.
 - `data.repository`: repository adapters and persistence coordination.
 - `di`: Hilt bindings and providers.
-- Capture/service packages: strategy implementations, foreground-service lifecycle, Shizuku bridge, and WAV pipeline.
+- Capture/service packages: strategy implementations, foreground-service lifecycle, provider-neutral privileged transport, and WAV pipeline. Shizuku-specific bridge code lives only in `:callrecorder-sdk-shizuku`.
 
 ## Known gaps and validation gates
 

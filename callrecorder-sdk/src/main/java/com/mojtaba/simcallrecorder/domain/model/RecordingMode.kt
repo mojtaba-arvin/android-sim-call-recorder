@@ -9,6 +9,7 @@ enum class RecordingMode {
     SPEAKERPHONE_MIC,
     OEM_VOICE_RECOGNITION,
     ACCESSIBILITY_VOICE_RECOGNITION,
+    @Deprecated("Install callrecorder-sdk-shizuku and use its CaptureProvider integration.")
     SHIZUKU_VOICE_CALL,
     /** Explicit third-party provider capture; not associated with a SIM slot. */
     EXTERNAL_PROVIDER,

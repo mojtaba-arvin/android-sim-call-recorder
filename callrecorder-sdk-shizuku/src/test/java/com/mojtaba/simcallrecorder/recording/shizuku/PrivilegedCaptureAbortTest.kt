@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class ShizukuCaptureAbortTest {
+class PrivilegedCaptureAbortTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
@@ -27,7 +27,7 @@ class ShizukuCaptureAbortTest {
         val partial = File(temporaryFolder.root, "active.wav.part").apply { writeBytes(byteArrayOf(1, 2)) }
         val promoted = File(temporaryFolder.root, "active.wav").apply { writeBytes(byteArrayOf(3, 4)) }
 
-        val clean = discardUnconfirmedShizukuCapture(
+        val clean = discardUnconfirmedPrivilegedCapture(
             reader = pipe[0],
             writer = writer,
             files = listOf(partial, promoted, partial),
@@ -44,7 +44,7 @@ class ShizukuCaptureAbortTest {
     @Test
     fun cleanupIsIdempotentWhenFilesWereAlreadyRemoved() = runBlocking {
         assertTrue(
-            discardUnconfirmedShizukuCapture(
+            discardUnconfirmedPrivilegedCapture(
                 reader = null,
                 writer = null,
                 files = listOf(File(temporaryFolder.root, "already-gone.wav")),

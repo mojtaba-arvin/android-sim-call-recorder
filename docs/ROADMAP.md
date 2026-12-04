@@ -1,6 +1,6 @@
 # Engineering Roadmap
 
-Last reviewed: 2026-12-01
+Last reviewed: 2026-12-04
 
 ## Product outcome
 
@@ -10,61 +10,67 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 ## Current baseline
 
-- The project is split into `:callrecorder-sdk` (recording engine) and `:app` (sample, diagnostics, playback, and integration-test host).
-- The SDK exposes a public facade; implementation packages are internal and guarded against direct app imports.
-- The user-armed automatic monitor and best-eligible selection lifecycle are implemented in software. Shizuku privileged `VOICE_CALL` and explicitly consented acoustic microphone strategies remain distinct.
-- Shizuku must remain a strict privilege boundary: live UserService, allowed UID, audio-attribution readiness, and explicit user authorization. Never silently downgrade a Shizuku failure to a microphone source.
+- Current protected `main` baseline: `e3e69627d707b6c8bb2043fc70f1689b94889435`.
+- Main currently contains `:callrecorder-sdk`, `:app` and the core-only `:sdk-consumer-smoke`. The Shizuku optional artifact is not merged yet; PR #181 is implementing `:callrecorder-sdk-shizuku` and a separate dual-AAR consumer smoke app.
+- The SDK exposes a public facade and provider SPI; implementation packages remain internal and guarded against direct app imports.
+- Public Capture Provider SPI (#176) is complete through merged PR #175. External provider lifecycle integration (#166) is complete through merged PR #179. Exact-head Android CI runs #1482 and #1483 passed for PR #179 before merge.
+- Local import (#150), verified WAV export (#151) and interrupted-WAV recovery (#153) are closed and integrated. The normal recording lifecycle now supports provider-backed PCM finalization, Room persistence, explicit Stop/Cancel, and recovery.
+- Shizuku is still coupled to the core artifact on main. Draft PR #181 separates runtime dependencies, manifest ownership, AIDL/UserService and provider registration into an optional artifact; it must pass exact-head checks before the boundary is considered delivered.
+- Generated Kotlin ABI enforcement (#171) remains open and follows #167. The human-readable API contract index is not a generated ABI dump.
+- The user-armed automatic monitor and best-eligible selection lifecycle are implemented in software. Shizuku privileged `VOICE_CALL` and explicitly consented acoustic microphone strategies remain distinct; no silent cross-mode fallback is allowed.
 - Standard acoustic capture is not digital cellular downlink. Its limitations must remain explicit in product UI and documentation.
-- Recording data remains app-private. WAV finalization and Room metadata consistency are release-critical.
-- APK/AAR release automation exists, but no first public beta release is accepted until the required CI gate and physical-device validation policy are satisfied.
+- Recording data remains app-private. WAV finalization, digest integrity and Room metadata consistency are release-critical.
 - API 24 is an experimental software compatibility floor, not a promise of cellular audio compatibility.
-- The agent workflow is governed by the repository-root `AGENTS.md`; detailed history-derived process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
+- APK/AAR release automation exists, but no first public beta release is accepted until exact-head CI, ABI policy, production signing and physical-device validation gates are satisfied.
+- The agent workflow is governed by repository-root `AGENTS.md`; detailed process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
-## Operational readiness snapshot — 2026-12-03
+## Operational readiness snapshot — 2026-12-04
 
-- Current `main` baseline: `8108d81ea491248dc53816b628c09dede67a90f5`.
-- The current open delivery set is larger than the three external acceptance gates recorded in the older 2026-12-01 snapshot. GitHub Issues are the source of truth; the current local-library, SDK-provider, physical-device, signing, Remote Vault and agent-benchmark tracks are summarized in [PRODUCT_DIRECTION_2026-12.md](PRODUCT_DIRECTION_2026-12.md).
-- Local library: #150 implementation is merged through PR #158 but remains open for system/provider acceptance; #153 recovery is in Draft PR #163 and currently fails exact-head process-death instrumentation; #151 export is Draft PR #164 stacked on #163.
-- SDK architecture: #152 public provider contract, #166 provider lifecycle integration and #167 optional Shizuku artifact separation are separate delivery gates. The old PR #154 is closed and unmerged; its prototype does not satisfy these issues.
-- External gates: #3 physical-device evidence, #38 production signing, #121 genuine agent regression evidence and #144 provider-neutral Remote Vault contract remain open.
-- Documentation issue #168 owns this reconciliation. The old product-direction branch is stale and must not be merged as-is.
-- Branch and workflow state must be rechecked from live refs and exact-head runs before merge. A green run on an older head, a cancelled run or emulator-only evidence cannot satisfy physical-device acceptance.
+- Current `main` baseline is `e3e69627d707b6c8bb2043fc70f1689b94889435`.
+- Closed delivery issues: #150 import, #151 export, #153 recovery, #166 provider lifecycle, #170 context refresh and #176 public Capture Provider SPI.
+- Open product/owner issues: #3 physical-device/audio-route evidence; #38 production APK signing; #121 genuine agent regression baseline; #144 optional Remote Vault Android client; #167 optional Shizuku artifact; #171 generated Kotlin ABI enforcement; #182 Remote Vault Contract v1/conformance suite; #184 post-merge Agent System context refresh.
+- Open PRs are draft #181 for #167 on `feat/issue-167-shizuku-optional-artifact` and draft #183 for #182 on `docs/issue-182-remote-vault-contract-v1`. PR #180 and its `refactor/issue-167-shizuku-optional-artifact` branch are superseded; do not continue work there.
+- The #167 PR includes a core-only consumer and a dual-AAR consumer, plus dependency/manifest isolation checks. Its exact-head Android CI and Agent System Contracts must pass before merge.
+- Physical-device evidence remains zero accepted handset trials. Emulator, Robolectric, synthetic WAV, Shizuku authorization and green CI are software evidence only.
+- Production signing remains owner-controlled. Do not provision, print or commit signing secrets; no signed public APK or release is claimed.
+- Remote Vault remains deferred until a separately versioned, provider-neutral contract and conformance tests exist; it does not block offline local use.
+- Refresh branch/PR/check state from live GitHub before each new execution wave. A green run on an older head, a cancelled run or emulator-only evidence cannot satisfy a current acceptance gate.
 
 ## Execution plan and acceptance gates
 
 ### P0 — Make CI trustworthy and economical
 
-1. **Implemented, awaiting proof on the current head:** emulator-runner command now preserves the Gradle exit code while collecting best-effort diagnostics in one physical shell command.
-2. **In progress:** complete API 24, API 26 and API 35 instrumentation on the current PR head; classify test failures separately from runner/bootstrap failures. A running job is not a pass.
-3. Keep a single required-check aggregator. Documentation-only changes may skip expensive Android jobs, but every code/build/workflow change must execute the full required pipeline.
-4. Let active emulator runs finish (`cancel-in-progress: false`); GitHub retains the newest pending run for the concurrency group. A canceled or superseded run is not a pass.
-5. Upload unit, lint, instrumentation, and emulator diagnostics even when tests fail.
-6. Keep dependency and action versions pinned or managed by Dependabot; review action runtime deprecation warnings.
-7. Add the Gradle Wrapper only after validating the pinned Gradle distribution and wrapper checksum policy.
+1. **Implemented:** the checked-in Gradle Wrapper is the supported clean-checkout build entry point.
+2. **Implemented:** a single required-check aggregator gates Android CI; exact-head results are mandatory and cancelled/superseded runs never count as passes.
+3. **Implemented:** API 24, API 26 and API 35 software compatibility lanes, SDK/app tests, lint and AAR consumer smoke are part of the Android pipeline.
+4. **Implemented:** Shizuku-sensitive paths trigger the API 36 audio-permission probe; it validates the emulator permission assumption only, not physical cellular audio.
+5. **In progress in PR #181:** build and test both the core-only SDK consumer and the consumer of core plus optional Shizuku AARs; assert that only the optional artifact resolves Shizuku runtime dependencies and contributes ShizukuProvider.
+6. Keep dependency and action versions pinned or managed by Dependabot, retain test/lint/emulator diagnostics on failure, and rerun required checks after any source/build/workflow change.
 
-**Exit criteria:** required-check aggregator is green on the current PR head; all emulator API levels (24, 26, 35) pass; reports are retained; no false-green path exists.
+**Exit criteria:** current exact-head required-check aggregator is green; all applicable API lanes pass; both AAR consumer paths compile; core dependency/manifest isolation is verified; no false-green path exists.
 
 ### P1 — Recording lifecycle and file integrity
 
-1. Continue adversarial verification of duplicate OFFHOOK events, concurrent starts, SIM switching, call-end during STARTING, service destruction, process death, and retry after failed start.
-2. Keep file finalization independent of service watcher cancellation; atomically replace destination only after a complete WAV has been written.
-3. Verify persisted source, selected strategy, SIM slot, start/stop reason, and capture diagnostics without persisting unnecessary subscription identifiers or call content.
-4. Preserve first-open recovery semantics: stale active rows become INTERRUPTED, orphaned app-private `.wav.part` files are removed (including the pre-row-insert crash window), and promoted `.wav` files are preserved.
-5. Verify retention cannot delete active/interrupted recordings or the last valid recording after a failed replacement. Validate finalized WAV headers and persisted sample-rate/channel metadata before marking COMPLETED.
-6. Test notification Stop, disarm, denied foreground-service start, reboot/force-stop recovery, and Android 14+ microphone foreground-service restrictions.
+1. **Integrated:** #153 recovery, #151 export and #166 provider lifecycle are merged. Provider PCM is finalized into app-private WAVs with declared-length enforcement, PCM16 validation, digest sidecars and the existing Room recovery path.
+2. Continue adversarial verification of duplicate OFFHOOK events, concurrent starts, SIM switching, call-end during STARTING, service destruction, process death, and retry after failed start.
+3. Keep file finalization independent of service watcher cancellation; atomically replace destination only after a complete WAV has been written.
+4. Verify persisted source, selected strategy, SIM slot, start/stop reason, and capture diagnostics without persisting unnecessary subscription identifiers or call content.
+5. Preserve first-open recovery semantics: stale active rows become INTERRUPTED, orphaned app-private `.wav.part` files are removed (including the pre-row-insert crash window), and promoted `.wav` files are preserved.
+6. Verify retention cannot delete active/interrupted recordings or the last valid recording after a failed replacement. Validate finalized WAV headers and persisted sample-rate/channel metadata before marking COMPLETED.
+7. Keep notification Stop, provider Cancel, disarm, denied foreground-service start, reboot/force-stop recovery, and Android 14+ foreground-service restrictions covered by tests.
 
 **Exit criteria:** deterministic automated tests for lifecycle and storage invariants; no lost/false-COMPLETED recordings in fault-injection tests.
 
 ### P2 — Runtime strategy selection and observability
 
 1. Preserve the distinction between strategy capability, runtime eligibility, arm-time session selection, observed signal, and verified device support.
-2. **Implemented:** best-eligible selection snapshots live Shizuku UserService/UID/attribution readiness when the user arms monitoring, then fixes the selected mode until disarm. Remaining work is adversarial service-level coverage for stale/disconnected readiness and exact backend invocation.
-3. **Partially implemented:** actual source and bounded diagnostic history are persisted. Structured fallback reasons are persisted as a first-class nullable field and shown in recording details; retain the timestamped event timeline for runtime source/permission changes.
-4. **Implemented in current base:** `MicrophoneDiagnosticsPolicyTest` covers callback registration/session filtering/silenced transitions/cleanup/failure retry, and API 35 callback instrumentation covers platform delivery. Structured fallback-reason persistence and UI coverage are implemented. Keep these checks required; physical two-way evidence remains separate.
+2. **Integrated:** the public Capture Provider SPI and SDK-owned provider lifecycle are merged. Provider selection is explicit; authorization/consent, session exclusivity, Stop/Cancel, finalization and no-implicit-fallback rules are enforced.
+3. **In progress in PR #181:** move Shizuku runtime code behind the optional artifact, retain only deprecated fail-closed compatibility surfaces in core, and keep the provider independently selectable through the public SPI.
+4. **Next:** #171 adds generated Kotlin ABI compatibility enforcement before the first stable SDK AAR.
 5. Preserve the fail-closed contract: no implicit cross-mode substitution, no one-sided VOICE_UPLINK/DOWNLINK success path, and no Shizuku-to-MIC fallback.
 6. Ensure observability never logs phone numbers, ICCIDs, subscription IDs, call content, or audio samples.
 
-**Exit criteria:** tests prove selector-to-backend invocation, stale/missing binder handling, UID/attribution/API/feature-flag gates, consent gates, actual-source persistence, diagnostic callback cleanup, route/source failures, and no-silent-fallback behavior.
+**Exit criteria:** tests prove selector-to-backend invocation, stale/missing binder handling, UID/attribution/API/feature-flag gates, consent gates, actual-source persistence, diagnostic callback cleanup, route/source failures, and no-silent-fallback behavior. Physical two-way evidence remains a separate P3 gate.
 
 ### P3 — Physical-device validation and compatibility evidence
 
@@ -88,6 +94,14 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 **Exit criteria:** the SDK AAR release is reproducible and verifiable after manual approval; any app APK is production-signed, fingerprint-verified, and accepted on the documented physical-device matrix. Release notes disclose experimental audio support honestly.
 
+### P5 — Optional remote sync (deferred)
+
+1. Keep offline local recording, import, playback, export and recovery fully usable without an account or network.
+2. For #144, define an independently versioned Remote Vault contract before any client implementation: identity/session, device registration, metadata, resumable upload, idempotency, SHA-256 integrity, retention/deletion and conflict behavior.
+3. Add provider conformance tests and a fake/local server before selecting a backend. Do not couple the Android SDK to Ghif endpoints, identity, storage or business logic.
+
+**Exit criteria:** contract and conformance suite are independently usable; the local product remains fully functional when remote sync is absent or unavailable.
+
 ## R&D agent system
 
 The agent platform is tracked separately from product implementation under umbrella issue [#10](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/10), with phase issues #11–#15. Its authority and evidence contract is defined in [R&D Agent System Charter](RD_AGENT_CHARTER.md), and its session input/output format is specified in [R&D Agent Task Contract](RD_AGENT_TASK_CONTRACT.md) and `agent-system/contracts/task.schema.json`. The planned sequence is A0 (charter/task contract/context pack/benchmark), A1 (GitHub-aware orchestrator and execution ledger), A2 (bounded specialists), A3 (evaluation and safety), and A4 (controlled automation and dry run). The system must operate the existing product backlog (#2–#9), not replace it. Research is read-only; code changes use reviewed branches/PRs; merge, release, permission, and hardware-evidence gates remain human-controlled.
@@ -103,15 +117,17 @@ The agent platform is tracked separately from product implementation under umbre
 
 ## Immediate next actions
 
-1. For #3, execute the documented consented incoming/outgoing call protocol on physical handsets, preserve device/build/carrier/SIM/route/backend provenance, assess near-end and far-end intelligibility separately, and obtain independent reviewer sign-off. Keep unsupported combinations unknown.
-2. For #38, have the repository owner configure the protected `android-production-signing` Environment and documented secrets/fingerprint out-of-band; then manually dispatch the signing workflow with explicit confirmation only after exact-main-SHA required checks pass. Keep public APK distribution blocked until #3 and separate owner authorization are complete.
-3. For #121, wait for a genuine approved agent prompt/tool/skill behavior change and an authorized non-paid execution path; then capture both complete versioned runs, validate evidence, and retain a non-overwriting comparison report.
-4. Re-audit issue/branch/PR state whenever any external prerequisite becomes available. Do not create speculative implementation branches while the remaining acceptance criteria require physical devices, owner-held signing material, or genuine live evaluation.
-
+1. **P0 — Finish #167:** complete exact-head Android CI, Agent System Contracts, API 36 Shizuku probe, core-only dependency/manifest isolation, optional AAR packaging and both consumer smoke builds; merge PR #181 only when every required check passes.
+2. **P0/P2 — Complete #184 after #167 merges, then start #171:** refresh the context/benchmark pins to exact main, then generate the Kotlin ABI baseline, enforce `:checkKotlinAbi`, and verify deprecated compatibility surfaces and optional-module API versioning.
+3. **P3 — #3 physical evidence:** prepare the consented incoming/outgoing call protocol and capture device/build/carrier/SIM/route/backend provenance; run only on real handsets and assess near-end/far-end intelligibility separately. Keep unsupported combinations unknown.
+4. **P4 — #38 signing:** have the repository owner configure the protected `android-production-signing` Environment and documented secrets/fingerprint out-of-band; manually dispatch only after exact-main-SHA checks and explicit owner confirmation.
+5. **Agent evaluation — #121:** wait for a genuine approved agent prompt/tool/skill behavior change and an authorized non-paid execution path; then capture both complete versioned runs, validate evidence, and retain a non-overwriting comparison report.
+6. **Deferred — #182 then #144 Remote Vault:** stabilize the independent contract and conformance suite in #182 before implementing the optional client in #144. Do not let remote sync delay offline local product quality.
+7. Re-audit issue/branch/PR state whenever a prerequisite changes. Do not create speculative implementation branches while remaining acceptance criteria require physical devices, owner-held signing material, or genuine live evaluation.
 
 
 ---
 
-## Product-direction refresh — 2026-12-02
+## Product-direction refresh — 2026-12-04
 
-See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for the current project boundary, current Issue/PR inventory, Gradle Wrapper gap, optional Remote Vault integration and release gates. This refresh supersedes the older operational snapshot in this file: the currently observed open issues are #3, #38 and #121; open PRs #137/#138 are Dependabot maintenance; current branch inventory is main plus their two dependency branches. Physical-device evidence remains the product acceptance gate.
+See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for the current project boundary, live Issue/PR inventory, SDK provider milestones and release gates. The current protected main SHA is `e3e69627d707b6c8bb2043fc70f1689b94889435`; the only open PR is draft #181 for optional Shizuku packaging. Current open issues are #3, #38, #121, #144, #167, #171, #182 and #184. Physical-device evidence remains the product acceptance gate.
