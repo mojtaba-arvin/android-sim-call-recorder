@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.example.invalid/remote-vault/v1/schemas/recording-metadata.schema.json",
+  "title": "RecordingMetadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "clientRecordingId",
+    "deviceId",
+    "recordedAt",
+    "durationMs",
+    "source",
+    "audioFormat"
+  ],
+  "properties": {
+    "clientRecordingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "deviceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "MICROPHONE",
+        "PRIVILEGED_CALL",
+        "IMPORT"
+      ]
+    },
+    "audioFormat": {
+      "$ref": "#/$defs/audioFormat"
+    },
+    "userLabel": {
+      "type": "string",
+      "maxLength": 120
+    }
+  },
+  "$defs": {
+    "audioFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container",
+        "encoding",
+        "sampleRateHz",
+        "channelCount",
+        "byteLength",
+        "sha256"
+      ],
+      "properties": {
+        "container": {
+          "const": "WAV"
+        },
+        "encoding": {
+          "const": "PCM_S16LE"
+        },
+        "sampleRateHz": {
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 192000
+        },
+        "channelCount": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 44
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}
