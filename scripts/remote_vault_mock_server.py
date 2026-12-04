@@ -61,15 +61,23 @@ def make_handler(state: MockState):
         def _empty(self, status: int = 204, headers: dict[str, str] | None = None) -> None:
             self._send(status, b"", None, headers)
 
-        def _problem(self, status: int, code: str, title: str, retryable: bool = False) -> None:
-            self._json(status, {
+        def _problem_value(self, status: int, code: str, title: str, retryable: bool = False) -> dict[str, Any]:
+            return {
                 "type": f"https://errors.example.invalid/remote-vault/{code.lower().replace('_', '-')}",
                 "title": title,
                 "status": status,
                 "code": code,
                 "retryable": retryable,
                 "requestId": "req_" + uuid.uuid4().hex[:16],
-            }, content_type="application/problem+json")
+            }
+
+        def _problem(self, status: int, code: str, title: str, retryable: bool = False) -> None:
+            self._json(status, self._problem_value(status, code, title, retryable),
+                       content_type="application/problem+json")
+
+        @staticmethod
+        def _public_recording(recording: dict[str, Any]) -> dict[str, Any]:
+            return {key: value for key, value in recording.items() if key != "content"}
 
         def _authorized(self) -> bool:
             if self.headers.get("Authorization") == "Bearer test-token":
@@ -154,7 +162,7 @@ def make_handler(state: MockState):
                 return
             if parts == ["v1", "recordings"]:
                 self._json(200, {"items": [
-                    recording for recording in state.recordings.values()
+                    self._public_recording(recording) for recording in state.recordings.values()
                     if recording["state"] == "AVAILABLE"
                 ]})
                 return
@@ -163,7 +171,7 @@ def make_handler(state: MockState):
                 if recording is None or recording["state"] != "AVAILABLE":
                     self._problem(404, "RECORDING_NOT_FOUND", "Recording was not found.")
                 else:
-                    self._json(200, recording)
+                    self._json(200, self._public_recording(recording))
                 return
             if len(parts) == 4 and parts[:2] == ["v1", "recordings"] and parts[3] == "content":
                 recording = state.recordings.get(parts[2])
@@ -275,22 +283,17 @@ def make_handler(state: MockState):
                     metadata = upload["metadata"]["audioFormat"]
                     if session["state"] != "OPEN":
                         if session["state"] == "COMMITTED":
-                            return 200, state.recordings[session["recordingId"]], {}, "application/json"
-                        return 409, {"code": "UPLOAD_NOT_OPEN"}, {}, "application/problem+json"
+                            return 200, self._public_recording(state.recordings[session["recordingId"]]), {}, "application/json"
+                        return 409, self._problem_value(409, "UPLOAD_NOT_OPEN", "Upload is not open."), {}, "application/problem+json"
                     if (
                         expected_length != session["totalBytes"]
                         or len(content) != session["totalBytes"]
                         or expected_hash != actual_hash
                         or expected_hash != metadata["sha256"]
                     ):
-                        return 422, {
-                            "type": "about:blank",
-                            "title": "Whole-object integrity verification failed.",
-                            "status": 422,
-                            "code": "CONTENT_DIGEST_MISMATCH",
-                            "retryable": False,
-                            "requestId": "req_" + uuid.uuid4().hex[:16],
-                        }, {}, "application/problem+json"
+                        return 422, self._problem_value(
+                            422, "CONTENT_DIGEST_MISMATCH", "Whole-object integrity verification failed."
+                        ), {}, "application/problem+json"
                     recording = dict(upload["metadata"])
                     recording.update({
                         "recordingId": session["recordingId"],
@@ -333,22 +336,23 @@ def make_handler(state: MockState):
                 session = upload["session"]
                 range_match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", content_range)
                 if range_match is None:
-                    return 400, {"code": "INVALID_CONTENT_RANGE"}, {}, "application/problem+json"
+                    return 400, self._problem_value(400, "INVALID_CONTENT_RANGE", "Content-Range is invalid."), {}, "application/problem+json"
                 start, end, total = map(int, range_match.groups())
                 if (
                     session["state"] != "OPEN"
                     or total != session["totalBytes"]
                     or end < start
+                    or end >= total
                     or len(raw) != end - start + 1
                     or start != session["nextOffset"]
                 ):
-                    return 409, {"code": "UPLOAD_OFFSET_CONFLICT"}, {}, "application/problem+json"
+                    return 409, self._problem_value(409, "UPLOAD_OFFSET_CONFLICT", "Chunk does not begin at the expected upload offset."), {}, "application/problem+json"
                 digest_match = re.fullmatch(r"sha-256=([A-Za-z0-9+/]+={0,2})", digest)
                 if digest_match is None:
-                    return 400, {"code": "INVALID_CHUNK_DIGEST"}, {}, "application/problem+json"
+                    return 400, self._problem_value(400, "INVALID_CHUNK_DIGEST", "Chunk Digest header is invalid."), {}, "application/problem+json"
                 expected = base64.b64encode(hashlib.sha256(raw).digest()).decode("ascii")
                 if digest_match.group(1) != expected:
-                    return 422, {"code": "CHUNK_DIGEST_MISMATCH"}, {}, "application/problem+json"
+                    return 422, self._problem_value(422, "CHUNK_DIGEST_MISMATCH", "Chunk digest verification failed."), {}, "application/problem+json"
                 upload["content"].extend(raw)
                 session["nextOffset"] = len(upload["content"])
                 return 204, None, {"Upload-Offset": str(session["nextOffset"])}, None
