@@ -24,7 +24,8 @@ Examples:
 feat(sdk): expose capture status to host applications
 fix(recording): preserve cleanup ownership after cancellation
 test(audio): cover AudioRecord initialization failure
-docs(compat): clarify the experimental API floor\ndeprecate(sdk): mark the legacy facade deprecated
+docs(compat): clarify the experimental API floor
+deprecate(sdk): mark the legacy facade deprecated
 ci(android): validate every PR commit subject
 build(deps): update Android Gradle Plugin
 chore(git): document commit message policy
