@@ -187,7 +187,7 @@ jobs:
         run: |
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:updateKotlinAbi
           mapfile -t abi_files < <(find callrecorder-sdk -type f -name '*.api' -print)
-          if (("${#abi_files[@]}" == 0)); then
+          if ((${#abi_files[@]} == 0)); then
             echo "Kotlin ABI task completed without producing an Android SDK .api dump." >&2
             exit 1
           fi
