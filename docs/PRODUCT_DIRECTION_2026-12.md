@@ -29,12 +29,12 @@ It does not own Ghif accounts, OTP, subscriptions, remote storage implementation
 
 ## Current repository state — 2026-12-05
 
-This snapshot is maintained by Issue #190; GitHub Issues and PRs remain authoritative for live state.
+This snapshot is maintained by Issues #190 and #197; GitHub Issues and PRs remain authoritative for live state.
 
 - Current protected main baseline: `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
 - Local library delivery is complete: import #150, export #151 and recoverable WAV lifecycle #153 are closed and integrated.
 - SDK foundation is complete: public Capture Provider SPI #176, provider lifecycle #166, optional Shizuku artifact #167, generated ABI enforcement #171 and privacy-safe facade migration #188 are closed and merged.
-- PR #189 merged #188 at `91e781d6b5a1efe304673d017817fc5f9f2b8da8`; exact-head Android CI #47530054064 passed. The two-file agent context refresh #192 is also merged at this current main baseline; its exact-head Agent System Contracts and Android CI checks passed.
+- PR #189 merged #188 at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`; exact-head Android CI #47530054064 passed. PR #194 then merged the roadmap reconciliation at `7dafe7cda1633374643e1d3b0b510b96c9356d5c`, with Android CI #47532604461 and Agent System Contracts #47532604457 passing on its exact head. PR #196 refreshed the agent context and produced current main `8bcc32774495a31d6e0f48f9989586809b8f44cd`; exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
 - External acceptance gates: #3 physical-device evidence (zero accepted cellular evidence), #38 production APK signing (owner-controlled signing Environment and certificate verification), and #121 a genuine non-paid agent regression baseline after an approved behavior change.
 - Remote Vault is contract-first: #144 remains blocked on stable independent contract v1 and real-server conformance. It is not a local SDK blocker.
 - The remaining issue inventory is intentionally small: #3, #38, #121 and #144. Issue #190 tracks this roadmap reconciliation.
