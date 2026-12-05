@@ -1,9 +1,9 @@
-# Exact context refresh — 2026-12-06 after PR #204 merge
+# Exact context refresh — 2026-12-06 after PR #205 merge
 
 **Captured during:** live GitHub execution on 2026-12-06 (UTC+04:00)  
 **Source branch:** `main`  
-**Source HEAD:** `bb06bb5b245d29d20647293b04db9420a7338234`  
-**Integrated main HEAD:** `bb06bb5b245d29d20647293b04db9420a7338234`
+**Source HEAD:** `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca`  
+**Integrated main HEAD:** `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca`
 
 ## Current repository state
 
@@ -12,7 +12,8 @@
 - Capture claims remain conservative. Shizuku `VOICE_CALL` and Speakerphone + MIC are implementation candidates, not proof of two-sided cellular audio. No physical device/OEM/carrier/route tuple is accepted as supported. Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS and green CI are not physical evidence.
 - Local library and SDK foundations remain integrated: offline import/export/recovery, provider SPI/lifecycle, optional Shizuku artifact, generated Kotlin ABI enforcement and privacy-safe facade migration.
 - Live GitHub disposition: Issues #121 and #144 are closed as `not_planned` with explicit reopen triggers. Issue #222 is closed as `not_planned`; physical-device acceptance is not an active software blocker. Issues #3 and #38 remain closed as optional post-completion actions.
-- PR #204 merged at `bb06bb5b245d29d20647293b04db9420a7338234` and closed Issue #203. The merge changed exactly these paths relative to the prior context pin `c24a3c7127710e9e60e9662353c72bbb7ea5479e`: `docs/ROADMAP.md`, `docs/PRODUCT_DIRECTION_2026-12.md`, `agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md`, and `agent-system/benchmarks/v1/tasks.json`. This refresh advances the source and benchmark pins to the exact merged main revision.
+- PR #204 merged at `bb06bb5b245d29d20647293b04db9420a7338234` and closed Issue #203. PR #205 then reconciled roadmap and product-direction documentation, corrected the Remote Vault reference to draft `1.0.0-draft.4`, removed the duplicate offline-runtime statement, and merged at `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca`.
+- The changes since the prior context pin `bb06bb5b245d29d20647293b04db9420a7338234` are limited to `agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md` and `agent-system/benchmarks/v1/tasks.json`; this PR advances both source pins to the exact merged main revision.
 - Current open issue set at capture: none. Current open PR set at capture: none. No product implementation PR is active in this wave.
 - The canonical Remote Vault contract is still draft `1.0.0-draft.4`; this does not establish stable external contract v1 or real-server conformance.
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility, or real Remote Vault interoperability is claimed.
