@@ -1,9 +1,9 @@
-# Exact context refresh — 2026-12-06 pre-merge of PR #204
+# Exact context refresh — 2026-12-06 post-merge refresh for PR #204
 
 **Captured during:** live GitHub execution on 2026-12-06 (UTC+04:00)  
 **Source branch:** `main`  
-**Source HEAD:** `c24a3c7127710e9e60e9662353c72bbb7ea5479e`  
-**Integrated main HEAD:** `c24a3c7127710e9e60e9662353c72bbb7ea5479e`
+**Source HEAD:** `bb06bb5b245d29d20647293b04db9420a7338234`  
+**Integrated main HEAD:** `bb06bb5b245d29d20647293b04db9420a7338234`
 
 ## Current repository state
 
@@ -12,9 +12,9 @@
 - Capture claims remain conservative. Shizuku `VOICE_CALL` and Speakerphone + MIC are implementation candidates, not proof of two-sided cellular audio. No physical device/OEM/carrier/route tuple is accepted as supported. Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS and green CI are not physical evidence.
 - Local library and SDK foundations remain integrated: offline import/export/recovery, provider SPI/lifecycle, optional Shizuku artifact, generated Kotlin ABI enforcement and privacy-safe facade migration.
 - Live GitHub disposition: Issues #121 and #144 are closed as `not_planned` with explicit reopen triggers. Neither is an active local-first product-completion blocker. Reopen #121 only after a concrete approved prompt/tool/skill behavior change and an authorized non-paid baseline/candidate execution path. Reopen #144 only after independent stable contract v1 and real-server conformance exist.
-- The current `main` advanced from the previous context pin `8ca23c15980b76513f41d413a9247d39fd41afc0` to `c24a3c7127710e9e60e9662353c72bbb7ea5479e`. The intervening foundation changes touched exactly these paths: `.github/workflows/android-ci.yml`, `README.md`, `docs/IRANIAN_PROVIDER_COMPATIBILITY.md`, `docs/PRODUCT_DIRECTION_2026-12.md`, `docs/ROADMAP.md`, and `scripts/tests/test_local_only_deployment.py`. This refresh advances the context and benchmark pins to the exact current base; it does not exempt any foundation path or weaken freshness validation.
-- Issue #203 is the active documentation reconciliation for the now-closed #121/#144 dispositions. PR #204 (`docs/issue-203-deferred-roadmap-items`) is based on this exact main SHA. Its first implementation commit changed `docs/PRODUCT_DIRECTION_2026-12.md` and `docs/ROADMAP.md`; the subsequent context-refresh commit added this snapshot and updated `agent-system/benchmarks/v1/tasks.json` to pin the benchmark source to the same base. The first implementation head was `8dd48de7738b2d3d85bd80fb6914f134dbb78bad`; the context-refresh head at this capture was `4746864c7c058f32fa7daffe5084c1b848609a58`. This follow-up refresh corrects stale current-main references and keeps the complete four-path PR diff explicit. The PR remains open until exact-head checks pass.
-- Current open issue set at capture: #203. Current open PR set at capture: #204 only. No product implementation PR is active in this wave.
+- Main now includes merged PR #204 at `bb06bb5b245d29d20647293b04db9420a7338234`. PR #204's exact-head Android CI and Agent System Contracts checks passed, but the post-merge Agent System Contracts job `145834046464` correctly rejected the stale `c24a3c7127710e9e60e9662353c72bbb7ea5479e` source pin because `docs/PRODUCT_DIRECTION_2026-12.md` and `docs/ROADMAP.md` changed after it. This follow-up advances only the context snapshot and benchmark source pin to the exact post-merge main SHA; the validator, ancestry rule and foundation-path guard remain unchanged.
+- PR #204 (`docs/issue-203-deferred-roadmap-items`) is merged at `bb06bb5b245d29d20647293b04db9420a7338234`, closing the original #203 documentation reconciliation. Issue #203 has been reopened only for this post-merge context/benchmark provenance refresh. The documentation changes remain in main; this branch changes only the two approved context/benchmark snapshot paths.
+- Current open issue set at capture: #203 (post-merge provenance refresh). Current open PR set at capture: none. No product implementation PR is active in this wave.
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility, or real Remote Vault interoperability is claimed.
 - Main protection remains active. Require exact-current-head successful required checks; preserve branch protection, review-thread resolution and non-fast-forward protection. Never force-push, bypass rules, weaken tests/validators, or treat cancelled/superseded runs as passes.
 - No physical-device acceptance, production signing setup, signed public APK, public release, universal call-audio compatibility, or genuine agent benchmark result is claimed.
