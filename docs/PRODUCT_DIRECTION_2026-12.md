@@ -7,7 +7,7 @@
 - Public provider SPI (#176), SDK-owned provider lifecycle (#166), optional Shizuku artifact separation (#167), generated Kotlin ABI enforcement (#171), and privacy-safe facade migration (#188) are complete and merged.
 - PR #189 merged the #188 facade migration at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`. Exact-head Android CI run #47530054064 passed after fixing the required `CallRecord.failureReason` test fixture. The Android 16 permission probe was not part of this PR's audio-path scope and is not claimed as passed.
 - Offline import (#150), SAF WAV export (#151) and recoverable WAV lifecycle (#153) are complete and closed.
-- Owner decision on 2026-12-05 closed #3 and #38 as optional post-completion actions; physical-device compatibility feedback and production signing are not software-development blockers. #121 and #144 remain deferred/blocked. Issue #201 is addressed by the local-only provider audit in this PR.
+- Owner decision on 2026-12-05 closed #3 and #38 as optional post-completion actions; physical-device compatibility feedback and production signing are not software-development blockers. #121 and #144 are closed as `not_planned` with explicit reopen triggers; neither is an active product-completion blocker. Issue #201 is addressed by the local-only provider audit in this PR.
 - No physical cellular two-way audio, public APK release, signed artifact or Remote Vault interoperability is claimed by the merged software work.
 
 ## Product role and boundaries
@@ -35,9 +35,9 @@ This snapshot is maintained by Issues #190 and #197; GitHub Issues and PRs remai
 - Local library delivery is complete: import #150, export #151 and recoverable WAV lifecycle #153 are closed and integrated.
 - SDK foundation is complete: public Capture Provider SPI #176, provider lifecycle #166, optional Shizuku artifact #167, generated ABI enforcement #171 and privacy-safe facade migration #188 are closed and merged.
 - PR #189 merged #188 at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`; exact-head Android CI #47530054064 passed. PR #194 then merged the roadmap reconciliation at `7dafe7cda1633374643e1d3b0b510b96c9356d5c`, with Android CI #47532604461 and Agent System Contracts #47532604457 passing on its exact head. PR #196 refreshed the agent context and produced current main `eb6413f2e8e674874fce30ac283598e315b6243c`; exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
-- #3 and #38 were closed on 2026-12-05 as optional post-completion owner actions. #121 remains blocked until a genuine approved behavior change and authorized non-paid before/after execution path exist.
-- Remote Vault is contract-first: #144 remains blocked on stable independent contract v1 and real-server conformance. It is not a local SDK blocker.
-- At the audit base, open issues were #201, #121 and #144. #201 is addressed by this PR; after merge #121 and #144 remain. Issue #190 tracks the prior roadmap reconciliation.
+- #3 and #38 were closed on 2026-12-05 as optional post-completion owner actions. #121 is closed as `not_planned` deferred research; reopen only after a genuine approved behavior change and authorized non-paid before/after execution path exist.
+- Remote Vault is contract-first: #144 is closed as `not_planned` optional future sync; reopen only after stable independent contract v1 and real-server conformance. It is not a local SDK blocker.
+- At the audit base, open issues were #201, #121 and #144. #201 is addressed by this PR; #121 and #144 have since been closed as `not_planned` with explicit reopen triggers. Issue #190 tracks the prior roadmap reconciliation.
 - The SDK remains independent of Ghif accounts, OTP, subscriptions, server APIs, storage implementation, speech processing and billing.
 
 ## Delivery sequence
