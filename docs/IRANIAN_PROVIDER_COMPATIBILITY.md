@@ -8,7 +8,7 @@
 
 This repository is a native Android application and reusable SDK. The application captures audio through Android platform APIs and explicitly selected local capture providers, stores recordings in app-private storage, persists metadata with Room/SQLite, and imports/exports user-selected files through Android's Storage Access Framework.
 
-The current app has no server, user-account service, OTP/SMS flow, remote object store, hosted database, payment service, CDN, analytics endpoint, or remote monitoring service. Its production app, core SDK, and optional Shizuku artifact do not request `android.permission.INTERNET`; the runtime modules and version catalog do not declare a remote-service client. The app therefore has no technically applicable Iranian hosting provider to assess today.
+The current app has no server, user-account service, OTP/SMS flow, remote object store, hosted database, payment service, CDN, analytics endpoint, or remote monitoring service. The checked-in production app, core SDK, and optional Shizuku source manifests do not request `android.permission.INTERNET`; the direct runtime module declarations and version catalog do not declare a remote-service client. The app therefore has no technically applicable Iranian hosting provider to assess today.
 
 This is a not-applicable finding, not a claim that any provider is incompatible. No vendor is marked supported and no provider credentials or accounts are required for ordinary local installation or use.
 

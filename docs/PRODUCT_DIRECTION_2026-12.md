@@ -59,7 +59,7 @@ This snapshot is maintained by Issues #190 and #197; GitHub Issues and PRs remai
 - The public facade migration (#188) replaces legacy domain/device-specific contracts with typed privacy-safe handles.
 - Explicit provider selection, consent, disclosure, permission enforcement and fail-closed behavior remain mandatory for future providers.
 
-**Exit:** the reusable SDK exposes a provider-neutral contract and durable lifecycle without requiring consumers to import internal implementation or Shizuku types. This software gate is complete; physical-device acceptance remains separate.
+**Exit:** the reusable SDK exposes a provider-neutral contract and durable lifecycle without requiring consumers to import internal implementation or Shizuku types. This software gate is complete; physical-device feedback is optional after software completion and does not block implementation.
 
 ### Post-completion optional — Physical-device compatibility feedback
 
