@@ -1,9 +1,9 @@
-# Exact context refresh — 2026-12-05 post-privacy-safe SDK facade merge
+# Exact context refresh — 2026-12-05 post-roadmap reconciliation merge
 
 **Captured during:** live GitHub execution on 2026-12-05 (UTC+04:00)  
 **Source branch:** `main`  
-**Source HEAD:** `0b30046848df0c7069f4c36c95ff3d0a158f63f6`  
-**Integrated main HEAD:** `0b30046848df0c7069f4c36c95ff3d0a158f63f6`
+**Source HEAD:** `7dafe7cda1633374643e1d3b0b510b96c9356d5c`  
+**Integrated main HEAD:** `7dafe7cda1633374643e1d3b0b510b96c9356d5c`
 
 ## Current repository state
 
@@ -11,17 +11,17 @@
 - Build baseline: checked-in Gradle Wrapper, JDK 21 and Android SDK build tooling; contributors use `./gradlew`.
 - Capture claims remain conservative. Shizuku `VOICE_CALL` and Speakerphone + MIC are implementation candidates, not proof of two-sided cellular audio. No physical device/OEM/carrier/route tuple is accepted as supported. Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS and green CI are not physical evidence.
 - Local library is complete: #150 offline import, #151 SAF WAV export and #153 recoverable-WAV lifecycle are closed and integrated. Imported audio retains `USER_SELECTED_DOCUMENT` provenance; recovered recordings remain distinct from normal completion.
-- Public SDK foundation is complete: provider SPI #176, SDK-owned provider lifecycle #166, optional Shizuku artifact #167, generated Kotlin ABI enforcement #171 and privacy-safe facade migration #188 are merged. PR #189 merged at exact main SHA `0b30046848df0c7069f4c36c95ff3d0a158f63f6`; its exact-head Android CI run #47530054064 passed. The Agent System Contracts check on the later docs PR #191 correctly rejected the stale snapshot; this refresh is the required correction, not a validator exemption.
+- Public SDK foundation is complete: provider SPI #176, SDK-owned provider lifecycle #166, optional Shizuku artifact #167, generated Kotlin ABI enforcement #171 and privacy-safe facade migration #188 are merged. PR #189 merged at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`; exact-head Android CI #47530054064 passed.
+- Product-direction reconciliation #190 merged in PR #194 at `7dafe7cda1633374643e1d3b0b510b96c9356d5c`. It separates the completed local SDK from the remaining physical/signing/benchmark/optional-sync lanes. The post-merge Agent System Contracts run #47532910784 failed because `docs/PRODUCT_DIRECTION_2026-12.md` changed after the previous snapshot source SHA; this refresh records that merged documentation state. The validator is correct to require the snapshot to follow relevant product-direction changes.
 - Remaining product/owner gates: #3 physical-device/audio-route evidence (zero accepted handset trials); #38 owner-controlled production APK signing and certificate verification; #121 genuine before/after agent regression evidence only after a real approved behavior change and authorized non-paid execution; #144 optional Remote Vault client after stable independent contract v1 and real-server conformance.
-- Issue #190 is the product-direction documentation reconciliation. PR #191 is open on `docs/issue-190-reconcile-product-direction`; Android CI passed on its exact head, while Agent System Contracts failed only because this snapshot source SHA predates PR #189. After this refresh merges, update PR #191 using GitHub's official update-branch operation and rerun its exact-head checks.
-- Current open issues: #3, #38, #121, #144, #190 and #192. #150/#151/#153/#166/#167/#171/#176/#188 are complete. No Ghif-specific account, OTP, storage or business logic belongs in this repository.
-- Current open PR: #191 (roadmap documentation only). PR #189 is merged; its branch was automatically retired. No other PR is open.
-- Current remote branches (12 refs including main): `ci/issue-192-refresh-agent-context`, `docs/issue-182-remote-vault-contract-v1`, `docs/issue-190-reconcile-product-direction`, `docs/product-direction-2026-12`, `feat/issue-151-saf-audio-export`, `feat/issue-151-saf-audio-export-v2`, `feat/issue-151-saf-audio-export-v3`, `feat/issue-152-public-capture-provider-api`, `fix/issue-153-recoverable-wav`, `fix/issue-153-recoverable-wav-v2`, `refactor/issue-167-shizuku-optional-artifact`, and `main`.
-- Branch comparisons against current main: the new #192 branch is currently identical (no commit yet); #190 docs branch is 1 ahead/0 behind with one changed file; all ten historical branches are divergent and contain unique changes (including old import/export/recovery/provider/Shizuku work). Preserve those historical refs; do not merge or delete by age or ahead/behind counts alone.
+- Current open issues: #3, #38, #121, #144 and #195. #190 and #192 are complete. #150/#151/#153/#166/#167/#171/#176/#188 are complete. No Ghif-specific account, OTP, storage or business logic belongs in this repository.
+- Current open PRs: none. PR #194 is merged; the mainline snapshot check is being restored by #195.
+- Current remote branches (12 refs including main): `ci/issue-195-refresh-agent-context`, `docs/issue-182-remote-vault-contract-v1`, `docs/issue-190-reconcile-product-direction`, `docs/product-direction-2026-12`, `feat/issue-151-saf-audio-export`, `feat/issue-151-saf-audio-export-v2`, `feat/issue-151-saf-audio-export-v3`, `feat/issue-152-public-capture-provider-api`, `fix/issue-153-recoverable-wav`, `fix/issue-153-recoverable-wav-v2`, `refactor/issue-167-shizuku-optional-artifact`, and `main`.
+- Branch comparisons against current main: the new #195 branch is currently identical (no commit yet); the old `docs/issue-190-reconcile-product-direction` branch is superseded by merged PR #194 and may be deleted after this snapshot refresh; the other ten historical branches are divergent and contain unique changes. Preserve them; do not merge or delete by age or ahead/behind counts alone.
 - Main protection remains active. Require exact-current-head successful required checks; preserve branch protection, review-thread resolution and non-fast-forward protection. Never force-push, bypass rules, weaken tests/validators, or treat cancelled/superseded runs as passes.
 - No physical-device acceptance, production signing setup, signed public APK, public release, universal call-audio compatibility, or genuine agent benchmark result is claimed.
 
-Refresh this snapshot and benchmark source pin whenever main changes or the live state materially changes. Historical material below is retained for audit only.
+Refresh this snapshot and benchmark source pin whenever a relevant foundation, product-direction or acceptance change lands on main. Historical material below is retained for audit only.
 ---
 
 ## Historical snapshot archive (superseded)
