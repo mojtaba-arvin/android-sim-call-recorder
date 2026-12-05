@@ -29,6 +29,7 @@ class SdkPublicModelsTest {
             rmsSample = 420,
             isSilent = false,
             status = "COMPLETED",
+            failureReason = null,
             fileSha256 = "a".repeat(64),
         ).toSdkRecordingSummary()
 
