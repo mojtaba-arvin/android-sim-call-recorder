@@ -1,6 +1,6 @@
 # Engineering Roadmap
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-06
 
 ## Product outcome
 
@@ -10,12 +10,12 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 ## Current baseline
 
-- Current protected `main`: `eb6413f2e8e674874fce30ac283598e315b6243c`.
+- Current protected `main`: `c24a3c7127710e9e60e9662353c72bbb7ea5479e`.
 - Main contains the local app, provider-neutral `:callrecorder-sdk`, optional `:callrecorder-sdk-shizuku`, core-only and dual-AAR consumer smoke variants, generated ABI enforcement, and privacy-safe typed public facade.
 - Public Capture Provider SPI (#176), provider lifecycle (#166), optional Shizuku artifact (#167), generated Kotlin ABI enforcement (#171), and privacy-safe facade migration (#188) are integrated.
 - Offline import (#150), verified SAF WAV export (#151), and recoverable WAV lifecycle (#153) are integrated.
-- PR #189, #194 and #196 are merged. No PRs are open.
-- Owner decision on 2026-12-05 closed #3 (physical-device compatibility feedback) and #38 (production signing) as optional post-completion actions, not software-development blockers. #121 and #144 remain deferred/blocked. Issue #201 is addressed by this PR's local-only provider compatibility audit.
+- PRs #189, #194, #196 and #202 are merged. PR #204 is open for the documentation reconciliation of #121 and #144.
+- Owner decision on 2026-12-05 closed #3 (physical-device compatibility feedback) and #38 (production signing) as optional post-completion actions, not software-development blockers. #121 and #144 are closed as `not_planned` with explicit reopen triggers; neither is an active product-completion blocker. Issue #201 was addressed by merged PR #202's local-only provider compatibility audit.
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
 - The agent workflow is governed by repository-root `AGENTS.md`; detailed process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
@@ -24,7 +24,7 @@ A recording is accepted as successful only when the file is finalized, persisted
 - Protected main is `eb6413f2e8e674874fce30ac283598e315b6243c`.
 - Completed local delivery: #150 import, #151 export, #153 recovery; completed SDK foundation: #166, #167, #171, #176 and #188.
 - Roadmap/context follow-ups #190, #194 and #196 are closed/merged. PR #194 exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed; PR #196 exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
-- At the audit base, no PRs were open. Open issues were #201, #121 and #144; #201 is addressed by this PR and closes when merged. #3 and #38 were already closed by owner decision.
+- At the audit base, no PRs were open. Open issues were #201, #121 and #144; #201 was subsequently addressed by merged PR #202. #121 and #144 have since been closed as `not_planned` with explicit reopen triggers. #3 and #38 were already closed by owner decision.
 - Exact audit-base push runs: Android CI #47544936596 and Agent system contracts #47544936595 completed successfully. The required-check aggregator and agent contracts passed; code-change-gated SDK/app tests, Compose UI tests, and the Android 16 permission probe were skipped on that documentation-only base commit. Skipped jobs are not test passes.
 - Canonical Remote Vault remains `1.0.0-draft.3`; Android #182 contract-definition work being closed does not establish stable external contract v1 or real-server conformance.
 - Refresh this snapshot from live GitHub after any material merge. Exact-head PR checks, mainline push checks, skipped jobs and physical acceptance must remain distinct.
@@ -108,21 +108,21 @@ The agent platform is tracked separately from product implementation under umbre
 - A cancelled or superseded workflow is neither a pass nor a source failure.
 - Do not create a release tag, mark a PR ready, or claim device support without the corresponding acceptance evidence.
 
-## Remaining acceptance gates — live 2026-12-05
+## Remaining acceptance gates — live 2026-12-06
 
 The local SDK/software foundation is integrated. Do not reopen completed implementation work or create speculative branches to work around external acceptance gates.
 
 1. **Post-completion optional — #3 physical-device evidence:** closed by owner decision on 2026-12-05. Physical two-way evidence remains zero; it may be collected after software completion and must never be represented as an implementation blocker.
 2. **Post-completion optional — #38 production APK signing:** closed by owner decision on 2026-12-05. Signing and publication require a separate owner request and owner-controlled signing material.
-3. **Agent evaluation — #121:** remain blocked until a genuine versioned prompt/tool/skill behavior change and an authorized non-paid baseline/candidate execution path exist. Do not represent fixtures or CI as live model evaluation.
-4. **Deferred — #144 Remote Vault client:** wait for stable canonical contract v1 and a real compatible server passing shared conformance. The Android issue #182 contract-definition work is closed, but the independent contract repository is still at `1.0.0-draft.3`; this does not block local offline functionality.
-5. **Local-only provider compatibility — #201:** delivered by this PR. No runtime hosting/service provider is applicable to the current offline app/SDK.
+3. **Deferred research — #121 (closed as `not_planned`):** reopen only after a genuine versioned prompt/tool/skill behavior change is approved and an authorized non-paid baseline/candidate execution path exists. This is not a product-completion or release blocker; do not represent fixtures or CI as live model evaluation.
+4. **Optional future capability — #144 Remote Vault client (closed as `not_planned`):** reopen only after stable canonical contract v1 and a real compatible server pass shared conformance. The independent contract repository is still at `1.0.0-draft.3`. This is not a local SDK blocker.
+5. **Local-only provider compatibility — #201:** delivered by merged PR #202. No runtime hosting/service provider is applicable to the current offline app/SDK. No runtime hosting/service provider is applicable to the current offline app/SDK.
 
-## Live repository snapshot — 2026-12-05
+## Live repository snapshot — 2026-12-06
 
-- Protected `main`: `eb6413f2e8e674874fce30ac283598e315b6243c`.
-- PRs #181, #187, #189, #194 and #196 are merged; no PRs were open at the audit base.
-- Open issues at the audit base: #201, #121 and #144. #201 is addressed by this PR; after merge only #121 and #144 remain. #3 and #38 are closed as optional post-completion owner actions.
+- Protected `main`: `c24a3c7127710e9e60e9662353c72bbb7ea5479e`.
+- PRs #181, #187, #189, #194, #196 and #202 are merged. PR #204 is the only open PR and carries the current documentation reconciliation.
+- Current open issue: #203, which owns the #121/#144 documentation reconciliation. PR #204 is the active docs reconciliation; #201 was closed by merged PR #202. Issues #121 and #144 are closed as `not_planned` with explicit reopen triggers. #3 and #38 remain closed as optional post-completion owner actions.
 - PR #194 exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed. PR #196 exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
 - Exact audit-base push runs: Android CI #47544936596 and Agent system contracts #47544936595 completed successfully. The required-check aggregator and agent contracts passed; code-change-gated SDK/app tests, Compose UI tests and Android 16 shell probe were skipped on that documentation-only base commit. This is not a full test run or physical-device evidence.
 - The latest full relevant source validation remains the successful exact-head PR runs above and the completed SDK implementation PR checks. No physical two-way cellular capture, signed APK, or stable Remote Vault interoperability is claimed.
