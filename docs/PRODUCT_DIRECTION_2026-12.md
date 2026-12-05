@@ -2,21 +2,13 @@
 
 **Status:** independent open-source Android recording SDK and sample/diagnostics app. Local-first behavior is the product baseline. This document supplements [the Engineering Roadmap](ROADMAP.md); it does not claim cellular two-way capture has been proven.
 
-## Execution update — 2026-12-04
+## Execution update — 2026-12-05
 
-- Public provider SPI (#176) is complete through merged PR #175.
-- Provider lifecycle integration (#166) is complete through merged PR #179 at merge commit
-  e3e69627d707b6c8bb2043fc70f1689b94889435. Exact-head Android CI, API 24/26/35, SDK/app tests,
-  lint and AAR checks passed; this does not establish physical-device audio acceptance.
-- Optional Shizuku artifact separation (#167) is being implemented in draft PR #181 on
-  feat/issue-167-shizuku-optional-artifact. The core/optional module split, consumer smoke apps,
-  dependency/manifest isolation checks and API 36 audio-probe classification are in place;
-  exact-head CI is pending.
-- Generated Kotlin ABI enforcement (#171) follows #167 and post-merge context refresh #184 so the baseline includes the final public
-  provider and optional-integration contract.
-- Physical-device acceptance (#3), production signing (#38), real agent benchmark (#121), and
-  Remote Vault Contract v1/conformance (#182) and the later Android client (#144) remain separate
-  delivery gates and do not block SDK module isolation work.
+- Public provider SPI (#176), SDK-owned provider lifecycle (#166), optional Shizuku artifact separation (#167), generated Kotlin ABI enforcement (#171), and privacy-safe facade migration (#188) are complete and merged.
+- PR #189 merged the #188 facade migration at `91e781d6b5a1efe304673d017817fc5f9f2b8da8`. Exact-head Android CI run #47530054064 passed after fixing the required `CallRecord.failureReason` test fixture. The Android 16 permission probe was not part of this PR's audio-path scope and is not claimed as passed.
+- Offline import (#150), SAF WAV export (#151) and recoverable WAV lifecycle (#153) are complete and closed.
+- The remaining gates are #3 physical-device/cellular/audio-route evidence, #38 owner-controlled APK signing, #121 a genuine authorized non-paid agent benchmark, and #144 optional Remote Vault client after stable contract v1 and real-server conformance.
+- No physical cellular two-way audio, public APK release, signed artifact or Remote Vault interoperability is claimed by the merged software work.
 
 ## Product role and boundaries
 
@@ -35,19 +27,18 @@ It does not own Ghif accounts, OTP, subscriptions, remote storage implementation
 - CI, Robolectric, emulator tests, non-empty PCM, RMS and synthetic WAVs are not physical modem/audio-HAL evidence.
 - No public APK release, universal compatibility claim or production capture guarantee is implied by software checks.
 
-## Current repository state — 2026-12-04
+## Current repository state — 2026-12-05
 
-This snapshot is maintained by Issue #168; GitHub Issues and PRs remain authoritative for live state.
+This snapshot is maintained by Issue #190; GitHub Issues and PRs remain authoritative for live state.
 
-- Current protected main baseline: `e3e69627d707b6c8bb2043fc70f1689b94889435`.
-- Local-library delivery: import #150, export #151 and recoverable WAV lifecycle #153 are closed and integrated. Continue preserving offline-only behavior, digest/read-back validation and crash-window coverage; do not reopen completed issues for physical cellular audio evidence.
-- SDK extension work: public Capture Provider SPI #176 is complete through merged PR #175; provider lifecycle integration #166 is complete through merged PR #179; optional Shizuku artifact separation #167 is active in draft PR #181. The core-only AAR boundary is not considered delivered until #181's exact-head checks pass and it merges.
-- ABI enforcement #171 follows #167 and #184. Generate the Kotlin ABI baseline only after the optional transport/output API and provider module have merged and the post-merge context snapshot is refreshed.
-- External acceptance gates remain open: #3 physical-device evidence (zero accepted evidence), #38 production APK signing (owner-controlled Environment/secrets/certificate verification), and #121 genuine non-paid agent regression baseline.
-- Remote Vault is split contract-first: #182 owns the independently versioned provider-neutral Contract v1 and conformance suite; #144 owns the later optional Android client and depends on #182 plus server-side compatibility evidence.
-- Product documentation reconciliation #168 is closed. The older `docs/product-direction-2026-12` branch is historical and not a merge candidate.
-- Open PRs are draft #181 (#167) and draft #183 (#182). Active branches are `feat/issue-167-shizuku-optional-artifact` and `docs/issue-182-remote-vault-contract-v1`; PR #180 and its `refactor/issue-167-shizuku-optional-artifact` branch are superseded. Older #151/#152/#153 branches are historical and must not be used for new work.
-- Current open issues are #3, #38, #121, #144, #167, #171, #182 and #184.
+- Current protected main baseline: `91e781d6b5a1efe304673d017817fc5f9f2b8da8`.
+- Local library delivery is complete: import #150, export #151 and recoverable WAV lifecycle #153 are closed and integrated.
+- SDK foundation is complete: public Capture Provider SPI #176, provider lifecycle #166, optional Shizuku artifact #167, generated ABI enforcement #171 and privacy-safe facade migration #188 are closed and merged.
+- PR #189 merged #188 at `91e781d6b5a1efe304673d017817fc5f9f2b8da8`; exact-head Android CI #47530054064 passed. The two-file agent context refresh #192 is also merged at this current main baseline; its exact-head Agent System Contracts and Android CI checks passed.
+- External acceptance gates: #3 physical-device evidence (zero accepted cellular evidence), #38 production APK signing (owner-controlled signing Environment and certificate verification), and #121 a genuine non-paid agent regression baseline after an approved behavior change.
+- Remote Vault is contract-first: #144 remains blocked on stable independent contract v1 and real-server conformance. It is not a local SDK blocker.
+- The remaining issue inventory is intentionally small: #3, #38, #121 and #144. Issue #190 tracks this roadmap reconciliation.
+- The SDK remains independent of Ghif accounts, OTP, subscriptions, server APIs, storage implementation, speech processing and billing.
 
 ## Delivery sequence
 
@@ -60,15 +51,15 @@ This snapshot is maintained by Issue #168; GitHub Issues and PRs remain authorit
 
 **Exit:** import, recovery, playback, export and delete remain deterministic and offline; no lost/false-COMPLETED recordings.
 
-### P1 — Public SDK contract and provider architecture
+### P1 — Public SDK contract and provider architecture (complete)
 
-1. **Complete:** public Capture Provider SPI (#176) and SDK-owned provider lifecycle (#166).
-2. **In progress:** remove Shizuku runtime classes/dependencies and manifest components from the core SDK; deliver Shizuku as an optional artifact (#167).
-3. **Next:** complete post-merge context refresh #184, then enforce generated Kotlin ABI compatibility (#171).
-4. Keep explicit provider selection, consent, disclosure, permission enforcement and fail-closed behavior.
-5. Validate independent core-only and core-plus-Shizuku consumer artifacts, including runtime/manifest inspection and ABI compatibility checks.
+- Public Capture Provider SPI (#176) and SDK-owned provider lifecycle (#166) are merged.
+- Shizuku is an optional artifact (#167); core-only and core-plus-Shizuku consumer boundaries are validated.
+- Generated Kotlin ABI compatibility enforcement (#171) is committed and checked in CI.
+- The public facade migration (#188) replaces legacy domain/device-specific contracts with typed privacy-safe handles.
+- Explicit provider selection, consent, disclosure, permission enforcement and fail-closed behavior remain mandatory for future providers.
 
-**Exit:** a separately built consumer can use the core SDK without Shizuku; optional Shizuku support is independently consumable; providers use the durable SDK lifecycle without consumer access to internal implementation types.
+**Exit:** the reusable SDK exposes a provider-neutral contract and durable lifecycle without requiring consumers to import internal implementation or Shizuku types. This software gate is complete; physical-device acceptance remains separate.
 
 ### P2 — Physical-device acceptance
 
@@ -98,7 +89,7 @@ Keep #121 deferred until a genuine versioned prompt/tool/skill behavior change a
 - Do not merge a stale branch blindly or force-push/rewrite shared history.
 - Require fresh checks on the exact current PR head; cancelled, superseded or older-head runs are not passes.
 - Preserve fail-closed checks. Do not bypass branch protection or weaken tests to obtain a green run.
-- Keep #3, #38, #121, #144, #167, #171, #182 and #184 open until their own acceptance criteria are met.
+- Keep #3, #38, #121 and #144 open until their own acceptance criteria are met. #167, #171, #176, #182, #184, #188 and #189 are completed.
 - Close an issue only after its full scope and evidence are complete; software implementation alone does not close external acceptance gates.
 
 ## Explicitly deferred
@@ -108,3 +99,10 @@ Keep #121 deferred until a genuine versioned prompt/tool/skill behavior change a
 - Remote Vault client implementation until #182 contract v1 and conformance tests are ready.
 - Agent benchmark execution without a genuine behavior change and authorized non-paid runs.
 - Any Ghif-specific account, OTP, subscription, storage or backend coupling.
+
+## Live reconciliation — 2026-12-05
+
+- The protected main SHA above is the post-merge commit for PR #189. PR #189's exact-head Android CI passed; no physical audio or Android 16 permission probe is claimed.
+- The earlier #167/#171/#188 implementation statements are historical and superseded by the completed status above. Do not reopen these issues to re-implement already merged work.
+- #3 is the only remaining physical capture acceptance gate. #38 requires owner-controlled production signing material. #121 is intentionally blocked until a genuine approved agent behavior change and authorized non-paid baseline/candidate execution exist. #144 remains optional and contract-gated.
+- Keep the local app/SDK useful with no network, account, Ghif or Remote Vault dependency. Do not create a new implementation issue for completed import/export/recovery/provider lifecycle.
