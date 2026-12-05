@@ -2,12 +2,12 @@
 
 **Status:** independent open-source Android recording SDK and sample/diagnostics app. Local-first behavior is the product baseline. This document supplements [the Engineering Roadmap](ROADMAP.md); it does not claim cellular two-way capture has been proven.
 
-## Execution update — 2026-12-05
+## Execution update — 2026-12-06
 
 - Public provider SPI (#176), SDK-owned provider lifecycle (#166), optional Shizuku artifact separation (#167), generated Kotlin ABI enforcement (#171), and privacy-safe facade migration (#188) are complete and merged.
 - PR #189 merged the #188 facade migration at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`. Exact-head Android CI run #47530054064 passed after fixing the required `CallRecord.failureReason` test fixture. The Android 16 permission probe was not part of this PR's audio-path scope and is not claimed as passed.
 - Offline import (#150), SAF WAV export (#151) and recoverable WAV lifecycle (#153) are complete and closed.
-- Owner decision on 2026-12-05 closed #3 and #38 as optional post-completion actions; physical-device compatibility feedback and production signing are not software-development blockers. #121 and #144 are closed as `not_planned` with explicit reopen triggers; neither is an active product-completion blocker. Issue #201 is addressed by the local-only provider audit in this PR.
+- Owner decision on 2026-12-05 closed #3 and #38 as optional post-completion actions; physical-device compatibility feedback and production signing are not software-development blockers. #121 and #144 are closed as `not_planned` with explicit reopen triggers; neither is an active product-completion blocker. Issue #201 was addressed by merged PR #202's local-only provider audit.
 - No physical cellular two-way audio, public APK release, signed artifact or Remote Vault interoperability is claimed by the merged software work.
 
 ## Product role and boundaries
@@ -27,17 +27,17 @@ It does not own Ghif accounts, OTP, subscriptions, remote storage implementation
 - CI, Robolectric, emulator tests, non-empty PCM, RMS and synthetic WAVs are not physical modem/audio-HAL evidence.
 - No public APK release, universal compatibility claim or production capture guarantee is implied by software checks.
 
-## Current repository state — 2026-12-05
+## Current repository state — 2026-12-06
 
 This snapshot is maintained by Issues #190 and #197; GitHub Issues and PRs remain authoritative for live state.
 
-- Current protected main baseline: `eb6413f2e8e674874fce30ac283598e315b6243c`.
+- Current protected main baseline: `c24a3c7127710e9e60e9662353c72bbb7ea5479e`.
 - Local library delivery is complete: import #150, export #151 and recoverable WAV lifecycle #153 are closed and integrated.
 - SDK foundation is complete: public Capture Provider SPI #176, provider lifecycle #166, optional Shizuku artifact #167, generated ABI enforcement #171 and privacy-safe facade migration #188 are closed and merged.
-- PR #189 merged #188 at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`; exact-head Android CI #47530054064 passed. PR #194 then merged the roadmap reconciliation at `7dafe7cda1633374643e1d3b0b510b96c9356d5c`, with Android CI #47532604461 and Agent System Contracts #47532604457 passing on its exact head. PR #196 refreshed the agent context and produced current main `eb6413f2e8e674874fce30ac283598e315b6243c`; exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
+- PR #189 merged #188 at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`; exact-head Android CI #47530054064 passed. PR #194 merged the roadmap reconciliation at `7dafe7cda1633374643e1d3b0b510b96c9356d5c`, with Android CI #47532604461 and Agent System Contracts #47532604457 passing on its exact head. PR #196 refreshed the agent context; exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed. PR #202 then merged the local-only provider compatibility audit at `c24a3c7127710e9e60e9662353c72bbb7ea5479e`; its exact-head required checks passed.
 - #3 and #38 were closed on 2026-12-05 as optional post-completion owner actions. #121 is closed as `not_planned` deferred research; reopen only after a genuine approved behavior change and authorized non-paid before/after execution path exist.
 - Remote Vault is contract-first: #144 is closed as `not_planned` optional future sync; reopen only after stable independent contract v1 and real-server conformance. It is not a local SDK blocker.
-- At the audit base, open issues were #201, #121 and #144. #201 is addressed by this PR; #121 and #144 have since been closed as `not_planned` with explicit reopen triggers. Issue #190 tracks the prior roadmap reconciliation.
+- At the audit base, open issues were #201, #121 and #144. #201 was closed by merged PR #202; #121 and #144 have since been closed as `not_planned` with explicit reopen triggers. Issue #190 tracks the prior roadmap reconciliation.
 - The SDK remains independent of Ghif accounts, OTP, subscriptions, server APIs, storage implementation, speech processing and billing.
 
 ## Delivery sequence
@@ -89,7 +89,7 @@ Keep #121 deferred until a genuine versioned prompt/tool/skill behavior change a
 - Do not merge a stale branch blindly or force-push/rewrite shared history.
 - Require fresh checks on the exact current PR head; cancelled, superseded or older-head runs are not passes.
 - Preserve fail-closed checks. Do not bypass branch protection or weaken tests to obtain a green run.
-- #3 and #38 were closed on 2026-12-05 as optional post-completion owner actions. Keep #121 blocked until its genuine non-paid benchmark prerequisites exist, and #144 deferred until stable contract v1 and server conformance. #167, #171, #176, #182, #184, #188 and #189 are completed.
+- #3 and #38 were closed on 2026-12-05 as optional post-completion owner actions. #121 and #144 are closed as `not_planned`, not active blockers. Reopen #121 only after an approved behavior change and authorized non-paid baseline/candidate execution path exist; reopen #144 only after stable independent contract v1 and real-server conformance exist. #167, #171, #176, #182, #184, #188, #189 and #202 are completed.
 - Close an issue only after its full scope and evidence are complete; software implementation alone does not close external acceptance gates.
 
 ## Explicitly deferred
@@ -108,7 +108,7 @@ Keep #121 deferred until a genuine versioned prompt/tool/skill behavior change a
 - PR #194 merged the roadmap reconciliation at `7dafe7cda1633374643e1d3b0b510b96c9356d5c`; exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed.
 - PR #196 refreshed the agent context after that roadmap merge and produced the current main SHA; exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
 - Exact audit-base push runs: Android CI #47544936596 and Agent system contracts #47544936595 completed successfully. The required-check aggregator and agent contracts passed; SDK/app tests, Compose UI tests and the Android 16 shell probe were skipped by code-change detection. Do not describe skipped jobs as passing tests.
-- No PRs were open at the audit base. Open issues were #201, #121 and #144. #201 is addressed by this PR; after merge only #121 and #144 remain. #3 and #38 are closed as optional post-completion owner actions.
+- No PRs were open at the audit base. Open issues were #201, #121 and #144. #201 was addressed by merged PR #202; at that audit point #121 and #144 remained open and were subsequently closed as `not_planned`. #3 and #38 are closed as optional post-completion owner actions.
 - Physical cellular two-way evidence remains zero. No signed APK, public app release, or universal OEM/carrier compatibility is claimed.
 - Android #182's contract-definition work is closed, but the canonical `remote-vault-contract` repository remains at `1.0.0-draft.3`; #144 must stay blocked until stable contract v1 and real-server conformance exist.
 - Keep the app and SDK usable offline without Ghif, accounts, remote storage or network. The remaining #121/#144 tracks do not block local delivery; no external provider is required for the current product. See [Iranian hosting and service provider compatibility](IRANIAN_PROVIDER_COMPATIBILITY.md).
