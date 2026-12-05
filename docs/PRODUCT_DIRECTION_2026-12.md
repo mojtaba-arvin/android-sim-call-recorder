@@ -5,7 +5,7 @@
 ## Execution update — 2026-12-05
 
 - Public provider SPI (#176), SDK-owned provider lifecycle (#166), optional Shizuku artifact separation (#167), generated Kotlin ABI enforcement (#171), and privacy-safe facade migration (#188) are complete and merged.
-- PR #189 merged the #188 facade migration at `91e781d6b5a1efe304673d017817fc5f9f2b8da8`. Exact-head Android CI run #47530054064 passed after fixing the required `CallRecord.failureReason` test fixture. The Android 16 permission probe was not part of this PR's audio-path scope and is not claimed as passed.
+- PR #189 merged the #188 facade migration at `0b30046848df0c7069f4c36c95ff3d0a158f63f6`. Exact-head Android CI run #47530054064 passed after fixing the required `CallRecord.failureReason` test fixture. The Android 16 permission probe was not part of this PR's audio-path scope and is not claimed as passed.
 - Offline import (#150), SAF WAV export (#151) and recoverable WAV lifecycle (#153) are complete and closed.
 - The remaining gates are #3 physical-device/cellular/audio-route evidence, #38 owner-controlled APK signing, #121 a genuine authorized non-paid agent benchmark, and #144 optional Remote Vault client after stable contract v1 and real-server conformance.
 - No physical cellular two-way audio, public APK release, signed artifact or Remote Vault interoperability is claimed by the merged software work.
