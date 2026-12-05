@@ -1,29 +1,27 @@
-# Exact context refresh — 2026-12-04 post-merge delivery state
+# Exact context refresh — 2026-12-05 post-privacy-safe SDK facade merge
 
-**Captured during:** live GitHub execution on 2026-12-04 (UTC+04:00)  
+**Captured during:** live GitHub execution on 2026-12-05 (UTC+04:00)  
 **Source branch:** `main`  
-**Source HEAD:** `7c449101c9f884f5c2a54d50054f672343b4e655`  
-**Integrated main HEAD:** `7c449101c9f884f5c2a54d50054f672343b4e655`
+**Source HEAD:** `0b30046848df0c7069f4c36c95ff3d0a158f63f6`  
+**Integrated main HEAD:** `0b30046848df0c7069f4c36c95ff3d0a158f63f6`
 
 ## Current repository state
 
-- Product: independent open-source native Android SIM-call recorder with a reusable Kotlin SDK and Compose host app. Local recording, import, playback, export and recovery remain offline-first; no Ghif account, server, cloud or network dependency is permitted.
+- Product: independent open-source Android recording SDK and sample/diagnostics app. Local recording, import, playback, export and recovery remain offline-first; no Ghif account, server, cloud or network dependency is permitted.
 - Build baseline: checked-in Gradle Wrapper, JDK 21 and Android SDK build tooling; contributors use `./gradlew`.
 - Capture claims remain conservative. Shizuku `VOICE_CALL` and Speakerphone + MIC are implementation candidates, not proof of two-sided cellular audio. No physical device/OEM/carrier/route tuple is accepted as supported. Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS and green CI are not physical evidence.
-- Local library/recovery: #150 import, #151 offline WAV export and #153 recoverable-WAV lifecycle are closed and integrated. Their historical branches remain on the remote; use the merged main implementation, not stale branch heads. No new physical cellular-audio evidence is implied.
-- Public SDK SPI #176 and provider lifecycle integration #166 are closed. Shizuku packaging #167 is now closed through PR #181, merged to protected main at exact merge commit `7c449101c9f884f5c2a54d50054f672343b4e655`. The merge adds `:callrecorder-sdk-shizuku`, removes Shizuku runtime dependencies and provider manifest ownership from the core SDK, and retains explicit fail-closed behavior when the optional artifact is absent.
-- PR #181 exact-head checks passed on `3ea09e8ae885de7e39e2211ebc118f5b2ecaac1b`: Android CI and Agent system contracts. Post-merge Android CI on `7c449101c9f884f5c2a54d50054f672343b4e655` is still running; the post-merge Agent system contracts run exposed this stale context/benchmark pin and is expected to pass after this issue's refresh. Do not treat the pre-merge PR checks as post-merge evidence.
-- ABI enforcement #171 is now unblocked by #167, but must start only after this post-merge context refresh is merged and validated. It owns the generated Kotlin ABI baseline; the human-readable API index is not the generated ABI dump.
-- Remote Vault contract work: #182 remains open/in progress and PR #183 remains Draft on `docs/issue-182-remote-vault-contract-v1`. Its contract is draft-only and does not claim compatibility with Ghif or a production server. PR #183 must update its base to the current main and refresh its context pin after this PR merges; do not mark the contract stable.
-- Open product/owner gates: #3 physical-device/audio-route evidence has no accepted handset trials; #38 production APK signing remains owner-controlled and requires protected Environment/secrets/certificate verification; #121 agent regression baseline requires a genuine behavior change and an authorized non-paid before/after run pair; #144 optional Remote Vault client remains blocked on a stable independently versioned contract and a real compatible server.
-- Current open issues are #3, #38, #121, #144, #171, #182 and #184. #167 is closed by PR #181; #150, #151, #153, #166, #170 and #176 are closed. GitHub Issues remain the source of truth; refresh this inventory before scheduling new waves.
-- Current open PR: #183 (Draft, Remote Vault Contract v1) on `docs/issue-182-remote-vault-contract-v1`. PR #181 is merged. PR #180 was closed as superseded; its `refactor/issue-167-shizuku-optional-artifact` branch is historical and not the active implementation.
-- Current remote branches include `docs/issue-182-remote-vault-contract-v1`, `docs/product-direction-2026-12`, `feat/issue-151-saf-audio-export`, `feat/issue-151-saf-audio-export-v2`, `feat/issue-151-saf-audio-export-v3`, `feat/issue-152-public-capture-provider-api`, `fix/issue-153-recoverable-wav`, `fix/issue-153-recoverable-wav-v2`, and the merged `feat/issue-167-shizuku-optional-artifact` branch. The retained #151/#152/#153 branches are superseded by merged replacements; #167's `refactor/` branch is superseded by the merged `feat/` implementation. Preserve historical branches unless exact content equivalence and safe deletion are verified.
-- Main protection remains active. Require exact-current-head successful required checks, preserve branch protection, review-thread resolution and non-fast-forward protection. Never force-push, bypass rules, weaken tests/validators, or treat cancelled/superseded runs as passes.
-- No physical-device acceptance, production signing setup, signed public APK, public release, universal call-audio compatibility, or live agent benchmark result is claimed.
+- Local library is complete: #150 offline import, #151 SAF WAV export and #153 recoverable-WAV lifecycle are closed and integrated. Imported audio retains `USER_SELECTED_DOCUMENT` provenance; recovered recordings remain distinct from normal completion.
+- Public SDK foundation is complete: provider SPI #176, SDK-owned provider lifecycle #166, optional Shizuku artifact #167, generated Kotlin ABI enforcement #171 and privacy-safe facade migration #188 are merged. PR #189 merged at exact main SHA `0b30046848df0c7069f4c36c95ff3d0a158f63f6`; its exact-head Android CI run #47530054064 passed. The Agent System Contracts check on the later docs PR #191 correctly rejected the stale snapshot; this refresh is the required correction, not a validator exemption.
+- Remaining product/owner gates: #3 physical-device/audio-route evidence (zero accepted handset trials); #38 owner-controlled production APK signing and certificate verification; #121 genuine before/after agent regression evidence only after a real approved behavior change and authorized non-paid execution; #144 optional Remote Vault client after stable independent contract v1 and real-server conformance.
+- Issue #190 is the product-direction documentation reconciliation. PR #191 is open on `docs/issue-190-reconcile-product-direction`; Android CI passed on its exact head, while Agent System Contracts failed only because this snapshot source SHA predates PR #189. After this refresh merges, update PR #191 using GitHub's official update-branch operation and rerun its exact-head checks.
+- Current open issues: #3, #38, #121, #144, #190 and #192. #150/#151/#153/#166/#167/#171/#176/#188 are complete. No Ghif-specific account, OTP, storage or business logic belongs in this repository.
+- Current open PR: #191 (roadmap documentation only). PR #189 is merged; its branch was automatically retired. No other PR is open.
+- Current remote branches (12 refs including main): `ci/issue-192-refresh-agent-context`, `docs/issue-182-remote-vault-contract-v1`, `docs/issue-190-reconcile-product-direction`, `docs/product-direction-2026-12`, `feat/issue-151-saf-audio-export`, `feat/issue-151-saf-audio-export-v2`, `feat/issue-151-saf-audio-export-v3`, `feat/issue-152-public-capture-provider-api`, `fix/issue-153-recoverable-wav`, `fix/issue-153-recoverable-wav-v2`, `refactor/issue-167-shizuku-optional-artifact`, and `main`.
+- Branch comparisons against current main: the new #192 branch is currently identical (no commit yet); #190 docs branch is 1 ahead/0 behind with one changed file; all ten historical branches are divergent and contain unique changes (including old import/export/recovery/provider/Shizuku work). Preserve those historical refs; do not merge or delete by age or ahead/behind counts alone.
+- Main protection remains active. Require exact-current-head successful required checks; preserve branch protection, review-thread resolution and non-fast-forward protection. Never force-push, bypass rules, weaken tests/validators, or treat cancelled/superseded runs as passes.
+- No physical-device acceptance, production signing setup, signed public APK, public release, universal call-audio compatibility, or genuine agent benchmark result is claimed.
 
 Refresh this snapshot and benchmark source pin whenever main changes or the live state materially changes. Historical material below is retained for audit only.
-
 ---
 
 ## Historical snapshot archive (superseded)
