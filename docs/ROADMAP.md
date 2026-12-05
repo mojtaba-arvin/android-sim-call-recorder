@@ -10,22 +10,22 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 ## Current baseline
 
-- Current protected `main`: `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
+- Current protected `main`: `eb6413f2e8e674874fce30ac283598e315b6243c`.
 - Main contains the local app, provider-neutral `:callrecorder-sdk`, optional `:callrecorder-sdk-shizuku`, core-only and dual-AAR consumer smoke variants, generated ABI enforcement, and privacy-safe typed public facade.
 - Public Capture Provider SPI (#176), provider lifecycle (#166), optional Shizuku artifact (#167), generated Kotlin ABI enforcement (#171), and privacy-safe facade migration (#188) are integrated.
 - Offline import (#150), verified SAF WAV export (#151), and recoverable WAV lifecycle (#153) are integrated.
 - PR #189, #194 and #196 are merged. No PRs are open.
-- Remaining open product issues are #3 physical-device/cellular/audio-route evidence, #38 owner-controlled production APK signing, #121 genuine authorized non-paid agent benchmark, and #144 optional Remote Vault client after stable contract v1 and real-server conformance.
+- Owner decision on 2026-12-05 closed #3 (physical-device compatibility feedback) and #38 (production signing) as optional post-completion actions, not software-development blockers. #121 and #144 remain deferred/blocked. Issue #201 is addressed by this PR's local-only provider compatibility audit.
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
 - The agent workflow is governed by repository-root `AGENTS.md`; detailed process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
 ## Operational readiness snapshot — 2026-12-05
 
-- Protected main is `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
+- Protected main is `eb6413f2e8e674874fce30ac283598e315b6243c`.
 - Completed local delivery: #150 import, #151 export, #153 recovery; completed SDK foundation: #166, #167, #171, #176 and #188.
 - Roadmap/context follow-ups #190, #194 and #196 are closed/merged. PR #194 exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed; PR #196 exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
-- No PRs are open. Open issues are exactly #3, #38, #121 and #144.
-- Mainline Android CI run #47533354887 completed with the required-check aggregator successful, but code-change-gated SDK/app tests, Compose UI tests and the Android 16 shell probe were skipped. Agent System Contracts run #47533354901 passed. The skipped jobs are not test passes.
+- At the audit base, no PRs were open. Open issues were #201, #121 and #144; #201 is addressed by this PR and closes when merged. #3 and #38 were already closed by owner decision.
+- Exact audit-base push runs: Android CI #47544936596 and Agent system contracts #47544936595 completed successfully. The required-check aggregator and agent contracts passed; code-change-gated SDK/app tests, Compose UI tests, and the Android 16 permission probe were skipped on that documentation-only base commit. Skipped jobs are not test passes.
 - Canonical Remote Vault remains `1.0.0-draft.3`; Android #182 contract-definition work being closed does not establish stable external contract v1 or real-server conformance.
 - Refresh this snapshot from live GitHub after any material merge. Exact-head PR checks, mainline push checks, skipped jobs and physical acceptance must remain distinct.
  
@@ -63,9 +63,9 @@ A recording is accepted as successful only when the file is finalized, persisted
 5. Preserve the fail-closed contract: no implicit cross-mode substitution, no one-sided VOICE_UPLINK/DOWNLINK success path, and no Shizuku-to-MIC fallback.
 6. Ensure observability never logs phone numbers, ICCIDs, subscription IDs, call content, or audio samples.
 
-**Exit criteria:** tests prove selector-to-backend invocation, stale/missing binder handling, UID/attribution/API/feature-flag gates, consent gates, actual-source persistence, diagnostic callback cleanup, route/source failures, and no-silent-fallback behavior. Physical two-way evidence remains a separate P3 gate.
+**Exit criteria:** tests prove selector-to-backend invocation, stale/missing binder handling, UID/attribution/API/feature-flag gates, consent gates, actual-source persistence, diagnostic callback cleanup, route/source failures, and no-silent-fallback behavior. Physical two-way evidence remains a post-completion optional activity, not a software-completion gate.
 
-### P3 — Physical-device validation and compatibility evidence
+### Post-completion optional — Physical-device compatibility evidence
 
 1. Build a repeatable test protocol covering Android/API level, OEM/build fingerprint, carrier, SIM slot, VoLTE/VoWiFi state where applicable, route, Bluetooth state, and capture strategy.
 2. For every trial, capture local diagnostics and separately assess near-end and far-end speech intelligibility.
@@ -74,18 +74,18 @@ A recording is accepted as successful only when the file is finalized, persisted
 5. Keep untested combinations as unknown; never infer support from brand, chipset, API level, or Shizuku readiness.
 6. Investigate vendor-specific APIs only with documented APIs or reproducible, legally distributable evidence.
 
-**Exit criteria:** compatibility matrix contains evidence-backed results, known limitations, and reproducible test records; no blanket OEM support claims.
+**Optional post-completion evidence:** the compatibility matrix may contain evidence-backed results, known limitations, and reproducible test records; no blanket OEM support claims are allowed. This work does not block software completion or keep implementation issues open.
 
-### P4 — Beta distribution and SDK quality
+### Post-completion optional — Owner-controlled publication
 
-1. Complete CI and release asset verification before creating a beta tag.
-2. Publish the SDK AAR and SHA-256 checksum only after explicit manual approval. Do not publish an app APK until production signing is configured, its certificate fingerprint is independently verified, and physical-device acceptance is complete.
+1. If the owner elects to publish, complete CI and release-asset verification before creating a beta tag.
+2. Any SDK AAR or app APK publication is an owner-triggered action requiring explicit manual approval. App APK publication additionally requires owner-controlled production signing and independent certificate verification; physical-device feedback is optional post-completion and is not a development prerequisite.
 3. Never use a debug-signed APK as a release asset. Clearly label any approved production-signed APK as sideload-only; do not imply Play Store readiness.
-4. Validate installation, upgrade, downgrade policy, data preservation, uninstall behavior, and APK checksum on at least one physical device.
+4. For an owner-authorized publication, validate installation, upgrade/downgrade policy, data preservation, uninstall behavior, and artifact checksum on an owner-selected device.
 5. Document SDK integration, public API stability, permissions, lifecycle ownership, and supported Android floor.
-6. Keep the PR Draft until all required gates are met; merge via a reviewed merge commit that preserves the existing commit history, never push directly to `main`.
+6. Keep PRs Draft until software acceptance and exact-head CI are complete; merge through the required protected-branch process. Owner publication approval remains separate.
 
-**Exit criteria:** the SDK AAR release is reproducible and verifiable after manual approval; any app APK is production-signed, fingerprint-verified, and accepted on the documented physical-device matrix. Release notes disclose experimental audio support honestly.
+**Exit criteria:** no public SDK/APK release is required for software-development completion. Any later publication is owner-authorized and follows the signing, artifact-verification, and truthful-claims controls above.
 
 ### P5 — Optional remote sync (deferred)
 
@@ -112,18 +112,19 @@ The agent platform is tracked separately from product implementation under umbre
 
 The local SDK/software foundation is integrated. Do not reopen completed implementation work or create speculative branches to work around external acceptance gates.
 
-1. **P3 — #3 physical-device evidence:** execute the existing consented incoming/outgoing call and route matrix on real handsets. Record exact device/build/carrier/SIM/route/backend provenance and assess near-end/far-end intelligibility separately. Physical evidence remains zero; emulator/CI evidence cannot satisfy this gate.
-2. **P4 — #38 production APK signing:** owner must provision the protected `android-production-signing` Environment, keystore secrets and independently verified certificate fingerprint out-of-band. Dispatch only after exact-main required checks and explicit owner confirmation. Public APK distribution additionally requires #3 acceptance and separate publication authorization.
+1. **Post-completion optional — #3 physical-device evidence:** closed by owner decision on 2026-12-05. Physical two-way evidence remains zero; it may be collected after software completion and must never be represented as an implementation blocker.
+2. **Post-completion optional — #38 production APK signing:** closed by owner decision on 2026-12-05. Signing and publication require a separate owner request and owner-controlled signing material.
 3. **Agent evaluation — #121:** remain blocked until a genuine versioned prompt/tool/skill behavior change and an authorized non-paid baseline/candidate execution path exist. Do not represent fixtures or CI as live model evaluation.
 4. **Deferred — #144 Remote Vault client:** wait for stable canonical contract v1 and a real compatible server passing shared conformance. The Android issue #182 contract-definition work is closed, but the independent contract repository is still at `1.0.0-draft.3`; this does not block local offline functionality.
+5. **Local-only provider compatibility — #201:** delivered by this PR. No runtime hosting/service provider is applicable to the current offline app/SDK.
 
 ## Live repository snapshot — 2026-12-05
 
-- Protected `main`: `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
-- PRs #181, #187, #189, #194 and #196 are merged; no PRs are open.
-- Open product issues: #3, #38, #121 and #144.
+- Protected `main`: `eb6413f2e8e674874fce30ac283598e315b6243c`.
+- PRs #181, #187, #189, #194 and #196 are merged; no PRs were open at the audit base.
+- Open issues at the audit base: #201, #121 and #144. #201 is addressed by this PR; after merge only #121 and #144 remain. #3 and #38 are closed as optional post-completion owner actions.
 - PR #194 exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed. PR #196 exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
-- Mainline Android CI run #47533354887 completed with the required-check aggregator successful, but code-change-gated SDK/app tests, Compose UI tests and Android 16 shell probe were skipped. This is not a new full test run or physical-device evidence. Agent System Contracts run #47533354901 passed.
+- Exact audit-base push runs: Android CI #47544936596 and Agent system contracts #47544936595 completed successfully. The required-check aggregator and agent contracts passed; code-change-gated SDK/app tests, Compose UI tests and Android 16 shell probe were skipped on that documentation-only base commit. This is not a full test run or physical-device evidence.
 - The latest full relevant source validation remains the successful exact-head PR runs above and the completed SDK implementation PR checks. No physical two-way cellular capture, signed APK, or stable Remote Vault interoperability is claimed.
 
-See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for product boundaries, completed SDK milestones and the detailed acceptance gates.
+See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for product boundaries, completed SDK milestones and the detailed acceptance gates. The provider audit for the current offline-only runtime is in [Iranian hosting and service provider compatibility](IRANIAN_PROVIDER_COMPATIBILITY.md).

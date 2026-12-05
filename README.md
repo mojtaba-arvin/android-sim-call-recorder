@@ -122,4 +122,4 @@ Robolectric can verify framework callback wiring, state transitions, service pol
 
 ## Current product direction (2026-12)
 
-The local-first product boundary, current delivery sequence, SDK provider architecture, physical-device acceptance gate, release safeguards and optional provider-neutral Remote Vault track are documented in [Android product direction and delivery plan](docs/PRODUCT_DIRECTION_2026-12.md). The app and SDK remain independent of Ghif and must work without a network or account. GitHub Issues and PRs remain the source of truth for live task status.
+The local-first product boundary, current delivery sequence, SDK provider architecture, optional post-completion device feedback, release safeguards and deferred provider-neutral Remote Vault track are documented in [Android product direction and delivery plan](docs/PRODUCT_DIRECTION_2026-12.md). The app and SDK remain independent of Ghif and must work without a network or account. The current hosting/provider audit is documented in [Iranian hosting and service provider compatibility](docs/IRANIAN_PROVIDER_COMPATIBILITY.md). GitHub Issues and PRs remain the source of truth for live task status.
