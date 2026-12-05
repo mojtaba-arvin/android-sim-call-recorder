@@ -1,41 +1,34 @@
 # Engineering Roadmap
 
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-05
 
 ## Product outcome
 
-Deliver a native Android application and reusable SDK that can automatically capture cellular SIM calls with the highest practical device coverage, while accurately distinguishing a selectable capture path from verified two-way audio support.
+Deliver a local-first Android recording application and reusable, provider-neutral SDK. Preserve reliable user-owned media workflows and make capture strategies explicit, consented and fail-closed. Cellular two-way capture remains evidence-gated: no selectable backend, emulator result or software test is a promise of universal OEM/carrier support.
 
 A recording is accepted as successful only when the file is finalized, persisted metadata is consistent, and physical-device evidence confirms intelligible audio from both participants. A non-empty WAV, non-zero RMS, an opened AudioRecord, or green emulator CI is not proof of two-way capture.
 
 ## Current baseline
 
-- Current protected `main` baseline: `e3e69627d707b6c8bb2043fc70f1689b94889435`.
-- Main currently contains `:callrecorder-sdk`, `:app` and the core-only `:sdk-consumer-smoke`. The Shizuku optional artifact is not merged yet; PR #181 is implementing `:callrecorder-sdk-shizuku` and a separate dual-AAR consumer smoke app.
-- The SDK exposes a public facade and provider SPI; implementation packages remain internal and guarded against direct app imports.
-- Public Capture Provider SPI (#176) is complete through merged PR #175. External provider lifecycle integration (#166) is complete through merged PR #179. Exact-head Android CI runs #1482 and #1483 passed for PR #179 before merge.
-- Local import (#150), verified WAV export (#151) and interrupted-WAV recovery (#153) are closed and integrated. The normal recording lifecycle now supports provider-backed PCM finalization, Room persistence, explicit Stop/Cancel, and recovery.
-- Shizuku is still coupled to the core artifact on main. Draft PR #181 separates runtime dependencies, manifest ownership, AIDL/UserService and provider registration into an optional artifact; it must pass exact-head checks before the boundary is considered delivered.
-- Generated Kotlin ABI enforcement (#171) remains open and follows #167. The human-readable API contract index is not a generated ABI dump.
-- The user-armed automatic monitor and best-eligible selection lifecycle are implemented in software. Shizuku privileged `VOICE_CALL` and explicitly consented acoustic microphone strategies remain distinct; no silent cross-mode fallback is allowed.
-- Standard acoustic capture is not digital cellular downlink. Its limitations must remain explicit in product UI and documentation.
-- Recording data remains app-private. WAV finalization, digest integrity and Room metadata consistency are release-critical.
-- API 24 is an experimental software compatibility floor, not a promise of cellular audio compatibility.
-- APK/AAR release automation exists, but no first public beta release is accepted until exact-head CI, ABI policy, production signing and physical-device validation gates are satisfied.
+- Current protected `main`: `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
+- Main contains the local app, provider-neutral `:callrecorder-sdk`, optional `:callrecorder-sdk-shizuku`, core-only and dual-AAR consumer smoke variants, generated ABI enforcement, and privacy-safe typed public facade.
+- Public Capture Provider SPI (#176), provider lifecycle (#166), optional Shizuku artifact (#167), generated Kotlin ABI enforcement (#171), and privacy-safe facade migration (#188) are integrated.
+- Offline import (#150), verified SAF WAV export (#151), and recoverable WAV lifecycle (#153) are integrated.
+- PR #189, #194 and #196 are merged. No PRs are open.
+- Remaining open product issues are #3 physical-device/cellular/audio-route evidence, #38 owner-controlled production APK signing, #121 genuine authorized non-paid agent benchmark, and #144 optional Remote Vault client after stable contract v1 and real-server conformance.
+- Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
 - The agent workflow is governed by repository-root `AGENTS.md`; detailed process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
-## Operational readiness snapshot — 2026-12-04
+## Operational readiness snapshot — 2026-12-05
 
-- Current `main` baseline is `e3e69627d707b6c8bb2043fc70f1689b94889435`.
-- Closed delivery issues: #150 import, #151 export, #153 recovery, #166 provider lifecycle, #170 context refresh and #176 public Capture Provider SPI.
-- Open product/owner issues: #3 physical-device/audio-route evidence; #38 production APK signing; #121 genuine agent regression baseline; #144 optional Remote Vault Android client; #167 optional Shizuku artifact; #171 generated Kotlin ABI enforcement; #182 Remote Vault Contract v1/conformance suite; #184 post-merge Agent System context refresh.
-- Open PRs are draft #181 for #167 on `feat/issue-167-shizuku-optional-artifact` and draft #183 for #182 on `docs/issue-182-remote-vault-contract-v1`. PR #180 and its `refactor/issue-167-shizuku-optional-artifact` branch are superseded; do not continue work there.
-- The #167 PR includes a core-only consumer and a dual-AAR consumer, plus dependency/manifest isolation checks. Its exact-head Android CI and Agent System Contracts must pass before merge.
-- Physical-device evidence remains zero accepted handset trials. Emulator, Robolectric, synthetic WAV, Shizuku authorization and green CI are software evidence only.
-- Production signing remains owner-controlled. Do not provision, print or commit signing secrets; no signed public APK or release is claimed.
-- Remote Vault remains deferred until a separately versioned, provider-neutral contract and conformance tests exist; it does not block offline local use.
-- Refresh branch/PR/check state from live GitHub before each new execution wave. A green run on an older head, a cancelled run or emulator-only evidence cannot satisfy a current acceptance gate.
-
+- Protected main is `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
+- Completed local delivery: #150 import, #151 export, #153 recovery; completed SDK foundation: #166, #167, #171, #176 and #188.
+- Roadmap/context follow-ups #190, #194 and #196 are closed/merged. PR #194 exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed; PR #196 exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
+- No PRs are open. Open issues are exactly #3, #38, #121 and #144.
+- Mainline Android CI run #47533354887 completed with the required-check aggregator successful, but code-change-gated SDK/app tests, Compose UI tests and the Android 16 shell probe were skipped. Agent System Contracts run #47533354901 passed. The skipped jobs are not test passes.
+- Canonical Remote Vault remains `1.0.0-draft.3`; Android #182 contract-definition work being closed does not establish stable external contract v1 or real-server conformance.
+- Refresh this snapshot from live GitHub after any material merge. Exact-head PR checks, mainline push checks, skipped jobs and physical acceptance must remain distinct.
+ 
 ## Execution plan and acceptance gates
 
 ### P0 — Make CI trustworthy and economical
@@ -44,7 +37,7 @@ A recording is accepted as successful only when the file is finalized, persisted
 2. **Implemented:** a single required-check aggregator gates Android CI; exact-head results are mandatory and cancelled/superseded runs never count as passes.
 3. **Implemented:** API 24, API 26 and API 35 software compatibility lanes, SDK/app tests, lint and AAR consumer smoke are part of the Android pipeline.
 4. **Implemented:** Shizuku-sensitive paths trigger the API 36 audio-permission probe; it validates the emulator permission assumption only, not physical cellular audio.
-5. **In progress in PR #181:** build and test both the core-only SDK consumer and the consumer of core plus optional Shizuku AARs; assert that only the optional artifact resolves Shizuku runtime dependencies and contributes ShizukuProvider.
+5. **Integrated (PR #181):** both the core-only SDK consumer and the consumer of core plus optional Shizuku AARs are built and tested; the optional artifact owns Shizuku runtime dependencies and ShizukuProvider manifest contribution.
 6. Keep dependency and action versions pinned or managed by Dependabot, retain test/lint/emulator diagnostics on failure, and rerun required checks after any source/build/workflow change.
 
 **Exit criteria:** current exact-head required-check aggregator is green; all applicable API lanes pass; both AAR consumer paths compile; core dependency/manifest isolation is verified; no false-green path exists.
@@ -65,8 +58,8 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 1. Preserve the distinction between strategy capability, runtime eligibility, arm-time session selection, observed signal, and verified device support.
 2. **Integrated:** the public Capture Provider SPI and SDK-owned provider lifecycle are merged. Provider selection is explicit; authorization/consent, session exclusivity, Stop/Cancel, finalization and no-implicit-fallback rules are enforced.
-3. **In progress in PR #181:** move Shizuku runtime code behind the optional artifact, retain only deprecated fail-closed compatibility surfaces in core, and keep the provider independently selectable through the public SPI.
-4. **Next:** #171 adds generated Kotlin ABI compatibility enforcement before the first stable SDK AAR.
+3. **Integrated (PR #181):** Shizuku runtime code is isolated in the optional provider artifact; core-only consumers do not inherit Shizuku runtime classes or manifest components, and the optional provider remains explicitly selectable and fail-closed.
+4. **Integrated (PR #187 and PR #189):** generated Kotlin ABI compatibility is enforced with `checkKotlinAbi`, and the public facade uses privacy-safe typed handles instead of legacy raw domain/device-specific contracts.
 5. Preserve the fail-closed contract: no implicit cross-mode substitution, no one-sided VOICE_UPLINK/DOWNLINK success path, and no Shizuku-to-MIC fallback.
 6. Ensure observability never logs phone numbers, ICCIDs, subscription IDs, call content, or audio samples.
 
@@ -115,19 +108,22 @@ The agent platform is tracked separately from product implementation under umbre
 - A cancelled or superseded workflow is neither a pass nor a source failure.
 - Do not create a release tag, mark a PR ready, or claim device support without the corresponding acceptance evidence.
 
-## Immediate next actions
+## Remaining acceptance gates — live 2026-12-05
 
-1. **P0 — Finish #167:** complete exact-head Android CI, Agent System Contracts, API 36 Shizuku probe, core-only dependency/manifest isolation, optional AAR packaging and both consumer smoke builds; merge PR #181 only when every required check passes.
-2. **P0/P2 — Complete #184 after #167 merges, then start #171:** refresh the context/benchmark pins to exact main, then generate the Kotlin ABI baseline, enforce `:checkKotlinAbi`, and verify deprecated compatibility surfaces and optional-module API versioning.
-3. **P3 — #3 physical evidence:** prepare the consented incoming/outgoing call protocol and capture device/build/carrier/SIM/route/backend provenance; run only on real handsets and assess near-end/far-end intelligibility separately. Keep unsupported combinations unknown.
-4. **P4 — #38 signing:** have the repository owner configure the protected `android-production-signing` Environment and documented secrets/fingerprint out-of-band; manually dispatch only after exact-main-SHA checks and explicit owner confirmation.
-5. **Agent evaluation — #121:** wait for a genuine approved agent prompt/tool/skill behavior change and an authorized non-paid execution path; then capture both complete versioned runs, validate evidence, and retain a non-overwriting comparison report.
-6. **Deferred — #182 then #144 Remote Vault:** stabilize the independent contract and conformance suite in #182 before implementing the optional client in #144. Do not let remote sync delay offline local product quality.
-7. Re-audit issue/branch/PR state whenever a prerequisite changes. Do not create speculative implementation branches while remaining acceptance criteria require physical devices, owner-held signing material, or genuine live evaluation.
+The local SDK/software foundation is integrated. Do not reopen completed implementation work or create speculative branches to work around external acceptance gates.
 
+1. **P3 — #3 physical-device evidence:** execute the existing consented incoming/outgoing call and route matrix on real handsets. Record exact device/build/carrier/SIM/route/backend provenance and assess near-end/far-end intelligibility separately. Physical evidence remains zero; emulator/CI evidence cannot satisfy this gate.
+2. **P4 — #38 production APK signing:** owner must provision the protected `android-production-signing` Environment, keystore secrets and independently verified certificate fingerprint out-of-band. Dispatch only after exact-main required checks and explicit owner confirmation. Public APK distribution additionally requires #3 acceptance and separate publication authorization.
+3. **Agent evaluation — #121:** remain blocked until a genuine versioned prompt/tool/skill behavior change and an authorized non-paid baseline/candidate execution path exist. Do not represent fixtures or CI as live model evaluation.
+4. **Deferred — #144 Remote Vault client:** wait for stable canonical contract v1 and a real compatible server passing shared conformance. The Android issue #182 contract-definition work is closed, but the independent contract repository is still at `1.0.0-draft.3`; this does not block local offline functionality.
 
----
+## Live repository snapshot — 2026-12-05
 
-## Product-direction refresh — 2026-12-04
+- Protected `main`: `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
+- PRs #181, #187, #189, #194 and #196 are merged; no PRs are open.
+- Open product issues: #3, #38, #121 and #144.
+- PR #194 exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed. PR #196 exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
+- Mainline Android CI run #47533354887 completed with the required-check aggregator successful, but code-change-gated SDK/app tests, Compose UI tests and Android 16 shell probe were skipped. This is not a new full test run or physical-device evidence. Agent System Contracts run #47533354901 passed.
+- The latest full relevant source validation remains the successful exact-head PR runs above and the completed SDK implementation PR checks. No physical two-way cellular capture, signed APK, or stable Remote Vault interoperability is claimed.
 
-See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for the current project boundary, live Issue/PR inventory, SDK provider milestones and release gates. The current protected main SHA is `e3e69627d707b6c8bb2043fc70f1689b94889435`; the only open PR is draft #181 for optional Shizuku packaging. Current open issues are #3, #38, #121, #144, #167, #171, #182 and #184. Physical-device evidence remains the product acceptance gate.
+See [Android product direction and delivery plan](PRODUCT_DIRECTION_2026-12.md) for product boundaries, completed SDK milestones and the detailed acceptance gates.
