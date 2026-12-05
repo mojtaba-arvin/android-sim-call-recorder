@@ -31,7 +31,7 @@ It does not own Ghif accounts, OTP, subscriptions, remote storage implementation
 
 This snapshot is maintained by Issue #190; GitHub Issues and PRs remain authoritative for live state.
 
-- Current protected main baseline: `91e781d6b5a1efe304673d017817fc5f9f2b8da8`.
+- Current protected main baseline: `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
 - Local library delivery is complete: import #150, export #151 and recoverable WAV lifecycle #153 are closed and integrated.
 - SDK foundation is complete: public Capture Provider SPI #176, provider lifecycle #166, optional Shizuku artifact #167, generated ABI enforcement #171 and privacy-safe facade migration #188 are closed and merged.
 - PR #189 merged #188 at `91e781d6b5a1efe304673d017817fc5f9f2b8da8`; exact-head Android CI #47530054064 passed. The two-file agent context refresh #192 is also merged at this current main baseline; its exact-head Agent System Contracts and Android CI checks passed.
@@ -100,9 +100,14 @@ Keep #121 deferred until a genuine versioned prompt/tool/skill behavior change a
 - Agent benchmark execution without a genuine behavior change and authorized non-paid runs.
 - Any Ghif-specific account, OTP, subscription, storage or backend coupling.
 
-## Live reconciliation — 2026-12-05
+## Live reconciliation — 2026-12-05 (post-PR #196)
 
-- The protected main SHA above is the post-merge commit for PR #189. PR #189's exact-head Android CI passed; no physical audio or Android 16 permission probe is claimed.
-- The earlier #167/#171/#188 implementation statements are historical and superseded by the completed status above. Do not reopen these issues to re-implement already merged work.
-- #3 is the only remaining physical capture acceptance gate. #38 requires owner-controlled production signing material. #121 is intentionally blocked until a genuine approved agent behavior change and authorized non-paid baseline/candidate execution exist. #144 remains optional and contract-gated.
-- Keep the local app/SDK useful with no network, account, Ghif or Remote Vault dependency. Do not create a new implementation issue for completed import/export/recovery/provider lifecycle.
+- Current protected `main`: `8bcc32774495a31d6e0f48f9989586809b8f44cd`.
+- PR #189 merged the privacy-safe SDK facade migration. Its exact-head Android CI passed on PR head `61af6ed3690e22bdbff94946b9d1bcae01a6f70b` (run #47530054064).
+- PR #194 merged the roadmap reconciliation at `7dafe7cda1633374643e1d3b0b510b96c9356d5c`; exact-head Android CI #47532604461 and Agent System Contracts #47532604457 passed.
+- PR #196 refreshed the agent context after that roadmap merge and produced the current main SHA; exact-head Android CI #47533218900 and Agent System Contracts #47533218870 passed.
+- Current mainline Android CI #47533354887 reports the required-check aggregator as successful, but the SDK/app tests, Compose UI tests and Android 16 shell probe were skipped by code-change detection. Agent System Contracts #47533354901 passed. Do not describe the skipped jobs as passing tests.
+- No PRs are open. The only remaining open product issues are #3 (physical handset/cellular/audio-route evidence), #38 (owner-controlled production signing), #121 (genuine authorized non-paid agent benchmark) and #144 (optional Remote Vault client).
+- Physical cellular two-way evidence remains zero. No signed APK, public app release, or universal OEM/carrier compatibility is claimed.
+- Android #182's contract-definition work is closed, but the canonical `remote-vault-contract` repository remains at `1.0.0-draft.3`; #144 must stay blocked until stable contract v1 and real-server conformance exist.
+- Keep the app and SDK usable offline without Ghif, accounts, remote storage or network. The four remaining gates do not block the completed local library and provider-neutral SDK foundation.
