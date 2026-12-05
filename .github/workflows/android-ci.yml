@@ -46,6 +46,9 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_validate_branch_name.py' -v
       - name: Test physical-device evidence validator
         run: python3 -m unittest discover -s scripts/tests -p 'test_validate_physical_device_evidence.py' -v
+
+      - name: Test local-only deployment boundary
+        run: python3 -m unittest discover -s scripts/tests -p 'test_local_only_deployment.py' -v
       - name: Validate pull request head branch name
         # Dependabot refs are machine-generated and intentionally do not match the human issue-branch contract.
         # Keep the validator strict; exempt only the trusted Dependabot actor from this one check.
