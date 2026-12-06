@@ -10,8 +10,7 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 ## Current baseline
 
-- The local app and provider-neutral `:callrecorder-sdk` are integrated, with the optional `:callrecorder-sdk-shizuku` artifact, core-only and dual-AAR consumer smoke variants, generated ABI enforcement, and a privacy-safe typed public facade.
-- The public Capture Provider SPI, SDK-owned provider lifecycle, optional Shizuku artifact, generated Kotlin ABI enforcement, and privacy-safe facade are integrated.
+- The local app and provider-neutral `:callrecorder-sdk` are integrated, including the public Capture Provider SPI, SDK-owned provider lifecycle, optional `:callrecorder-sdk-shizuku` artifact, core-only and dual-AAR consumer smoke variants, generated Kotlin ABI enforcement, and a privacy-safe typed public facade.
 - Offline import, verified SAF WAV export, and recoverable WAV lifecycle are integrated.
 - Owner decisions keep physical-device compatibility feedback and production APK signing as optional post-completion actions, not software-development blockers. The deferred benchmark and Remote Vault client remain closed as `not_planned` with explicit reopen triggers.
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
@@ -25,7 +24,7 @@ A recording is accepted as successful only when the file is finalized, persisted
 2. **Implemented:** a single required-check aggregator gates Android CI; exact-head results are mandatory and cancelled/superseded runs never count as passes.
 3. **Implemented:** API 24, API 26 and API 35 software compatibility lanes, SDK/app tests, lint and AAR consumer smoke are part of the Android pipeline.
 4. **Implemented:** Shizuku-sensitive paths trigger the API 36 audio-permission probe; it validates the emulator permission assumption only, not physical cellular audio.
-5. **Integrated (PR #181):** both the core-only SDK consumer and the consumer of core plus optional Shizuku AARs are built and tested; the optional artifact owns Shizuku runtime dependencies and ShizukuProvider manifest contribution.
+5. **Integrated:** both the core-only SDK consumer and the consumer of core plus optional Shizuku AARs are built and tested; the optional artifact owns Shizuku runtime dependencies and ShizukuProvider manifest contribution.
 6. Keep dependency and action versions pinned or managed by Dependabot, retain test/lint/emulator diagnostics on failure, and rerun required checks after any source/build/workflow change.
 
 **Exit criteria:** current exact-head required-check aggregator is green; all applicable API lanes pass; both AAR consumer paths compile; core dependency/manifest isolation is verified; no false-green path exists.
@@ -45,9 +44,9 @@ A recording is accepted as successful only when the file is finalized, persisted
 ### P2 — Runtime strategy selection and observability
 
 1. Preserve the distinction between strategy capability, runtime eligibility, arm-time session selection, observed signal, and verified device support.
-2. **Integrated:** the public Capture Provider SPI and SDK-owned provider lifecycle are merged. Provider selection is explicit; authorization/consent, session exclusivity, Stop/Cancel, finalization and no-implicit-fallback rules are enforced.
-3. **Integrated (PR #181):** Shizuku runtime code is isolated in the optional provider artifact; core-only consumers do not inherit Shizuku runtime classes or manifest components, and the optional provider remains explicitly selectable and fail-closed.
-4. **Integrated (PR #187 and PR #189):** generated Kotlin ABI compatibility is enforced with `checkKotlinAbi`, and the public facade uses privacy-safe typed handles instead of legacy raw domain/device-specific contracts.
+2. **Integrated:** the public Capture Provider SPI and SDK-owned provider lifecycle are implemented. Provider selection is explicit; authorization/consent, session exclusivity, Stop/Cancel, finalization and no-implicit-fallback rules are enforced.
+3. **Integrated:** Shizuku runtime code is isolated in the optional provider artifact; core-only consumers do not inherit Shizuku runtime classes or manifest components, and the optional provider remains explicitly selectable and fail-closed.
+4. **Integrated:** generated Kotlin ABI compatibility is enforced with `checkKotlinAbi`, and the public facade uses privacy-safe typed handles instead of legacy raw domain/device-specific contracts.
 5. Preserve the fail-closed contract: no implicit cross-mode substitution, no one-sided VOICE_UPLINK/DOWNLINK success path, and no Shizuku-to-MIC fallback.
 6. Ensure observability never logs phone numbers, ICCIDs, subscription IDs, call content, or audio samples.
 
@@ -78,8 +77,8 @@ A recording is accepted as successful only when the file is finalized, persisted
 ### P5 — Optional remote sync (deferred)
 
 1. Keep offline local recording, import, playback, export and recovery fully usable without an account or network.
-2. For #144, define an independently versioned Remote Vault contract before any client implementation: identity/session, device registration, metadata, resumable upload, idempotency, SHA-256 integrity, retention/deletion and conflict behavior.
-3. Add provider conformance tests and a fake/local server before selecting a backend. Do not couple the Android SDK to Ghif endpoints, identity, storage or business logic.
+2. Keep #144 closed as `not_planned`; reopen only after a stable canonical contract v1 and a real compatible server pass shared conformance.
+3. If the owner reopens this capability, define the independently versioned identity/session, device registration, metadata, resumable upload, idempotency, SHA-256 integrity, retention/deletion and conflict behavior, then add provider conformance tests before selecting a backend. Do not couple the Android SDK to Ghif endpoints, identity, storage or business logic.
 
 **Exit criteria:** contract and conformance suite are independently usable; the local product remains fully functional when remote sync is absent or unavailable.
 
