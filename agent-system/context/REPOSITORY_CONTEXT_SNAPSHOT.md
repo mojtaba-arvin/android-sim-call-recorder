@@ -1,26 +1,27 @@
-# Exact context refresh — 2026-12-06 after PR #205 merge
+# Exact context refresh — 2026-12-06 after PR #209 merge
 
-**Captured during:** live GitHub execution on 2026-12-06 (UTC+04:00)  
+**Captured at:** `2026-12-06T09:14:01.681Z`  
 **Source branch:** `main`  
-**Source HEAD:** `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca`  
-**Integrated main HEAD:** `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca`
+**Source HEAD:** `6cb3fccda1655a578bff081e4d64c2e7c733174d`  
+**Integrated main HEAD:** `6cb3fccda1655a578bff081e4d64c2e7c733174d`
 
 ## Current repository state
 
-- Product: independent open-source Android recording SDK and sample/diagnostics app. Local recording, import, playback, export and recovery remain offline-first; no Ghif account, server, cloud or network dependency is permitted.
-- Build baseline: checked-in Gradle Wrapper, JDK 21 and Android SDK build tooling; contributors use `./gradlew`.
-- Capture claims remain conservative. Shizuku `VOICE_CALL` and Speakerphone + MIC are implementation candidates, not proof of two-sided cellular audio. No physical device/OEM/carrier/route tuple is accepted as supported. Emulator, Robolectric, synthetic WAV, non-empty PCM, RMS and green CI are not physical evidence.
-- Local library and SDK foundations remain integrated: offline import/export/recovery, provider SPI/lifecycle, optional Shizuku artifact, generated Kotlin ABI enforcement and privacy-safe facade migration.
-- Live GitHub disposition: Issues #121 and #144 are closed as `not_planned` with explicit reopen triggers. Issue #222 is closed as `not_planned`; physical-device acceptance is not an active software blocker. Issues #3 and #38 remain closed as optional post-completion actions.
-- PR #204 merged at `bb06bb5b245d29d20647293b04db9420a7338234` and closed Issue #203. PR #205 then reconciled roadmap and product-direction documentation, corrected the Remote Vault reference to draft `1.0.0-draft.4`, removed the duplicate offline-runtime statement, and merged at `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca`.
-- The changes since the prior context pin `bb06bb5b245d29d20647293b04db9420a7338234` are limited to `agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md` and `agent-system/benchmarks/v1/tasks.json`; this PR advances both source pins to the exact merged main revision.
-- Current open issue set at capture: none. Current open PR set at capture: none. No product implementation PR is active in this wave.
-- The canonical Remote Vault contract is still draft `1.0.0-draft.4`; this does not establish stable external contract v1 or real-server conformance.
+- PR #209 (`docs(roadmap): remove volatile status snapshots`) is merged at the source HEAD above. It removed transient SHAs, open-PR inventories and workflow run IDs from the durable product roadmap; the live execution record belongs in GitHub Issues, PRs and Actions.
+- The local app and provider-neutral `:callrecorder-sdk` foundation remain integrated: public Capture Provider SPI, SDK-owned provider lifecycle, optional Shizuku artifact, core-only and dual-AAR consumer smoke variants, generated Kotlin ABI enforcement, privacy-safe typed facade, offline import, verified SAF WAV export and recoverable WAV lifecycle.
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility, or real Remote Vault interoperability is claimed.
-- Main protection remains active. Require exact-current-head successful required checks; preserve branch protection, review-thread resolution and non-fast-forward protection. Never force-push, bypass rules, weaken tests/validators, or treat cancelled/superseded runs as passes.
-- No physical-device acceptance, production signing setup, signed public APK, public release, universal call-audio compatibility, or genuine agent benchmark result is claimed.
+- Owner dispositions remain unchanged: physical-device feedback and production signing are optional post-completion actions; #121 and #144 remain closed as `not_planned` with explicit reopen triggers. The Remote Vault contract remains draft-only and does not block the local SDK.
+- Live GitHub state at capture: issue #210 is the only open issue; no open PRs were returned. Branch `ci/issue-210-refresh-context-after-roadmap` was created from this exact main SHA; its PR had not yet been opened at capture.
+- Mainline Android CI run [#47624445800](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/47624445800) completed successfully on this exact SHA. Code-change detection and the required-check aggregator passed; SDK/app tests, Compose UI tests and the Android 16 permission probe were skipped because PR #209 changed documentation only. Skipped jobs are not test passes.
+- Mainline Agent System Contracts run [#47624445785](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/47624445785) failed at the final repository validator because the context snapshot and benchmark still referenced `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca` after `docs/ROADMAP.md` changed in PR #209. The validator correctly rejected the stale provenance; this maintenance task refreshes the two approved snapshot files and does not weaken the validator, rubric, permissions or hard-fail rules.
+- The repository has no active product implementation task. Do not reopen optional physical-device, signing or remote-sync work without a new owner decision and the documented reopen triggers.
 
-Refresh this snapshot and benchmark source pin whenever a relevant foundation, product-direction or acceptance change lands on main. Historical material below is retained for audit only.
+## Refresh and evidence rules
+
+The benchmark `source_head_sha` and this document's **Source HEAD** must match exactly. That source SHA must be an ancestor of the PR base, and the base-to-source diff must contain no changes outside `agent-system/context/` and `agent-system/benchmarks/`. Keep the benchmark rubric, scoring weights, privacy rules, role grants and hard-fail conditions unchanged.
+
+More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations if the main SHA, issues, PRs, branches, workflows or relevant repository state changes. Exact-head PR checks, mainline push checks, skipped jobs and physical acceptance must remain distinct. Historical snapshot material below is retained for audit only and is superseded by this current section.
+
 ---
 
 ## Historical snapshot archive (superseded)
