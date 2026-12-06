@@ -102,7 +102,7 @@ The local SDK/software foundation is integrated. Do not reopen completed impleme
 1. **Post-completion optional — #3 physical-device evidence:** closed by owner decision on 2026-12-05. Physical two-way evidence remains zero; it may be collected after software completion and must never be represented as an implementation blocker.
 2. **Post-completion optional — #38 production APK signing:** closed by owner decision on 2026-12-05. Signing and publication require a separate owner request and owner-controlled signing material.
 3. **Deferred research — #121 (closed as `not_planned`):** reopen only after a genuine versioned prompt/tool/skill behavior change is approved and an authorized non-paid baseline/candidate execution path exists. This is not a product-completion or release blocker; do not represent fixtures or CI as live model evaluation.
-4. **Optional future capability — #144 Remote Vault client (closed as `not_planned`):** reopen only after stable canonical contract v1 and a real compatible server pass shared conformance. The independent contract repository is still at `1.0.0-draft.4`. This is not a local SDK blocker.
+4. **Optional future capability — #144 Remote Vault client (closed as `not_planned`):** reopen only after stable canonical contract v1 and a real compatible server pass shared conformance. The independent [Remote Vault contract](https://github.com/mojtaba-arvin/remote-vault-contract) remains draft-only. This is not a local SDK blocker.
 5. **Local-only provider compatibility:** the local-only provider audit is complete. No runtime hosting/service provider is applicable to the current offline app/SDK.
 
 ## Live delivery evidence and source of truth
