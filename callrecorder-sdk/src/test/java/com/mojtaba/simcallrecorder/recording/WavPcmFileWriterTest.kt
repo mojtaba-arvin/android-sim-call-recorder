@@ -200,7 +200,7 @@ class WavPcmFileWriterTest {
         assertEquals("The previous digest must continue to authenticate the preserved media.", originalDigest, sidecar.readText())
         assertEquals(sha256(destination.readBytes()), sidecar.readText())
         assertFalse(File(destination.parentFile, destination.name + ".part").exists())
-        assertFalse(File(destination.parentFile, destination.name + ".sha256.tmp").exists())
+        assertFalse(File(destination.parentFile, destination.name + ".sha256.part").exists())
     }
 
     private fun sha256(bytes: ByteArray): String =
