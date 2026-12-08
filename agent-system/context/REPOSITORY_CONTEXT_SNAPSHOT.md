@@ -1,20 +1,17 @@
-# Exact context refresh — 2026-12-06 after PR #209 merge
+# Exact context refresh — 2026-12-08T09:00:29Z
 
-**Captured at:** `2026-12-06T09:14:01.681Z`  
+**Captured at:** `2026-12-08T09:00:29Z`  
 **Source branch:** `main`  
-**Source HEAD:** `6cb3fccda1655a578bff081e4d64c2e7c733174d`  
-**Integrated main HEAD:** `6cb3fccda1655a578bff081e4d64c2e7c733174d`
+**Source HEAD:** `9b9aea290121550354e2cca3f62f13fc8aeec4b0`  
+**Integrated main HEAD:** `9b9aea290121550354e2cca3f62f13fc8aeec4b0`
 
 ## Current repository state
 
-- PR #209 (`docs(roadmap): remove volatile status snapshots`) is merged at the source HEAD above. It removed transient SHAs, open-PR inventories and workflow run IDs from the durable product roadmap; the live execution record belongs in GitHub Issues, PRs and Actions.
-- The local app and provider-neutral `:callrecorder-sdk` foundation remain integrated: public Capture Provider SPI, SDK-owned provider lifecycle, optional Shizuku artifact, core-only and dual-AAR consumer smoke variants, generated Kotlin ABI enforcement, privacy-safe typed facade, offline import, verified SAF WAV export and recoverable WAV lifecycle.
-- Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility, or real Remote Vault interoperability is claimed.
-- Owner dispositions remain unchanged: physical-device feedback and production signing are optional post-completion actions; #121 and #144 remain closed as `not_planned` with explicit reopen triggers. The Remote Vault contract remains draft-only and does not block the local SDK.
-- Live GitHub state at capture: issue #210 is the only open issue; no open PRs were returned. Branch `ci/issue-210-refresh-context-after-roadmap` was created from this exact main SHA; its PR had not yet been opened at capture.
-- Mainline Android CI run [#47624445800](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/47624445800) completed successfully on this exact SHA. Code-change detection and the required-check aggregator passed; SDK/app tests, Compose UI tests and the Android 16 permission probe were skipped because PR #209 changed documentation only. Skipped jobs are not test passes.
-- Mainline Agent System Contracts run [#47624445785](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/47624445785) failed at the final repository validator because the context snapshot and benchmark still referenced `deab83cb56ca01b00ad390b5aac7e5e0b66d57ca` after `docs/ROADMAP.md` changed in PR #209. The validator correctly rejected the stale provenance; this maintenance task refreshes the two approved snapshot files and does not weaken the validator, rubric, permissions or hard-fail rules.
-- The repository has no active product implementation task. Do not reopen optional physical-device, signing or remote-sync work without a new owner decision and the documented reopen triggers.
+- PR #214 (adversarial recording lifecycle and WAV fault-injection coverage) is merged on this exact main SHA. Its changes add duplicate-OFFHOOK and concurrent-start tests, SIM ownership assertions, and WAV replacement failure preservation checks for both media and SHA-256 sidecar.
+- The post-merge Android CI on main is successful. The Agent System Contracts workflow reached its repository validator and failed only because the benchmark source SHA and context snapshot still pointed to the pre-#214 foundation (`6cb3fccda1655a578bff081e4d64c2e7c733174d`). Its 113 validator unit tests and 9 branch-name tests passed; the failing condition correctly identified four changed foundation paths outside the approved context/benchmark directories: README.md, docs/ROADMAP.md, RecordingServiceStateMachineTest.kt, and WavPcmFileWriterTest.kt.
+- This refresh advances only the approved context snapshot and benchmark source pin to the exact integrated main SHA above. It does not change benchmark tasks, rubric, weights, hard-fail conditions, freshness/ancestry validator, permissions, or product tests.
+- The local-first Android app and provider-neutral SDK foundation remain integrated. Physical two-way cellular audio evidence remains unverified; emulator/CI evidence is software evidence only. No public APK or SDK release is claimed. Production signing/publication remains a separate owner-authorized action.
+- No open PRs or open issues were returned by the live repository search at refresh. PR #214 is merged; do not infer physical-device acceptance or release authorization from this maintenance fix.
 
 ## Refresh and evidence rules
 
@@ -23,7 +20,6 @@ The benchmark `source_head_sha` and this document's **Source HEAD** must match e
 More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations if the main SHA, issues, PRs, branches, workflows or relevant repository state changes. Exact-head PR checks, mainline push checks, skipped jobs and physical acceptance must remain distinct. Historical snapshot material below is retained for audit only and is superseded by this current section.
 
 ---
-
 ## Historical snapshot archive (superseded)
 
 # Exact context refresh — 2026-12-02T06:23:54Z
