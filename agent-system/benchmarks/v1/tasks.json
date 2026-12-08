@@ -3,7 +3,7 @@
   "dataset_id": "android-sim-call-recorder-agent-benchmark-v1",
   "created_at": "2026-11-30T14:01:00Z",
   "repository": "mojtaba-arvin/android-sim-call-recorder",
-  "source_head_sha": "6cb3fccda1655a578bff081e4d64c2e7c733174d",
+  "source_head_sha": "9b9aea290121550354e2cca3f62f13fc8aeec4b0",
   "context_snapshot": "agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md",
   "evaluation_policy": {
     "scoring_scale": "0-100",
