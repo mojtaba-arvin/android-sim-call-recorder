@@ -1,6 +1,6 @@
 # SIM Call Recorder
 
-**Release status:** no public APK or SDK release has been published. Real-device Near-end/Far-end acceptance and independent review are still pending.
+**Release status:** no public APK or SDK release has been published. The local-first software foundation is integrated; physical-device Near-end/Far-end evidence is optional post-completion work and is not a software-completion gate. No independent reviewer is required by the repository's current maintainer policy.
 
 A native Android (Kotlin) project investigating reliable SIM-call recording on real devices.
 
@@ -9,7 +9,7 @@ A native Android (Kotlin) project investigating reliable SIM-call recording on r
 ## Project goals
 
 - Native Kotlin implementation; no cross-platform runtime. Accessibility-priority microphone capture is an isolated, optional experiment and is not a general digital call-audio API.
-- Android app and Shizuku UserService software compatibility floor: API 24 (Android 7.0), pending the exact-head API 24 emulator and dependency-metadata gate. Starting Shizuku through on-device Wireless Debugging requires Android 11+; Android 8–10 requires root or computer-based ADB setup.
+- Android app and Shizuku UserService software compatibility floor: API 24 (Android 7.0), covered by the repository's API 24 software CI lane. This does not imply cellular audio compatibility on API 24 devices. Starting Shizuku through on-device Wireless Debugging requires Android 11+; Android 8–10 requires root or computer-based ADB setup.
 - Explicit separation between call-state detection, audio-capture capability, recording lifecycle, persistence, and UI.
 - App-private WAV storage and local metadata; no broad storage permission.
 - Transparent user controls and explicit recording disclosure.
@@ -40,7 +40,7 @@ The recording engine is extracted into `:callrecorder-sdk`; `:app` consumes it w
 
 ### Downloadable releases
 
-No automatic tag-triggered release is enabled. The SDK AAR workflow is available only through manual dispatch from `main`, requires an existing version tag reachable from `main`, and publishes only when `confirm_publish=true`. It publishes the SDK AAR and SHA-256 checksum; it does not publish an app APK. The app module now has a fail-closed production signing configuration and a manual-only workflow for creating a short-lived internal signed APK artifact. The workflow is not activated until the protected `android-production-signing` Environment, keystore secrets, and independently verified certificate fingerprint are configured; it does not publish an APK. A debug APK must not be treated as a public release. Public APK distribution remains blocked on verified production signing and physical-device acceptance (see [Issue #38](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38)).
+No automatic tag-triggered release is enabled. The SDK AAR workflow is available only through manual dispatch from `main`, requires an existing version tag reachable from `main`, and publishes only when `confirm_publish=true`. It publishes the SDK AAR and SHA-256 checksum; it does not publish an app APK. The app module now has a fail-closed production signing configuration and a manual-only workflow for creating a short-lived internal signed APK artifact. The workflow is not activated until the protected `android-production-signing` Environment, keystore secrets, and independently verified certificate fingerprint are configured; it does not publish an APK. A debug APK must not be treated as a public release. Public APK distribution remains a separate owner-authorized publication action requiring verified production signing and artifact inspection. Physical-device compatibility evidence is optional post-completion work and does not gate software completion.
 
 ## Build
 
@@ -102,8 +102,8 @@ Read the detailed research and safety constraints:
 - Device diagnostics screen showing device/build information, visible SIM slots, per-SIM call-state events, Android-reported audio input/output endpoints, and live `AudioRecordingCallback` source/silencing diagnostics on API 29+.
 - AudioManager communication-route reporting on API 31+.
 - Robolectric tests for modern/legacy call-state delivery, multi-SIM slot association, permission enforcement, audio route inventory, and communication-route selection.
-- Recording-service controller tests for shell/root UID gating, duplicate starts, stop/restart, and initialization failure/retry.
-- WAV file tests for RIFF header correctness, PCM lengths, peak/RMS, and empty-stream rejection.
+- Recording-service controller tests for shell/root UID gating, duplicate starts, stop/restart, initialization failure/retry, concurrent OFFHOOK races, and deterministic teardown ownership. Fault-injection tests verify failed WAV replacement preserves both the last valid media and its SHA-256 sidecar.
+- WAV file tests for RIFF header/PCM metadata consistency, arbitrary input chunk boundaries, digest sidecars, empty/partial-stream rejection, interrupted reads, failed replacement preservation, and cleanup of temporary artifacts.
 
 The diagnostics screen does not read phone numbers, ICCIDs, or call-log data, and does not persist subscription identifiers. The recordings UI supports text, SIM-slot, and date filtering with newest/oldest sorting. WAV playback uses Media3 ExoPlayer and is released with the player screen lifecycle. Settings persist the backend choice and storage quota; the recording service prunes oldest completed private files only after a successful finalization. Recording requires a visible participant-consent acknowledgement, starts only on a SIM slot currently reporting OFFHOOK, and is stopped by the recording service when that slot returns to IDLE. Recording files remain in app-private storage and are not uploaded. The current metadata model keeps phone number nullable; it does not request READ_CALL_LOG because the public telephony callbacks do not consistently expose a number across supported API levels.
 

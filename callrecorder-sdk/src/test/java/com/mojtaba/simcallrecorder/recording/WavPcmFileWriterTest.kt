@@ -169,6 +169,40 @@ class WavPcmFileWriterTest {
         assertArrayEquals(pcm, destination.readBytes().copyOfRange(44, 46))
     }
 
+
+    @Test
+    fun failedReplacementPreservesBothLastValidWaveAndItsDigestSidecar() {
+        val destination = File(temporaryFolder.root, "preserved.wav")
+        val originalPcm = byteArrayOf(0x21, 0x43, 0x65, 0x07)
+        WavPcmFileWriter.copyPcm(ByteArrayInputStream(originalPcm), destination, 8_000, 1)
+        val originalWave = destination.readBytes()
+        val sidecar = File(destination.parentFile, destination.name + ".sha256")
+        val originalDigest = sidecar.readText()
+        assertEquals(sha256(originalWave), originalDigest)
+
+        val failingInput = object : InputStream() {
+            private var emitted = false
+            override fun read(): Int = throw java.io.IOException("injected provider read failure")
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (emitted) throw java.io.IOException("injected provider read failure")
+                emitted = true
+                buffer[offset] = 0x11
+                buffer[offset + 1] = 0x22
+                return 2
+            }
+        }
+
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            WavPcmFileWriter.copyPcm(failingInput, destination, 8_000, 1)
+        }
+
+        assertArrayEquals("The previous finalized media must remain byte-for-byte intact.", originalWave, destination.readBytes())
+        assertEquals("The previous digest must continue to authenticate the preserved media.", originalDigest, sidecar.readText())
+        assertEquals(sha256(destination.readBytes()), sidecar.readText())
+        assertFalse(File(destination.parentFile, destination.name + ".part").exists())
+        assertFalse(File(destination.parentFile, destination.name + ".sha256.part").exists())
+    }
+
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 

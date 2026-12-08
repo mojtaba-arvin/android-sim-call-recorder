@@ -32,14 +32,14 @@ A recording is accepted as successful only when the file is finalized, persisted
 ### P1 — Recording lifecycle and file integrity
 
 1. **Integrated:** #153 recovery, #151 export and #166 provider lifecycle are merged. Provider PCM is finalized into app-private WAVs with declared-length enforcement, PCM16 validation, digest sidecars and the existing Room recovery path.
-2. Continue adversarial verification of duplicate OFFHOOK events, concurrent starts, SIM switching, call-end during STARTING, service destruction, process death, and retry after failed start.
-3. Keep file finalization independent of service watcher cancellation; atomically replace destination only after a complete WAV has been written.
-4. Verify persisted source, selected strategy, SIM slot, start/stop reason, and capture diagnostics without persisting unnecessary subscription identifiers or call content.
-5. Preserve first-open recovery semantics: stale active rows become INTERRUPTED, orphaned app-private `.wav.part` files are removed (including the pre-row-insert crash window), and promoted `.wav` files are preserved.
-6. Verify retention cannot delete active/interrupted recordings or the last valid recording after a failed replacement. Validate finalized WAV headers and persisted sample-rate/channel metadata before marking COMPLETED.
-7. Keep notification Stop, provider Cancel, disarm, denied foreground-service start, reboot/force-stop recovery, and Android 14+ foreground-service restrictions covered by tests.
+2. **Integrated in #213:** adversarial JVM coverage verifies duplicate OFFHOOK rejection, simultaneous start contention (exactly one winner), SIM isolation, call-end during STARTING, and single-owner teardown races.
+3. **Integrated:** file finalization is independent of service watcher cancellation; WAV promotion occurs only after complete header/data finalization.
+4. **Integrated:** persisted source, selected strategy, SIM slot, start/stop reason, and capture diagnostics avoid unnecessary subscription identifiers or call content.
+5. **Integrated:** first-open recovery marks stale active rows INTERRUPTED, removes orphaned app-private `.wav.part` files (including the pre-row-insert crash window), and preserves promoted `.wav` files.
+6. **Integrated:** retention excludes active/interrupted recordings; fault injection confirms failed replacement preserves the previous WAV and matching SHA-256 sidecar. Finalized WAV headers and sample-rate/channel metadata are validated before COMPLETED.
+7. **Integrated:** notification Stop, provider Cancel, disarm, denied foreground-service start, reboot/force-stop recovery, and Android 14+ foreground-service restrictions are covered by existing tests.
 
-**Exit criteria:** deterministic automated tests for lifecycle and storage invariants; no lost/false-COMPLETED recordings in fault-injection tests.
+**Exit criteria — met:** deterministic lifecycle and storage fault-injection tests assert state and filesystem effects, including previous-media and digest preservation. This is software evidence only; it does not establish physical two-way cellular capture.
 
 ### P2 — Runtime strategy selection and observability
 

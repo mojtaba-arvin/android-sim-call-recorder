@@ -170,6 +170,58 @@ class RecordingServiceStateMachineTest {
     }
 
 
+
+    @Test
+    fun duplicateOffhookNotificationsCannotCreateAnotherSessionOrChangeTheSelectedSim() {
+        val machine = RecordingServiceStateMachine()
+        assertTrue(machine.beginStart(request(slot = 0)))
+        assertTrue(machine.recordingStarted())
+
+        repeat(20) {
+            assertFalse("A duplicate OFFHOOK must not create another session.", machine.beginStart(request(slot = 0)))
+            assertFalse("A second SIM must not take over an active session.", machine.beginStart(request(slot = 1)))
+            assertEquals(RecordingServiceStateMachine.State.RECORDING, machine.state)
+            assertEquals(0, machine.activeSimSlotIndex)
+        }
+
+        assertTrue(machine.shouldStopFor(event(slot = 0, state = CallState.IDLE)))
+        assertTrue(machine.beginStop())
+        machine.stopCompleted()
+        assertTrue(machine.beginStart(request(slot = 1)))
+        assertEquals(1, machine.activeSimSlotIndex)
+    }
+
+    @Test
+    fun simultaneousOffhookStartsHaveExactlyOneWinner() {
+        val machine = RecordingServiceStateMachine()
+        val contenders = 12
+        val executor = Executors.newFixedThreadPool(contenders)
+        val ready = CountDownLatch(contenders)
+        val start = CountDownLatch(1)
+        val accepted = AtomicInteger(0)
+
+        try {
+            val attempts = (0 until contenders).map { slot ->
+                executor.submit {
+                    ready.countDown()
+                    check(start.await(5, TimeUnit.SECONDS))
+                    if (machine.beginStart(request(slot = slot))) accepted.incrementAndGet()
+                }
+            }
+
+            assertTrue(ready.await(5, TimeUnit.SECONDS))
+            start.countDown()
+            attempts.forEach { it.get(5, TimeUnit.SECONDS) }
+
+            assertEquals("Only one concurrent start may own the service state.", 1, accepted.get())
+            assertEquals(RecordingServiceStateMachine.State.STARTING, machine.state)
+            assertTrue(machine.activeSimSlotIndex!! in 0 until contenders)
+            assertFalse(machine.beginStart(request(slot = (machine.activeSimSlotIndex!! + 1) % contenders)))
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
     private fun request(
         slot: Int = 0,
         callState: CallState = CallState.OFFHOOK,
