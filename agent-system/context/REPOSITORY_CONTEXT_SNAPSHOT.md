@@ -1,21 +1,22 @@
-# Exact context refresh — 2026-12-08T09:00:29Z
+# Exact context refresh — 2026-12-10T11:50:15Z
 
-**Captured at:** `2026-12-08T09:00:29Z`  
+**Captured at:** `2026-12-10T11:50:15Z`  
 **Source branch:** `main`  
-**Source HEAD:** `9b9aea290121550354e2cca3f62f13fc8aeec4b0`  
-**Integrated main HEAD:** `9b9aea290121550354e2cca3f62f13fc8aeec4b0`
+**Source HEAD:** `07c553b977a3cda584e127b4a018b64f80c8c649`  
+**Integrated main HEAD:** `07c553b977a3cda584e127b4a018b64f80c8c649`
 
 ## Current repository state
 
-- PR #214 (adversarial recording lifecycle and WAV fault-injection coverage) is merged on this exact main SHA. Its changes add duplicate-OFFHOOK and concurrent-start tests, SIM ownership assertions, and WAV replacement failure preservation checks for both media and SHA-256 sidecar.
-- The post-merge Android CI on main is successful. The Agent System Contracts workflow reached its repository validator and failed only because the benchmark source SHA and context snapshot still pointed to the pre-#214 foundation (`6cb3fccda1655a578bff081e4d64c2e7c733174d`). Its 113 validator unit tests and 9 branch-name tests passed; the failing condition correctly identified four changed foundation paths outside the approved context/benchmark directories: README.md, docs/ROADMAP.md, RecordingServiceStateMachineTest.kt, and WavPcmFileWriterTest.kt.
-- This refresh advances only the approved context snapshot and benchmark source pin to the exact integrated main SHA above. It does not change benchmark tasks, rubric, weights, hard-fail conditions, freshness/ancestry validator, permissions, or product tests.
+- PR #223 is merged on this exact main SHA. The former 14,999-character root `AGENTS.md` is preserved byte-for-byte at `docs/governance/AGENT_OPERATING_CONTRACT.md`; both Git blob SHAs match (`7a7dcb312cf3a8060a1b1f6039a70cafa7c921d8`). The compact root entry point is 4,839 characters, below Bootstrap's 6,500-character ceiling.
+- PR #223 exact-head checks passed on `6eb86a14205e729dded0f8efa807b16c91ece47c`: Android CI and Agent System Contracts both succeeded. Documentation-only Android/emulator execution jobs were skipped, not treated as physical-device evidence.
+- PR #225 is open at `63b88555c505151318e97994dd2b40cb2e7eee0c`. It adds concise root pointers to the Bootstrap Skill catalog and Gateway capability/config/lock files. Android CI run #1634 passed. Agent System Contracts run #561 passed its 113 validator tests and 9 branch-name tests, then correctly rejected the stale context/benchmark source pin because the foundation changed in PR #223.
+- This refresh advances only the approved context snapshot and benchmark `source_head_sha` to the exact integrated main SHA above. It does not change benchmark tasks, rubric, scoring weights, hard-fail conditions, freshness/ancestry validator, permissions, or product tests.
+- The target does not yet have the Bootstrap Skill catalog or Gateway-owned installation files on main; these remain pending the later combined GH-021 adoption PR. The root pointers in PR #225 are forward references for that reviewed installation, not evidence that the files are already installed.
 - The local-first Android app and provider-neutral SDK foundation remain integrated. Physical two-way cellular audio evidence remains unverified; emulator/CI evidence is software evidence only. No public APK or SDK release is claimed. Production signing/publication remains a separate owner-authorized action.
-- No open PRs or open issues were returned by the live repository search at refresh. PR #214 is merged; do not infer physical-device acceptance or release authorization from this maintenance fix.
 
 ## Refresh and evidence rules
 
-The benchmark `source_head_sha` and this document's **Source HEAD** must match exactly. That source SHA must be an ancestor of the PR base, and the base-to-source diff must contain no changes outside `agent-system/context/` and `agent-system/benchmarks/`. Keep the benchmark rubric, scoring weights, privacy rules, role grants and hard-fail conditions unchanged.
+The benchmark `source_head_sha` and this document's **Source HEAD** must match exactly. That source SHA must be an ancestor of the PR base, and the base-to-source diff must contain no changes outside `agent-system/context/` and `agent-system/benchmarks/`. Keep the benchmark rubric, scoring weights, hard-fail conditions, privacy rules, role grants and product tests unchanged.
 
 More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations if the main SHA, issues, PRs, branches, workflows or relevant repository state changes. Exact-head PR checks, mainline push checks, skipped jobs and physical acceptance must remain distinct. Historical snapshot material below is retained for audit only and is superseded by this current section.
 
