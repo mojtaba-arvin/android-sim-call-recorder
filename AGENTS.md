@@ -23,6 +23,10 @@ Also read the applicable canonical procedures before changing the corresponding 
 - Before consequential or privileged GitHub operations, read [`.github/agent-capabilities.md`](.github/agent-capabilities.md), [`.github/agent-gateway.json`](.github/agent-gateway.json), [`.github/agent-gateway-skill.json`](.github/agent-gateway-skill.json), and [`.github/agent-capability-status.md`](.github/agent-capability-status.md). Follow the pinned Gateway routing and authorization contract; do not silently substitute direct API or CLI mutations when Gateway is required.
 - Keep the full Gateway routing contract in `.github/agent-capabilities.md`; do not duplicate it here.
 
+## GitHub Issue title convention
+
+Every new issue title MUST use this exact form: `<type>(<scope>): <short, clear description>`. The full allowed-type, scope, and examples contract is preserved in [the relocated operating contract](docs/governance/AGENT_OPERATING_CONTRACT.md).
+
 ## Non-negotiable safety summary
 
 - Preserve the product distinction between a selectable capture strategy and verified two-way cellular audio support. Never overstate evidence.
