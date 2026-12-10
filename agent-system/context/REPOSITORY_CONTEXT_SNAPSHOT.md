@@ -2,24 +2,26 @@
 
 **Captured on:** `2026-12-10`  
 **Source branch:** `main`  
-**Source HEAD:** `4e652f4de10dfd0bb666998bb7e63c9d49fc2480`  
-**Integrated main HEAD:** `4e652f4de10dfd0bb666998bb7e63c9d49fc2480`
+**Source HEAD:** `a4f9a5b206caee252f763cfcf246b63ff2dea5ce`  
+**Integrated main HEAD:** `a4f9a5b206caee252f763cfcf246b63ff2dea5ce`
 
 ## Current repository state
 
-- PR #229 merged into `main` at `e119d881712f448ed07b09fcc582425cfe21ef8f`. Its exact-head Agent System Contracts run #48542427286 and Android CI run #48542427089 both completed successfully.
-- Root `AGENTS.md` is 5,952 characters and now declares the exact issue-title grammar required by Bootstrap GH-021: `<type>(<scope>): <short, clear description>`. The full allowed-type/scope contract remains in `docs/governance/AGENT_OPERATING_CONTRACT.md`; that preserved file remains byte-for-byte unchanged.
-- Issue #230 is the follow-up context refresh. This snapshot and `agent-system/benchmarks/v1/tasks.json` are advanced to the exact integrated main SHA above; the historical archive, benchmark tasks, rubric, weights, hard-fail conditions, freshness/ancestry rules, privacy rules, role grants, and product tests are preserved.
-- Bootstrap immutable source candidate: `mojtaba-arvin/github-repository-bootstrap@096f5ca04ec6ffdd53940f9bbfd146ae3082d9d5`. It is a full commit SHA and the current source selected for GH-021 adoption work.
-- At that Bootstrap source commit, `.github/agent-gateway.json` and `.github/agent-gateway-skill.json` pin `mojtaba-arvin/github-agent-gateway@4e860a14efc0376661e05930d1394481d61162fd`, Skill version `0.1.0-dev.19`. This is an immutable historical pin, not proof that the Gateway commit has current GH-021 acceptance for this consumer.
-- Gateway Issue #1740 tracks the narrowly scoped App-backed commit-history transport fix. Its implementation is proposed in PR #1750 and remains unmerged at this capture. The currently pinned Gateway commit predates that fix; do not run Apply against it. A new reviewed Gateway source pin and exact qualification are required before Composite Preview/Apply.
-- Bootstrap and Gateway installation files are not yet present on this destination's `main`. Root `AGENTS.md` pointers are forward references, not proof of installation. No adoption manifest, composite Preview digest, Apply result, issue-linked adoption PR, or post-merge managed-file read-back is claimed.
-- Existing Android product and governance invariants remain unchanged: fail-closed privileged Shizuku capture, explicit consent/disclosure, foreground notification, app-private storage, data minimization, public SDK boundary, explicit Room migrations, recoverable WAV metadata, and evidence-based release gates.
+- PR #229 merged the root issue-title contract declaration into `main`. PR #231 then completed Issue #230's context refresh. Its exact-head Android CI run #48602923913 and Agent System Contracts run #48602923763 both succeeded; merge commit is `a4f9a5b206caee252f763cfcf246b63ff2dea5ce`.
+- Root `AGENTS.md` is 5,952 characters and declares the exact issue-title grammar required by Bootstrap GH-021: `<type>(<scope>): <short, clear description>`. The complete allowed-type/scope contract remains in `docs/governance/AGENT_OPERATING_CONTRACT.md`; that repository-owned file is preserved.
+- Current immutable Bootstrap GH-021 source: `mojtaba-arvin/github-repository-bootstrap@810b970fa14fffd0ecef4514a656e3d43bf49e88` (VERSION `0.1.0-dev.6`). Bootstrap PR #372 removed the unsupported GraphQL `orderBy` argument from the mandatory destination Commit Identity history query; author and committer identity verification remains mandatory and fail-closed.
+- Gateway GH-021 source pin now accepts only Bootstrap SHA `810b970fa14fffd0ecef4514a656e3d43bf49e88`. Gateway PR #1789 merged this pin update at `4eec4bd9811b168f6d97780e09ac9305bccbeae6`; exact-head Gateway Policy run #48603403974 passed Policy Tests, Branch Name, Commit Messages, and PR Gate.
+- Gateway App-backed identity-history adapter is merged via PR #1750 at `e61ea400c35452c83ba18c1aa5143449ef9bd3d0`. It translates only the corrected exact `history(first:100)` query to target-scoped REST `GET /commits?per_page=100`, preserves author/committer identity fields, and rejects the retired query containing `orderBy`. Exact-head run #48603921180 passed all four Gateway policy jobs. Gateway Issue #1740 is closed.
+- The Gateway Child installation pin remains `mojtaba-arvin/github-agent-gateway@4e860a14efc0376661e05930d1394481d61162fd`, Skill version `0.1.0-dev.19`, as declared by the immutable Bootstrap source. GH-022 qualification for this exact child pin and this target succeeded in Gateway Issue #1783. Its attestation digest is `df0f9b63926612ed9db2321ba8bfcf1012127f70c2bde2634940fc9f5df91cd5`; the target installation and Apply permission subset were verified.
+- Current Gateway control-plane main is `e61ea400c35452c83ba18c1aa5143449ef9bd3d0`, VERSION `0.1.0-dev.21`. Gateway Issue #1781 and PR #1789 completed the GH-021 source-pin update; the child Skill pin remains intentionally separate.
+- Historical target Preview #1450 used Bootstrap source `3cf7d42c310f4a708e849321cfc830228b6f3072` and destination base `e7b6a7114c45db2bb46a99654b95eb8cbe680fa2`; it was READY but is obsolete. Its Apply request #1461 stopped at `DESTINATION_ISSUE_TITLE_CONTRACT_UNSUPPORTED` with `writes_performed=false`. PR #229 corrected the root issue-title declaration. Do not reuse the old digest or base SHA.
+- No current-source GH-021 Composite Preview or Apply has yet been run against the current destination base. No adoption tracking Issue, adoption branch/commit, adoption PR, or installed Gateway/Bootstrap files are claimed on `main`.
+- Android product and governance invariants remain unchanged: fail-closed privileged Shizuku capture, explicit consent/disclosure, foreground notification, app-private storage, data minimization, public SDK boundary, explicit Room migrations, recoverable WAV metadata, and evidence-based release gates.
 - Physical two-way cellular-audio evidence remains unverified. Emulator/CI results are software evidence only. No public APK/SDK release or production signing/publication is claimed.
 
 ## Refresh and evidence rules
 
-The benchmark `source_head_sha` and this document's **Source HEAD** must match exactly. The source SHA must be an ancestor of the PR base, and the base-to-source diff must contain no changes outside `agent-system/context/` and `agent-system/benchmarks/`. Keep the benchmark rubric, scoring weights, hard-fail conditions, privacy rules, role grants, and product tests unchanged.
+The benchmark `source_head_sha` and this document's **Source HEAD** must match exactly. The source SHA must be an ancestor of the PR base, and the base-to-source diff must contain no changes outside `agent-system/context/` and `agent-system/benchmarks/`. Keep the benchmark rubric, scoring weights, hard-fail conditions, freshness/ancestry validation, privacy rules, role grants, and product tests unchanged.
 
 Refresh this snapshot before future mutations whenever the main SHA, issues, PRs, branches, workflows, or relevant repository state changes. Exact-head PR checks, mainline push checks, skipped jobs, and physical acceptance remain distinct. Historical snapshot material below is retained for audit only and is superseded by this current section.
 
