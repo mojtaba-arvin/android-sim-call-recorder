@@ -2,28 +2,43 @@
 
 **Captured on:** `2026-12-10`  
 **Source branch:** `main`  
-**Source HEAD:** `a4f9a5b206caee252f763cfcf246b63ff2dea5ce`  
-**Integrated main HEAD:** `a4f9a5b206caee252f763cfcf246b63ff2dea5ce`
+**Source HEAD:** `ce580596692b3b277c1a36621a58be87a6dd22fb`  
+**Integrated main HEAD:** `ce580596692b3b277c1a36621a58be87a6dd22fb`
 
-## Current repository state
+## Current repository and Bootstrap adoption state
 
-- PR #229 merged the root issue-title contract declaration into `main`. PR #231 then completed Issue #230's context refresh. Its exact-head Android CI run #48602923913 and Agent System Contracts run #48602923763 both succeeded; merge commit is `a4f9a5b206caee252f763cfcf246b63ff2dea5ce`.
-- Root `AGENTS.md` is 5,952 characters and declares the exact issue-title grammar required by Bootstrap GH-021: `<type>(<scope>): <short, clear description>`. The complete allowed-type/scope contract remains in `docs/governance/AGENT_OPERATING_CONTRACT.md`; that repository-owned file is preserved.
-- Current immutable Bootstrap GH-021 source: `mojtaba-arvin/github-repository-bootstrap@810b970fa14fffd0ecef4514a656e3d43bf49e88` (VERSION `0.1.0-dev.6`). Bootstrap PR #372 removed the unsupported GraphQL `orderBy` argument from the mandatory destination Commit Identity history query; author and committer identity verification remains mandatory and fail-closed.
-- Gateway GH-021 source pin now accepts only Bootstrap SHA `810b970fa14fffd0ecef4514a656e3d43bf49e88`. Gateway PR #1789 merged this pin update at `4eec4bd9811b168f6d97780e09ac9305bccbeae6`; exact-head Gateway Policy run #48603403974 passed Policy Tests, Branch Name, Commit Messages, and PR Gate.
-- Gateway App-backed identity-history adapter is merged via PR #1750 at `e61ea400c35452c83ba18c1aa5143449ef9bd3d0`. It translates only the corrected exact `history(first:100)` query to target-scoped REST `GET /commits?per_page=100`, preserves author/committer identity fields, and rejects the retired query containing `orderBy`. Exact-head run #48603921180 passed all four Gateway policy jobs. Gateway Issue #1740 is closed.
-- The Gateway Child installation pin remains `mojtaba-arvin/github-agent-gateway@4e860a14efc0376661e05930d1394481d61162fd`, Skill version `0.1.0-dev.19`, as declared by the immutable Bootstrap source. GH-022 qualification for this exact child pin and this target succeeded in Gateway Issue #1783. Its attestation digest is `df0f9b63926612ed9db2321ba8bfcf1012127f70c2bde2634940fc9f5df91cd5`; the target installation and Apply permission subset were verified.
-- Current Gateway control-plane main is `e61ea400c35452c83ba18c1aa5143449ef9bd3d0`, VERSION `0.1.0-dev.21`. Gateway Issue #1781 and PR #1789 completed the GH-021 source-pin update; the child Skill pin remains intentionally separate.
-- Historical target Preview #1450 used Bootstrap source `3cf7d42c310f4a708e849321cfc830228b6f3072` and destination base `e7b6a7114c45db2bb46a99654b95eb8cbe680fa2`; it was READY but is obsolete. Its Apply request #1461 stopped at `DESTINATION_ISSUE_TITLE_CONTRACT_UNSUPPORTED` with `writes_performed=false`. PR #229 corrected the root issue-title declaration. Do not reuse the old digest or base SHA.
-- No current-source GH-021 Composite Preview or Apply has yet been run against the current destination base. No adoption tracking Issue, adoption branch/commit, adoption PR, or installed Gateway/Bootstrap files are claimed on `main`.
-- Android product and governance invariants remain unchanged: fail-closed privileged Shizuku capture, explicit consent/disclosure, foreground notification, app-private storage, data minimization, public SDK boundary, explicit Room migrations, recoverable WAV metadata, and evidence-based release gates.
-- Physical two-way cellular-audio evidence remains unverified. Emulator/CI results are software evidence only. No public APK/SDK release or production signing/publication is claimed.
+- Bootstrap adoption is complete on `main`. Target tracking Issue #234 is closed; adoption PR #235 is merged at `ce580596692b3b277c1a36621a58be87a6dd22fb`.
+- PR #235 exact head: `e98af487c5b7384fa13793f7dd26c0ef42e1483c`; base: `accb686aa2648c82f175db2b2d22f92f658e5961`; exact-head Android CI run #48605754049 passed. The PR changed 56 files, all added; no existing application or policy file was modified. Merge commit tree exactly matches the verified PR head tree.
+- Composite Preview was Gateway Issue #1804: READY with Bootstrap source `mojtaba-arvin/github-repository-bootstrap@810b970fa14fffd0ecef4514a656e3d43bf49e88`, destination base `accb686aa2648c82f175db2b2d22f92f658e5961`, plan digest `4d5bde987168019179d5130a19f8dc508f664720da0616443c58cf4d72a87c95`.
+- Apply was Gateway Issue #1809. It created Issue #234 and PR #235 with the exact Preview source/base/digest. Gateway returned `PULL_REQUEST_CREATED`, `read_back_verified=true`, and 56 verified paths. Gateway Apply Issue #1809 is closed.
+- Current `bootstrap-manifest.json` blob SHA: `f68d4d8f5d00cc0bb18660151a100c1c0690cb89`. Post-merge read-back confirms the manifest blob is identical to PR #235's verified head and the main Git tree equals the PR head tree.
+- Manifest schema version is 2 with 73 ownership entries: 52 `bootstrap-managed`, 17 `repository-owned`, 1 `owner-managed`, and 3 `externally-managed`. The 56 PR additions are 52 Bootstrap-managed files, 3 Gateway Child files, and the manifest. The 17 repository-owned entries and the single owner-managed entry were excluded from the write set. Root `AGENTS.md` remains repository-owned and unchanged.
+- Manifest `verification.state` remains `NOT_VERIFIED` with `last_verified_at=null`. This is intentional: it does not negate the transaction's verified file read-back, but no separate product/physical acceptance evidence is claimed. Do not mark the manifest `VERIFIED` solely because adoption and CI passed.
+- The previous pre-PR #229 Preview #1450 / Apply #1461 attempt is historical only. It used Bootstrap source `3cf7d42c310f4a708e849321cfc830228b6f3072` and base `e7b6a7114c45db2bb46a99654b95eb8cbe680fa2`; Apply stopped at `DESTINATION_ISSUE_TITLE_CONTRACT_UNSUPPORTED` with `writes_performed=false`. Do not reuse its digest or source.
+
+## Immutable source and Gateway identity
+
+- Current immutable Bootstrap source: `810b970fa14fffd0ecef4514a656e3d43bf49e88`, VERSION `0.1.0-dev.6`. Bootstrap PR #372 removed the unsupported GraphQL `orderBy` argument from the mandatory Commit Identity history query; identity verification remains mandatory and fail-closed.
+- Gateway GH-021 source pin is `810b970fa14fffd0ecef4514a656e3d43bf49e88`. Gateway PR #1789 merged the source-pin update at `4eec4bd9811b168f6d97780e09ac9305bccbeae6`; Gateway PR #1750 merged the App-backed exact-query REST adapter at `e61ea400c35452c83ba18c1aa5143449ef9bd3d0`. Both exact-head Gateway policy runs passed; Gateway Issue #1740 and #1781 are closed.
+- Installed Gateway Child pin is intentionally separate: `mojtaba-arvin/github-agent-gateway@4e860a14efc0376661e05930d1394481d61162fd`, Skill version `0.1.0-dev.19`. The target manifest records this exact immutable child pin and App ID `6081322`.
+- GH-022 qualification for GH-021 Apply permissions (contents/write, workflows/write, issues/write, pull_requests/write) succeeded in Gateway Issue #1783; attestation digest `df0f9b63926612ed9db2321ba8bfcf1012127f70c2bde2634940fc9f5df91cd5`.
+- GH-022 qualification for GH-001 workflow dispatch (actions/write, contents/read) succeeded in Gateway Issue #1824; attestation digest `1637c08a00fd08469bf9d080e056c3a754df79e6508911e8e30fc47cbbe69722`. Both qualification issues are closed. The Gateway App installation has the permissions required for the pinned Child capabilities.
+- Current Gateway control-plane main at adoption completion: `e61ea400c35452c83ba18c1aa5143449ef9bd3d0`, VERSION `0.1.0-dev.21`. Do not confuse this control-plane main SHA with the pinned Child bundle SHA `4e860a14...`.
+- The target's `.github/agent-policy.json` keeps trusted actor IDs empty and enables only `inspect`, `test`, and `build` task types. No actor was implicitly granted privileged task access.
+- `.github/workflows/template-update.yml` is dispatched through the central Gateway App. Its target-runner uses the ephemeral, repository-scoped `GITHUB_TOKEN` for the local template-update PR creation step; that token is not used as the Gateway dispatch identity and no App private key or per-repository secret is installed.
+
+## Preserved product and governance invariants
+
+- Root `AGENTS.md` remains 5,952 characters and retains the canonical issue-title contract. `docs/governance/AGENT_OPERATING_CONTRACT.md`, `docs/PRODUCT_DIRECTION_2026-12.md`, and Android CI/Release workflows were unchanged by adoption.
+- Existing Android application, SDK, Shizuku authorization, explicit consent/disclosure, foreground notification, app-private storage, data minimization, Room migration, WAV recovery, and release safeguards remain repository-owned and unchanged.
+- Branch ruleset requires Android CI / Required checks and zero approving reviews; no independent human approval gate is configured. No repository settings, secrets, branch protections, collaborators, or App installations were changed by PR #235.
+- Android CI passed on the exact adoption PR head. Emulator/CI results are software evidence only; physical two-way cellular-audio compatibility remains unverified. No public APK/SDK release or production signing/publication is claimed.
 
 ## Refresh and evidence rules
 
 The benchmark `source_head_sha` and this document's **Source HEAD** must match exactly. The source SHA must be an ancestor of the PR base, and the base-to-source diff must contain no changes outside `agent-system/context/` and `agent-system/benchmarks/`. Keep the benchmark rubric, scoring weights, hard-fail conditions, freshness/ancestry validation, privacy rules, role grants, and product tests unchanged.
 
-Refresh this snapshot before future mutations whenever the main SHA, issues, PRs, branches, workflows, or relevant repository state changes. Exact-head PR checks, mainline push checks, skipped jobs, and physical acceptance remain distinct. Historical snapshot material below is retained for audit only and is superseded by this current section.
+Refresh this snapshot before future mutations whenever main SHA, issues, PRs, branches, workflows, or relevant repository state changes. Exact-head PR checks, mainline push checks, skipped jobs, transaction read-back, product verification, and physical acceptance remain distinct. Historical snapshot material below is retained for audit only and is superseded by this current section.
 
 ---
 ## Historical snapshot archive (superseded)
