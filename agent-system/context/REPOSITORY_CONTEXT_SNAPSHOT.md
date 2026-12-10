@@ -1,17 +1,18 @@
-# Exact context refresh — 2026-12-10T11:50:15Z
+# Exact context refresh — 2026-12-10T11:52:34Z
 
-**Captured at:** `2026-12-10T11:50:15Z`  
+**Captured at:** `2026-12-10T11:52:34Z`  
 **Source branch:** `main`  
-**Source HEAD:** `07c553b977a3cda584e127b4a018b64f80c8c649`  
-**Integrated main HEAD:** `07c553b977a3cda584e127b4a018b64f80c8c649`
+**Source HEAD:** `a7a12f1107b3b0b22703d5e58ca73db52ea60db8`  
+**Integrated main HEAD:** `a7a12f1107b3b0b22703d5e58ca73db52ea60db8`
 
 ## Current repository state
 
-- PR #223 is merged on this exact main SHA. The former 14,999-character root `AGENTS.md` is preserved byte-for-byte at `docs/governance/AGENT_OPERATING_CONTRACT.md`; both Git blob SHAs match (`7a7dcb312cf3a8060a1b1f6039a70cafa7c921d8`). The compact root entry point is 4,839 characters, below Bootstrap's 6,500-character ceiling.
-- PR #223 exact-head checks passed on `6eb86a14205e729dded0f8efa807b16c91ece47c`: Android CI and Agent System Contracts both succeeded. Documentation-only Android/emulator execution jobs were skipped, not treated as physical-device evidence.
-- PR #225 is open at `63b88555c505151318e97994dd2b40cb2e7eee0c`. It adds concise root pointers to the Bootstrap Skill catalog and Gateway capability/config/lock files. Android CI run #1634 passed. Agent System Contracts run #561 passed its 113 validator tests and 9 branch-name tests, then correctly rejected the stale context/benchmark source pin because the foundation changed in PR #223.
+- PR #223 merged at `07c553b977a3cda584e127b4a018b64f80c8c649`. The former 14,999-character root `AGENTS.md` is preserved byte-for-byte at `docs/governance/AGENT_OPERATING_CONTRACT.md`; both Git blob SHAs match (`7a7dcb312cf3a8060a1b1f6039a70cafa7c921d8`).
+- PR #225 merged on this exact main SHA. Root `AGENTS.md` is 5,673 characters and contains mandatory pointers to the Bootstrap Skill catalog, Gateway capability contract, immutable Gateway config/Skill lock, and capability status. The full Gateway routing contract remains outside root.
+- PR #225 exact-head checks passed on `2631a9a4ef80f9550aaba806585079021e5d61e9`: Agent System Contracts run #562 and Android CI run #1635 succeeded. Documentation-only SDK/app/emulator jobs were skipped, not treated as physical-device evidence.
 - This refresh advances only the approved context snapshot and benchmark `source_head_sha` to the exact integrated main SHA above. It does not change benchmark tasks, rubric, scoring weights, hard-fail conditions, freshness/ancestry validator, permissions, or product tests.
-- The target does not yet have the Bootstrap Skill catalog or Gateway-owned installation files on main; these remain pending the later combined GH-021 adoption PR. The root pointers in PR #225 are forward references for that reviewed installation, not evidence that the files are already installed.
+- Bootstrap Skill and Gateway installation files are still pending on this target's main branch. The current root pointers are forward references; they are not evidence that the files or a live Gateway installation already exist. Combined GH-021 Preview/Apply and target read-back remain pending.
+- The current Bootstrap release candidate is `v0.1.0-dev.3` at `3cf7d42c310f4a708e849321cfc830228b6f3072`; Gateway main has pinned that legacy GH-021 source. The target App-backed GH-022 qualification and GH-021 live acceptance have not yet been completed for this consumer.
 - The local-first Android app and provider-neutral SDK foundation remain integrated. Physical two-way cellular audio evidence remains unverified; emulator/CI evidence is software evidence only. No public APK or SDK release is claimed. Production signing/publication remains a separate owner-authorized action.
 
 ## Refresh and evidence rules
