@@ -13,6 +13,8 @@ Also read the applicable canonical procedures before changing the corresponding 
 - [Branch naming](docs/governance/branch-naming.md): exact branch grammar, issue linkage, and legacy-ref handling.
 - [Commit message policy](docs/commit-message-policy.md): commit subject and PR-title contract.
 - [Engineering execution policy](docs/ENGINEERING_EXECUTION_POLICY.md): repository-specific implementation and validation lessons.
+- [R&D agent charter](docs/RD_AGENT_CHARTER.md) and [task contract](docs/RD_AGENT_TASK_CONTRACT.md): canonical R&D roles, boundaries, and session contract.
+- [GitHub tool capability inventory](agent-system/tooling/GITHUB_TOOL_CAPABILITY_INVENTORY.md) and [capability map](agent-system/tooling/github-capability-map.v1.json): required sources before changing agent tool grants.
 
 ## Non-negotiable safety summary
 
