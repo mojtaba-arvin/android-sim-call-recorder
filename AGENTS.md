@@ -14,13 +14,14 @@ Also read the applicable canonical procedures before changing the corresponding 
 - [Commit message policy](docs/commit-message-policy.md): commit subject and PR-title contract.
 - [Engineering execution policy](docs/ENGINEERING_EXECUTION_POLICY.md): repository-specific implementation and validation lessons.
 
+- [R&D agent charter](docs/RD_AGENT_CHARTER.md) and [task contract](docs/RD_AGENT_TASK_CONTRACT.md): canonical R&D roles, boundaries, and session contract.
+- [GitHub tool capability inventory](agent-system/tooling/GITHUB_TOOL_CAPABILITY_INVENTORY.md) and [capability map](agent-system/tooling/github-capability-map.v1.json): required sources before changing agent tool grants.
+
 ## Skills and Gateway routing
 
 - Public Bootstrap Skill catalog: read [`.agents/skills/README.md`](.agents/skills/README.md) and load only Skills whose explicit triggers match the task. Local repository safety and governance remain authoritative.
 - Before consequential or privileged GitHub operations, read [`.github/agent-capabilities.md`](.github/agent-capabilities.md), [`.github/agent-gateway.json`](.github/agent-gateway.json), [`.github/agent-gateway-skill.json`](.github/agent-gateway-skill.json), and [`.github/agent-capability-status.md`](.github/agent-capability-status.md). Follow the pinned Gateway routing and authorization contract; do not silently substitute direct API or CLI mutations when Gateway is required.
 - Keep the full Gateway routing contract in `.github/agent-capabilities.md`; do not duplicate it here.
-- [R&D agent charter](docs/RD_AGENT_CHARTER.md) and [task contract](docs/RD_AGENT_TASK_CONTRACT.md): canonical R&D roles, boundaries, and session contract.
-- [GitHub tool capability inventory](agent-system/tooling/GITHUB_TOOL_CAPABILITY_INVENTORY.md) and [capability map](agent-system/tooling/github-capability-map.v1.json): required sources before changing agent tool grants.
 
 ## Non-negotiable safety summary
 
