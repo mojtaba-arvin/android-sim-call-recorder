@@ -1,18 +1,21 @@
-# Exact context refresh — 2026-12-10T11:52:34Z
+# Exact context refresh — 2026-12-10T12:09:38Z
 
-**Captured at:** `2026-12-10T11:52:34Z`  
+**Captured at:** `2026-12-10T12:09:38Z`  
 **Source branch:** `main`  
-**Source HEAD:** `a7a12f1107b3b0b22703d5e58ca73db52ea60db8`  
-**Integrated main HEAD:** `a7a12f1107b3b0b22703d5e58ca73db52ea60db8`
+**Source HEAD:** `4e652f4de10dfd0bb666998bb7e63c9d49fc2480`  
+**Integrated main HEAD:** `4e652f4de10dfd0bb666998bb7e63c9d49fc2480`
 
 ## Current repository state
 
 - PR #223 merged at `07c553b977a3cda584e127b4a018b64f80c8c649`. The former 14,999-character root `AGENTS.md` is preserved byte-for-byte at `docs/governance/AGENT_OPERATING_CONTRACT.md`; both Git blob SHAs match (`7a7dcb312cf3a8060a1b1f6039a70cafa7c921d8`).
-- PR #225 merged on this exact main SHA. Root `AGENTS.md` is 5,673 characters and contains mandatory pointers to the Bootstrap Skill catalog, Gateway capability contract, immutable Gateway config/Skill lock, and capability status. The full Gateway routing contract remains outside root.
-- PR #225 exact-head checks passed on `2631a9a4ef80f9550aaba806585079021e5d61e9`: Agent System Contracts run #562 and Android CI run #1635 succeeded. Documentation-only SDK/app/emulator jobs were skipped, not treated as physical-device evidence.
+- PR #225 and PR #227 merged the Skill/Gateway pointers and sequential context snapshot refresh. Root `AGENTS.md` now contains the mandatory Skill catalog, Gateway capability/config/lock/status pointers, and is still below the 6,500-character Bootstrap ceiling.
+- PR #229 merged at this exact main SHA. Root `AGENTS.md` is 5,952 characters and includes the compact `<type>(<scope>): <short, clear description>` issue-title declaration required by Bootstrap's destination preflight. The complete local title policy remains in the byte-for-byte preserved operating contract.
+- PR #229 exact-head checks passed on `e119d881712f448ed07b09fcc582425cfe21ef8f`: Agent System Contracts run #566 and Android CI run #1640 succeeded. Android/SDK/emulator jobs were skipped for documentation-only scope, not treated as physical-device evidence.
 - This refresh advances only the approved context snapshot and benchmark `source_head_sha` to the exact integrated main SHA above. It does not change benchmark tasks, rubric, scoring weights, hard-fail conditions, freshness/ancestry validator, permissions, or product tests.
-- Bootstrap Skill and Gateway installation files are still pending on this target's main branch. The current root pointers are forward references; they are not evidence that the files or a live Gateway installation already exist. Combined GH-021 Preview/Apply and target read-back remain pending.
-- The current Bootstrap release candidate is `v0.1.0-dev.3` at `3cf7d42c310f4a708e849321cfc830228b6f3072`; Gateway main has pinned that legacy GH-021 source. The target App-backed GH-022 qualification and GH-021 live acceptance have not yet been completed for this consumer.
+- Bootstrap's approved immutable GH-021 source pin is `v0.1.0-dev.3` at `3cf7d42c310f4a708e849321cfc830228b6f3072`. Bootstrap main later advanced to `3d3283e7e50501757592d93132fe968709ad6473` without a version bump; the Gateway-approved immutable release pin remains the earlier dev.3 source.
+- GH-022 verified the target App installation for `android-sim-call-recorder` with `contents:write`, `workflows:write`, `issues:write`, and `pull_requests:write`. Gateway GH-021 App-backed Preview on the approved Bootstrap pin returned READY with 55 verified source files, 55 absent destination paths, zero conflicts, and Gateway Child READY.
+- The first Apply attempt was blocked before writes because Bootstrap could not see the local issue-title pattern in root `AGENTS.md`; PR #229 adds that exact declaration without changing the detailed policy. The earlier visibility-preflight redaction also performed no writes; Gateway's public visibility fallback was fixed and GH-022 requalification succeeded. The prior Preview digest is stale after PR #229 and must not be reused; rerun Preview on the new base before another Apply.
+- Bootstrap Skill and Gateway installation files are still pending on this target's main branch. Current root pointers are forward references; they are not evidence that the files or a live Gateway installation already exist. Combined GH-021 Preview/Apply and target read-back remain pending.
 - The local-first Android app and provider-neutral SDK foundation remain integrated. Physical two-way cellular audio evidence remains unverified; emulator/CI evidence is software evidence only. No public APK or SDK release is claimed. Production signing/publication remains a separate owner-authorized action.
 
 ## Refresh and evidence rules
