@@ -70,4 +70,4 @@ GitHub Actions uses `gradle/actions/setup-gradle` in `wrapper` mode. That action
 
 ## Google AI Studio
 
-To import and launch the real `:app` module in the AI Studio Android emulator, follow the [canonical Google AI Studio workflow](AI_STUDIO.md) and use the staged [agent prompts](AI_STUDIO_AGENT_PROMPT.md). The initial pass is read-only and must launch the existing app before any visual edits. Do not replace the multi-module Gradle project with a preview-only app or push AI Studio changes directly to `main`.
+See the [AI Studio compatibility boundary](AI_STUDIO.md) before using AI Studio with this repository. Do not use generic GitHub import: the observed workflow rewrote the workspace to React/Vite instead of opening the existing Gradle project. The [agent prompts](AI_STUDIO_AGENT_PROMPT.md) now include a compatibility gate and permit a native Android launch only after preservation of the full multi-module project is verified.
