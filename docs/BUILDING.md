@@ -67,3 +67,7 @@ The production app release variant is intentionally fail-closed and requires the
 ## CI behavior
 
 GitHub Actions uses `gradle/actions/setup-gradle` in `wrapper` mode. That action validates the Wrapper JAR and configures Gradle caching. CI still installs JDK 21 and the exact Android SDK packages above. A successful unit, lint, or emulator run is software/build evidence only; it is not physical cellular-call acceptance.
+
+## Google AI Studio
+
+To import and launch the real `:app` module in the AI Studio Android emulator, follow the [canonical Google AI Studio workflow](AI_STUDIO.md) and use the staged [agent prompts](AI_STUDIO_AGENT_PROMPT.md). The initial pass is read-only and must launch the existing app before any visual edits. Do not replace the multi-module Gradle project with a preview-only app or push AI Studio changes directly to `main`.
