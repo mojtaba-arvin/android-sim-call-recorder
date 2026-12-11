@@ -1,6 +1,6 @@
 # Ghif white-label Android integration decision
 
-- Status: Proposed; implementation is tracked by [#242](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/242) and [#243](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/243).
+- Status: Accepted by product direction; implementation is tracked by [#242](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/242) and [#243](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/243).
 - Scope: reusable Android app packaging and optional Ghif client integration.
 - Owners: Android repository owns the host app, SDK and adapters; Ghif owns server APIs and product data.
 
