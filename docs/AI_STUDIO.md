@@ -1,124 +1,94 @@
-# Google AI Studio workflow
+# Google AI Studio compatibility boundary
 
-**Purpose:** import this canonical repository into Google AI Studio, build and launch the real Android application in the browser emulator, inspect its current UI, and only then make narrowly scoped visual changes.
+**Status: existing-repository import is not validated and must not be attempted through the generic GitHub-import flow.**
 
-**Reviewed:** 2026-12-11. AI Studio capabilities change quickly; recheck the linked official documentation before changing the workflow.
+This repository is a native, multi-module Android Gradle project. The goal is to inspect and improve the real app, not to create a parallel prototype or let an import wizard rewrite the repository as a web application.
 
-## Source of truth
+## Important distinction between AI Studio workflows
 
-Use this repository: `mojtaba-arvin/android-sim-call-recorder`.
+Google AI Studio currently documents two relevant capabilities:
 
-- Default branch: `main`.
-- Android application entry point: `:app`.
-- Gradle root: repository root (`settings.gradle.kts`).
-- This is the real multi-module product, not a visual mock:
-  - `:app` — Compose application, host-app UI, permissions, playback, diagnostics and app integration.
-  - `:callrecorder-sdk` — reusable, provider-neutral recording engine and public SDK.
-  - `:callrecorder-sdk-shizuku` — optional privileged Shizuku provider.
-  - `:sdk-consumer-smoke` and `:sdk-consumer-smoke-shizuku` — independent consumer compile checks.
-- The checked-in Wrapper, version catalog, CI and module graph remain authoritative. Do not replace them with a simplified one-module project.
+1. **Android Build mode** creates native Kotlin/Jetpack Compose Android apps and provides an Android emulator. Google's November 17, 2026 announcement also describes Android CLI integration, Gradle builds, emulator screenshots and support for more complex multi-screen projects.
+2. **Generic GitHub import / web Build workflow** can apply an environment-specific repository rewrite. In the observed attempt for this repository, the workspace executed `/skills/system_skills/github_import_rewrite/SKILL.md`, converted the workspace to React/Vite, and removed Android Gradle project files from that workspace.
 
-Google documents native Android Build mode using Kotlin/Jetpack Compose, a browser-based emulator, multi-file agent edits, GitHub import, and two-way GitHub sync. The Android CLI integration announced in November 2026 is intended to improve Gradle project setup and support more complex Android projects. None of this is a guarantee that every Gradle plugin or dependency in this repository is supported by every AI Studio account or rollout.
+These are not interchangeable. The observed generic GitHub import path is **not a safe or verified way to open this existing Android repository**. Do not repeat that import flow and do not accept its React/Vite rewrite as an Android preview.
 
 Official references:
-- [AI Studio Build mode](https://ai.google.dev/gemini-api/docs/aistudio-build-mode)
+- [Google AI Studio Build mode](https://ai.google.dev/gemini-api/docs/aistudio-build-mode)
 - [Build full-stack Android apps with Gemini in AI Studio (17 Nov 2026)](https://developers.googleblog.com/en/build-full-stack-android-apps-with-gemini-in-google-ai-studio/)
 
-## Import and first launch — do not edit yet
+The Google announcement documents native Android app creation and Android CLI-backed Gradle builds; it does not establish that the generic GitHub import path can faithfully import this existing multi-module Gradle repository. Until Google documents or exposes a verified native Android project-import workflow, treat that capability as unsupported/unverified.
 
-1. Open [Google AI Studio Build](https://aistudio.google.com/apps).
-2. Select the native Android build experience/platform.
-3. Choose **Add files (+) → Import from GitHub** and select `mojtaba-arvin/android-sim-call-recorder`.
-4. Import the canonical repository's default branch (`main`). Do not change the repository default branch to expose a task branch.
-5. Give AI Studio the **First-launch prompt** in [AI_STUDIO_AGENT_PROMPT.md](AI_STUDIO_AGENT_PROMPT.md).
-6. Ask it to sync Gradle, build `:app:assembleDebug`, install/launch the existing app in its emulator, and stop before editing source files.
-7. Inspect the actual current app screens and capture emulator screenshots. If the build or launch fails, collect the first actionable error and stop; do not make speculative toolchain or architecture changes.
+## Canonical repository and source of truth
 
-The documented GitHub import flow does not promise arbitrary branch selection. GitHub two-way sync is documented, but branch-target behavior may vary by current UI/rollout. During the first import and visual review, do not push or sync generated edits to `main`. Before any write-back, confirm the selected target branch in the UI and use a compliant task branch plus PR. If a safe branch target cannot be selected, keep the AI Studio session read-only for this phase and export/review changes through the normal PR workflow rather than writing to the default branch.
+Repository: `mojtaba-arvin/android-sim-call-recorder`, default branch `main`.
 
-## What AI Studio should work on
+- `:app` — actual Compose application.
+- `:callrecorder-sdk` — reusable provider-neutral SDK.
+- `:callrecorder-sdk-shizuku` — optional Shizuku provider.
+- `:sdk-consumer-smoke` and `:sdk-consumer-smoke-shizuku` — independent consumer checks.
+- Root `settings.gradle.kts`, Gradle Wrapper, version catalog, CI and module graph are authoritative.
 
-### Phase 0 — prove the real app launches
+The generic GitHub-import attempt's `/app/applet` workspace is not the GitHub repository. A rewrite in that ephemeral workspace does not prove that the remote repository changed. The canonical GitHub files were independently checked after the reported attempt: `settings.gradle.kts`, `gradlew`, `app/build.gradle.kts`, `callrecorder-sdk/build.gradle.kts` and this document still exist on GitHub. Never sync or push the React/Vite workspace back to this repository.
 
-- Resolve and build the existing root Gradle project.
-- Select the existing `:app` application module and its `debug` variant.
-- Install and launch the app in the browser emulator.
-- Report the exact Gradle task, build result, launched package/application label, emulator/API details if shown, startup exceptions, and screenshots.
-- Do not edit source, Gradle files, manifests, dependencies, application ID, package namespace, or CI during this phase.
+## Safe AI Studio usage
 
-The existing project already defines `:app:assembleDebug` as a CI build target and runs Compose UI instrumentation on API 24, 26, and 35. This is the repository's baseline, not proof that AI Studio has successfully imported or launched it. The production `release` build is intentionally fail-closed on signing inputs; use `debug` only. Never request, generate, or embed production signing material.
+Use AI Studio's **native Android Build mode** for new Android-native projects or isolated experiments only. Do not select generic GitHub import for this existing repository. Do not connect its GitHub sync to the canonical repository unless Google provides a documented native Gradle-project import path and we verify it on a disposable, non-writing session first.
 
-### Phase 1 — visual inspection with the owner
+For this existing app, a valid workflow must satisfy all of these conditions before it is considered supported:
 
-Inspect the app as it exists before proposing changes:
+1. Preserve the root Gradle project and every existing module.
+2. Build the actual `:app:assembleDebug` target with the checked-in Wrapper.
+3. Install and launch the actual app in an Android emulator.
+4. Capture screenshots from the running app.
+5. Make no changes to source, Gradle, manifests, dependencies, application ID, namespace, CI or signing during the initial visual inspection.
+6. Keep any later code changes on an issue-linked task branch and merge only through reviewed PRs and exact-head CI.
 
-- Recordings: empty state, list layout, search/filter/sort controls.
-- Imported audio: local import/library state and empty state.
-- Player: playback UI and unavailable/empty states.
-- Settings: capture strategy, permissions, Shizuku state, storage settings.
-- Diagnostics: SIM slots, call-state, audio routes, and Shizuku status.
+If AI Studio cannot meet these conditions without a rewrite, stop. Do not create a single-module replacement, React/Vite shell, mock application, or second repository to work around the limitation.
 
-Some screens or controls may depend on Android permissions, telephony/SIM hardware, an installed Shizuku service, or real recordings. In the emulator these may be unavailable. Show accurate unavailable/empty states; do not invent successful device capability, real call records, or capture results. Do not trigger recording during visual review.
+## What the real-app visual review must cover
 
-Provide screenshots and a concise visual audit (layout, hierarchy, contrast, typography, spacing, navigation, accessibility, loading/empty/error states). Wait for the owner to choose the changes before implementing visual redesign.
+Once a compatible native Gradle workspace/emulator is available, first launch the unchanged app and inspect:
 
-### Phase 2 — bounded visual iteration
+- Recordings: empty state, list, search/filter/sort.
+- Imported audio: local library and empty state.
+- Player: playback and unavailable states.
+- Settings: capture strategy, permissions, Shizuku and storage.
+- Diagnostics: SIM slots, call state, audio routes and Shizuku status.
 
-After the owner approves a visual change, prefer changes in:
-- `app/src/main/java/com/mojtaba/simcallrecorder/ui/**`
-- `app/src/main/res/**`
-- narrowly scoped UI tests and debug-only preview fixtures, when necessary.
+Emulator limitations must be shown as unavailable states, not fabricated capabilities. Do not start recordings or infer real cellular audio support from an emulator screenshot.
 
-The current `MainActivity.kt` also coordinates permissions, SDK state, imports/exports, lifecycle and capture actions. Treat it as integration/business logic, not a free-form design file. Do not refactor it just to make AI Studio edits easier. Extract UI only with a focused issue, tests, and review of the affected behavior.
+## AI Studio's intended role after compatibility is proven
 
-If deterministic sample content is needed for a screenshot, keep it debug-only, visibly identify it as demo data, avoid persisting it, and ensure it cannot invoke recording, telephony, Shizuku, export, or network operations. Prefer the actual empty state for the first review.
+AI Studio may assist with:
+- Compose layout and component iteration;
+- typography, spacing, color, accessibility and navigation polish;
+- visual review using screenshots from the running app;
+- focused UI tests and small UI-only changes.
 
-## Protected architecture and explicit non-goals
+It must not own or casually rewrite:
+- recording engine or SDK/provider contracts;
+- Shizuku integration or privilege boundaries;
+- permissions, consent, disclosure, foreground service or capture lifecycle;
+- local data/privacy behavior;
+- standalone/Ghif product identity, signing or release configuration;
+- backend, OTP, sessions, device registry, telemetry, push or Remote Vault architecture.
 
-AI Studio is a UI implementation assistant here, not the owner of the product architecture.
+Prefer `app/src/main/java/com/mojtaba/simcallrecorder/ui/**` and `app/src/main/res/**` for approved UI-only work. `MainActivity.kt` also coordinates permissions, SDK state, imports/exports, lifecycle and capture actions; do not refactor it for agent convenience.
+
+## Safe route to first visual evidence
+
+Until a native AI Studio import path is verified, use the repository's existing Gradle/Android CI as the trustworthy build baseline. A future screenshot workflow should run the real app on an Android emulator, capture screenshots from the actual installed package, publish them as CI artifacts, and avoid changing product source. Do not claim that such screenshots exist until the workflow has produced and attached them.
+
+A successful CI build/emulator test is software evidence only. It does not prove physical-device telephony, Shizuku availability, call-audio capture, legal consent, production signing or release readiness.
+
+## Prohibited recovery actions
 
 Never:
-- create a second repository, parallel application, or duplicate mock UI;
-- replace the root multi-module Gradle project with a single-module projection;
-- add Firebase, Firebase Authentication, Firestore, Firebase AI Logic, a new backend, or automatic cloud provisioning;
-- add OTP, account/session, device-registry, telemetry, push, or Remote Vault implementations;
-- modify `:callrecorder-sdk`, `:callrecorder-sdk-shizuku`, their public APIs, provider selection, capture lifecycle, or Shizuku privilege behavior for visual convenience;
-- change recording consent, visible disclosure, foreground notification, app-private storage, privacy/data-minimization, or fail-closed capture behavior;
-- add permissions, change the application ID/namespace, or change signing/release settings without a dedicated reviewed issue;
-- claim emulator UI, mocked state, a generated WAV, or a successful build proves cellular call-audio capture or physical-device compatibility;
-- push directly to `main`, bypass CI, weaken tests, or accept an unreviewed bulk sync.
-
-### White-label boundary
-
-Issue [#242](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/242) defines the planned `standalone` and `ghif` variants. Until that implementation is complete and verified:
-- preserve the existing standalone package identity, label, icon, resources and behavior;
-- do not create an AI-Studio-only Ghif identity or change production branding;
-- keep Ghif-specific host adapters separate from the provider-neutral SDK and Shizuku provider;
-- do not package secrets. Public configuration is not a credential.
-
-## Failure handling and compatibility changes
-
-If AI Studio cannot import, sync, build, install or launch the real project:
-
-1. Report the exact failing stage and first actionable error, with the affected Gradle module/task and plugin/dependency version.
-2. Distinguish an AI Studio environment limitation from a repository defect.
-3. Compare against the existing Gradle Wrapper, JDK/Android SDK requirements and successful GitHub CI evidence.
-4. Do not downgrade AGP/Kotlin/Gradle, remove modules, substitute dependencies, disable lint/tests, remove Shizuku, or rewrite `settings.gradle.kts` merely to make the preview start.
-5. Propose the smallest reversible compatibility change and its regression checks in a separate PR. Preserve the normal developer/CI build path.
-
-## Validation and evidence boundaries
-
-A successful AI Studio session may establish:
-- the repository imported;
-- Gradle sync and `:app:assembleDebug` succeeded in that environment;
-- the app installed and launched in that emulator;
-- the visible UI at the recorded emulator/API configuration.
-
-It does **not** establish:
-- Shizuku availability or shell/root attribution on a physical device;
-- telephony/SIM callback behavior on a real modem;
-- microphone or two-way cellular audio capture;
-- consent/legal compliance in a real call;
-- production signing, release readiness, or Play Store eligibility.
-
-For code changes, use the repository's normal PR, branch naming, review and exact-head CI process. The existing CI already covers app debug assembly and multiple Compose emulator API lanes; do not add a duplicate expensive emulator lane unless a concrete gap is demonstrated.
+- sync the React/Vite rewrite to GitHub;
+- delete or replace Gradle files to satisfy generic GitHub import;
+- downgrade Gradle, AGP, Kotlin or dependencies without a demonstrated compatibility defect and reviewed PR;
+- remove modules, SDK/provider functionality, Shizuku or tests;
+- add Firebase, Auth, Firestore, Firebase AI Logic or a new backend merely because AI Studio offers those integrations;
+- change the canonical default branch or create a second repository for this preview;
+- claim AI Studio launched this app until the actual native app is observed running.
