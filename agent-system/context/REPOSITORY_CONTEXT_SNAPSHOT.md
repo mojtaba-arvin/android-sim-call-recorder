@@ -2,33 +2,33 @@
 
 **Captured on:** `2026-12-12`  
 **Source branch:** `main`  
-**Source HEAD:** `34b5feafd1f523627f22296e68a3570563810247`  
-**Integrated main HEAD:** `34b5feafd1f523627f22296e68a3570563810247`
+**Source HEAD:** `819cc628e9beb4d6f5cb5919e19dcea1be5f887a`  
+**Integrated main HEAD:** `819cc628e9beb4d6f5cb5919e19dcea1be5f887a`
 
 ## Current repository and delivery state
 
 - The repository's offline-first Android app and provider-neutral recording SDK foundation remain integrated. The mainline roadmap marks recording lifecycle, storage/recovery, provider SPI, optional Shizuku artifact, public SDK facade, ABI enforcement, AAR consumer smoke, and API 24/26/35 software CI as implemented. Emulator and CI evidence does not establish physical two-way cellular audio.
 - Mainline dependency/build state includes KSP `2.3.15`, Kotlin `2.4.21`, AGP `9.5.3`, and the checked-in Gradle Wrapper. PR #253 merged the compatible KSP update at this exact main SHA; PR #255 merged bounded emulator/ADB diagnostics at `7de28c675576bb41b9f53a3495ef394646808dd7`.
-- Exact-main Android CI run [#48951277173](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48951277173), attempt 2, passed on `34b5feafd1f523627f22296e68a3570563810247`: SDK/app tests, lint, AAR and debug APK build, ABI checks, API 24/26/35 emulator lanes, and the required-check aggregator. The Android 16 Shell permission probe was skipped by its existing condition because the change did not touch the Shizuku audio path. No physical-device result is implied.
+- The prior main baseline `34b5feafd1f523627f22296e68a3570563810247` passed Android CI and Agent System Contracts. Roadmap PR #258 is now merged at this snapshot's Source HEAD. Android CI passed on the new main SHA; Agent System Contracts correctly flagged that the context/benchmark baseline needed refresh after `docs/ROADMAP.md` changed. This PR refreshes that baseline; do not claim the new Agent System Contracts run passed until exact-head read-back. The Android 16 Shell permission probe remains conditionally skipped when the Shizuku audio path is untouched. No physical-device result is implied.
 - The current product roadmap remains local-first. Remote Vault client work is deferred until a stable canonical contract v1 and real server conformance exist. Physical-device compatibility evidence and production APK signing/publication remain owner-controlled optional post-completion activities, not software implementation blockers.
 
 ## Open product work and dependencies
 
-- Android Issue #242 (Ghif white-label app variants) is being implemented in Draft PR #256. The PR adds `standalone` and `ghif` host-app flavors, a validated property contract for Ghif application ID/display name/palette/launcher resources, and CI-only synthetic inputs for configuration testing. The real Ghif variant remains unaccepted until owner-approved identity and assets are supplied and built; no placeholder brand assets or production identity are committed.
+- Android Issue #242 (Ghif white-label app variants) is being implemented in Draft PR #256. The PR adds `standalone` and `ghif` host-app flavors, a validated property contract for Ghif application ID/display name/palette/launcher resources, and CI-only synthetic inputs for configuration testing. The CI harness now checks missing and invalid application ID, palette and HTTP API inputs as well as a positive synthetic build. The real Ghif variant remains unaccepted until owner-approved identity and assets are supplied and built; no placeholder brand assets or production identity are committed.
 - Android Issue #243 (Ghif API/device/telemetry adapters) remains blocked on upstream contracts. Ghif #174 remains open after PR #182 added initial session inspection; OTP request/verify, anti-enumeration/rate limits, refresh rotation/reuse/logout, device registration/list/revocation idempotency, cross-owner tests, and consumer conformance remain incomplete. Ghif #175 remains open for the versioned privacy-safe event envelope, bounded ingestion, deduplication, retention/deletion, and KPI projections. Do not invent endpoints, schemas, or claim live integration.
 - Android Issue #251 (AI Studio native GitHub import experiment) remains open pending the owner's authenticated AI Studio session and observation. Draft PR #252 and its isolated source branch `chore/issue-251-ai-studio-import-readiness` remain preserved; the branch is based on the recorded earlier main SHA `a0d157deae06314c54f56d6dec0d8852827bdb61`. Do not export/sync generated output or merge the experiment record as a substitute for the owner-side test.
 
 ## Live GitHub inventory at capture
 
-- Default branch: protected `main` at `34b5feafd1f523627f22296e68a3570563810247`.
-- Branch refs observed: `main`; `chore/issue-251-ai-studio-import-readiness` at `ab96e531f4e4c07b07fd27423e6cc048243dce5a`; `feat/issue-242-deterministic-branded-app-variants` (active PR #256; re-read its exact head before acting); and `docs/issue-257-reconcile-ghif-roadmap` (active documentation PR #258).
-- Open Draft PRs: #252 (AI Studio import preparation; head `ab96e531f4e4c07b07fd27423e6cc048243dce5a`, base recorded main `a0d157deae06314c54f56d6dec0d8852827bdb61`); #256 (white-label app flavor implementation); and #258 (durable roadmap reconciliation). Exact heads and Actions results are live PR data and must be re-read before any decision.
-- Open Android Issues: #242, #243, #251, and #257. The complete paginated inventory contained no other open product issue.
-- No branch deletion, force-push, direct default-branch write, release, signing, tag, or publication was performed. Preserve the two product-task branches until their linked owner/dependency acceptance is complete; merge the documentation-only #258 branch only after its exact-head checks pass.
+- Default branch: protected `main` at `819cc628e9beb4d6f5cb5919e19dcea1be5f887a`.
+- Branch refs observed: `main`; `chore/issue-251-ai-studio-import-readiness` at `ab96e531f4e4c07b07fd27423e6cc048243dce5a`; `feat/issue-242-deterministic-branded-app-variants` (active PR #256; re-read its exact head before acting); and `chore/issue-259-refresh-mainline-context` (this snapshot-refresh task branch).
+- Open Draft PRs: #252 (AI Studio import preparation; head `ab96e531f4e4c07b07fd27423e6cc048243dce5a`, base recorded main `a0d157deae06314c54f56d6dec0d8852827bdb61`) and #256 (white-label app flavor implementation). Roadmap PR #258 has merged; exact heads and Actions results remain live PR data and must be re-read before any decision.
+- Open Android Issues: #242, #243, #251, and #259. Roadmap reconciliation Issue #257 is completed; the complete paginated inventory contained no other open product issue.
+- Roadmap PR #258 was merged by merge commit after exact-head Android CI and Agent System Contracts passed; GitHub automatically removed its merged branch. No force-push, direct default-branch write, release, signing, tag, or publication was performed. Preserve the two product-task branches until their linked owner/dependency acceptance is complete.
 
 ## Agent-system snapshot and evidence rules
 
-The benchmark `source_head_sha` and this document's **Source HEAD** match exactly at `34b5feafd1f523627f22296e68a3570563810247`. This source SHA is the PR base/main SHA and an ancestor of the current task branch. The base-to-source diff is empty; no foundation changes are exempted from the validator. Keep benchmark rubric/scoring weights, hard-fail conditions, freshness/ancestry validation, privacy rules, role grants, and product tests unchanged.
+The benchmark `source_head_sha` and this document's **Source HEAD** match exactly at `819cc628e9beb4d6f5cb5919e19dcea1be5f887a`. This source SHA is the PR base/main SHA and an ancestor of the current task branch. The base-to-source diff is empty; no foundation changes are exempted from the validator. Keep benchmark rubric/scoring weights, hard-fail conditions, freshness/ancestry validation, privacy rules, role grants, and product tests unchanged.
 
 Refresh this snapshot and benchmark source pin whenever mainline state changes. Exact-head PR checks, mainline push checks, skipped jobs, issue acceptance, physical-device evidence, and owner approvals remain distinct. Always re-read live PR heads, workflows, branches, and issues before consequential actions. The historical snapshot archive below is retained for audit only and is superseded by this current section.
 
