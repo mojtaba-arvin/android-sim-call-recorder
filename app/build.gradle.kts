@@ -5,6 +5,14 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
+private const val standaloneApplicationId = "com.mojtaba.simcallrecorder"
+private val ghifApplicationId = providers.gradleProperty("ghifApplicationId").orNull
+private val ghifAppName = providers.gradleProperty("ghifAppName").orNull
+private val ghifBrandPrimary = providers.gradleProperty("ghifBrandPrimary").orNull
+private val ghifBrandOnPrimary = providers.gradleProperty("ghifBrandOnPrimary").orNull
+private val ghifBrandSecondary = providers.gradleProperty("ghifBrandSecondary").orNull
+private val ghifBrandResDir = providers.gradleProperty("ghifBrandResDir").orNull?.let(rootProject::file)
+
 private val releaseSigningEnvironment = listOf(
     "ANDROID_KEYSTORE_PATH",
     "ANDROID_KEYSTORE_PASSWORD",
@@ -32,6 +40,54 @@ val verifyReleaseSigningInputs = tasks.register("verifyReleaseSigningInputs") {
     }
 }
 
+val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
+    group = "verification"
+    description = "Validates owner-supplied Ghif identity, palette and launcher resources before packaging."
+
+    doLast {
+        val errors = mutableListOf<String>()
+        val applicationId = ghifApplicationId?.trim().orEmpty()
+        val appName = ghifAppName?.trim().orEmpty()
+        val primary = ghifBrandPrimary?.trim().orEmpty()
+        val onPrimary = ghifBrandOnPrimary?.trim().orEmpty()
+        val secondary = ghifBrandSecondary?.trim().orEmpty()
+        val resourceDirectory = ghifBrandResDir
+
+        if (!applicationId.matches(Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"))) {
+            errors += "ghifApplicationId must be a valid Android application ID."
+        } else if (applicationId == standaloneApplicationId) {
+            errors += "ghifApplicationId must differ from the standalone application ID."
+        }
+        if (appName.isBlank() || appName.length > 40 || appName != ghifAppName) {
+            errors += "ghifAppName must be a non-empty display name of at most 40 characters without surrounding whitespace."
+        }
+        val colorPattern = Regex("^#[0-9A-Fa-f]{6}$")
+        if (!primary.matches(colorPattern)) errors += "ghifBrandPrimary must be an #RRGGBB color."
+        if (!onPrimary.matches(colorPattern)) errors += "ghifBrandOnPrimary must be an #RRGGBB color."
+        if (!secondary.matches(colorPattern)) errors += "ghifBrandSecondary must be an #RRGGBB color."
+
+        if (resourceDirectory == null || !resourceDirectory.isDirectory) {
+            errors += "ghifBrandResDir must point to an existing Android res directory."
+        } else {
+            val launcherDirectory = resourceDirectory.resolve("drawable")
+            val launcherExists = launcherDirectory.listFiles().orEmpty().any { candidate ->
+                candidate.nameWithoutExtension == "ic_launcher" &&
+                    candidate.extension.lowercase() in setOf("xml", "png", "webp")
+            }
+            if (!launcherExists) {
+                errors += "ghifBrandResDir must provide drawable/ic_launcher.xml, .png or .webp."
+            }
+        }
+
+        if (errors.isNotEmpty()) {
+            throw GradleException(
+                "GHIF_BRAND_INPUTS_INVALID: ${errors.joinToString(" ")} " +
+                    "See docs/BUILDING.md for the required -Pghif... inputs.",
+            )
+        }
+    }
+}
+
 android {
     namespace = "com.mojtaba.simcallrecorder"
     compileSdk {
@@ -41,7 +97,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.mojtaba.simcallrecorder"
+        applicationId = standaloneApplicationId
         minSdk = 24
         // Keep targetSdk 36 until Android 17 foreground-service and call-audio behavior is validated.
         targetSdk = 36
@@ -49,7 +105,27 @@ android {
         versionName = providers.gradleProperty("appVersion").getOrElse("0.1.0-beta.1")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+        manifestPlaceholders["appLabel"] = "SIM Call Recorder"
     }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("standalone") {
+            dimension = "distribution"
+            applicationId = standaloneApplicationId
+            manifestPlaceholders["appLabel"] = "SIM Call Recorder"
+        }
+        create("ghif") {
+            dimension = "distribution"
+            ghifApplicationId?.takeIf(String::isNotBlank)?.let { applicationId = it }
+            manifestPlaceholders["appLabel"] = ghifAppName?.takeIf(String::isNotBlank) ?: "Ghif"
+            ghifBrandPrimary?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_primary", it) }
+            ghifBrandOnPrimary?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_on_primary", it) }
+            ghifBrandSecondary?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
+        }
+    }
+
+    sourceSets.getByName("ghif").res.srcDir(ghifBrandResDir ?: emptyList<File>())
 
     signingConfigs {
         create("production") {
@@ -91,14 +167,20 @@ android {
     }
 }
 
-// APK packaging is blocked unless the production signing inputs and keystore file exist.
+// Any Ghif variant must prove that its real, owner-supplied identity and assets exist.
+// The standalone variant remains buildable without any Ghif properties.
 tasks.configureEach {
+    if (name.startsWith("preGhif")) {
+        dependsOn(verifyGhifBrandInputs)
+    }
     if (
-        name == "validateSigningRelease" ||
-        name == "validateSigningReleaseBundle" ||
-        name == "packageRelease" ||
-        name == "bundleRelease" ||
-        name == "assembleRelease"
+        name.endsWith("Release") &&
+        (
+            name.startsWith("validateSigning") ||
+                name.startsWith("package") ||
+                name.startsWith("bundle") ||
+                name.startsWith("assemble")
+            )
     ) {
         dependsOn(verifyReleaseSigningInputs)
     }
