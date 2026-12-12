@@ -12,6 +12,8 @@ private val ghifBrandPrimary = providers.gradleProperty("ghifBrandPrimary").orNu
 private val ghifBrandOnPrimary = providers.gradleProperty("ghifBrandOnPrimary").orNull
 private val ghifBrandSecondary = providers.gradleProperty("ghifBrandSecondary").orNull
 private val ghifBrandResDir = providers.gradleProperty("ghifBrandResDir").orNull?.let(rootProject::file)
+private val ghifApiBaseUrl = providers.gradleProperty("ghifApiBaseUrl").orNull
+private val ghifClientId = providers.gradleProperty("ghifClientId").orNull
 
 private val releaseSigningEnvironment = listOf(
     "ANDROID_KEYSTORE_PATH",
@@ -75,13 +77,43 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         if (resourceDirectory == null || !resourceDirectory.isDirectory) {
             errors += "ghifBrandResDir must point to an existing Android res directory."
         } else {
-            val launcherDirectory = resourceDirectory.resolve("drawable")
-            val launcherExists = launcherDirectory.listFiles().orEmpty().any { candidate ->
-                candidate.nameWithoutExtension == "ic_launcher" &&
-                    candidate.extension.lowercase() in setOf("xml", "png", "webp")
+            if (!resourceDirectory.resolve("mipmap-anydpi-v26/ic_launcher.xml").isFile) {
+                errors += "ghifBrandResDir must provide mipmap-anydpi-v26/ic_launcher.xml."
             }
-            if (!launcherExists) {
-                errors += "ghifBrandResDir must provide drawable/ic_launcher.xml, .png or .webp."
+            val legacyLauncherExists = resourceDirectory.listFiles().orEmpty()
+                .filter { it.isDirectory && it.name.startsWith("mipmap-") && it.name != "mipmap-anydpi-v26" }
+                .any { directory ->
+                    directory.listFiles().orEmpty().any { candidate ->
+                        candidate.nameWithoutExtension == "ic_launcher" &&
+                            candidate.extension.lowercase() in setOf("xml", "png", "webp")
+                    }
+                }
+            if (!legacyLauncherExists) {
+                errors += "ghifBrandResDir must provide a density-specific mipmap/ic_launcher fallback."
+            }
+        }
+
+        val apiBaseUrl = ghifApiBaseUrl?.trim().orEmpty()
+        val clientId = ghifClientId?.trim().orEmpty()
+        if (apiBaseUrl != ghifApiBaseUrl || clientId != ghifClientId) {
+            errors += "Ghif public runtime configuration must not contain surrounding whitespace."
+        }
+        if (apiBaseUrl.isBlank() != clientId.isBlank()) {
+            errors += "ghifApiBaseUrl and ghifClientId must be supplied together or both omitted."
+        }
+        if (apiBaseUrl.isNotBlank()) {
+            val parsedApiUrl = runCatching { java.net.URI(apiBaseUrl) }.getOrNull()
+            if (
+                parsedApiUrl?.scheme != "https" ||
+                parsedApiUrl.host.isNullOrBlank() ||
+                parsedApiUrl.userInfo != null ||
+                parsedApiUrl.query != null ||
+                parsedApiUrl.fragment != null
+            ) {
+                errors += "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment."
+            }
+            if (!clientId.matches(Regex("^[A-Za-z0-9._:-]{1,128}$"))) {
+                errors += "ghifClientId must be a public identifier of 1–128 safe characters."
             }
         }
 
@@ -128,6 +160,8 @@ android {
             ghifBrandPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_primary", it) }
             ghifBrandOnPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_on_primary", it) }
             ghifBrandSecondary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
+            manifestPlaceholders["ghifApiBaseUrl"] = ghifApiBaseUrl?.trim().orEmpty()
+            manifestPlaceholders["ghifClientId"] = ghifClientId?.trim().orEmpty()
         }
     }
 

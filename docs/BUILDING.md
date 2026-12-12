@@ -85,7 +85,8 @@ Pass the required, non-secret inputs as Gradle properties:
 - `ghifApplicationId`: valid Android application ID, distinct from `com.mojtaba.simcallrecorder`.
 - `ghifAppName`: non-empty display name, at most 40 characters.
 - `ghifBrandPrimary`, `ghifBrandOnPrimary`, `ghifBrandSecondary`: six-digit `#RRGGBB` colors.
-- `ghifBrandResDir`: path to an Android resource directory containing `drawable/ic_launcher.xml`, `.png`, or `.webp`.
+- `ghifBrandResDir`: path to an Android resource directory containing `mipmap-anydpi-v26/ic_launcher.xml` plus a density-specific `mipmap-*/ic_launcher` fallback; the adaptive icon's foreground/background resources must also be present.
+- Optional public runtime configuration: supply `ghifApiBaseUrl` and `ghifClientId` together or omit both. The URL must be HTTPS without embedded credentials, query or fragment; the client ID is public and limited to 128 safe characters. These values are packaged as app manifest metadata, never as secrets.
 
 Example with illustrative values (replace these with owner-approved identity and assets):
 
@@ -100,4 +101,4 @@ Example with illustrative values (replace these with owner-approved identity and
   :app:assembleGhifDebug
 ```
 
-The Ghif variant fails closed when any required value or launcher asset is missing or invalid. Its palette is applied by the app theme; the supplied launcher resource overrides the standalone launcher asset. CI uses temporary synthetic identity and icon inputs only to test this validation/build path; those values are not product branding and are never committed. Production signing remains a separate owner-controlled operation and is not supplied through these properties.
+The Ghif variant fails closed when any required identity, palette or adaptive/legacy launcher asset is missing or invalid. Its palette is applied by the app theme; its adaptive icon and density fallback override the standalone launcher asset. Public API configuration is optional and is emitted only as manifest metadata; no credential or signing input is accepted by the variant contract. CI uses temporary synthetic identity and icon inputs only to test this validation/build path; those values are not product branding and are never committed. Production signing remains a separate owner-controlled operation and is not supplied through these properties.
