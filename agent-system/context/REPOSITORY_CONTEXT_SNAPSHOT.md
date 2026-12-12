@@ -1,6 +1,6 @@
-# Exact context refresh — 2026-12-12T16:01:38.242Z
+# Exact context refresh — 2026-12-12T16:02:08.091Z
 
-**Captured at:** `2026-12-12T16:01:38.242Z`  
+**Captured at:** `2026-12-12T16:02:08.091Z`  
 **Source branch:** `main`  
 **Source HEAD:** `776ddae3b29fbe19872745701c6add0723df7db7`  
 **Integrated main HEAD:** `776ddae3b29fbe19872745701c6add0723df7db7`
@@ -26,8 +26,8 @@
 ## Live GitHub inventory at capture
 
 - Default branch: protected `main` at `776ddae3b29fbe19872745701c6add0723df7db7`.
-- Complete branch inventory at capture: `main`; `chore/issue-251-ai-studio-import-readiness` at `ab96e531f4e4c07b07fd27423e6cc048243dce5a`; and superseded `feat/issue-242-deterministic-branded-app-variants` at `40ef1d98f56d9ce0ccff562692d76364dd8d0a12`. The merged PR #264 branch was automatically deleted by GitHub.
-- Open pull requests: Draft PR #252 (owner-session AI Studio import checkpoint). PR #264 is merged. PR #256 is closed as superseded by PR #262; its original commit history remains available in the closed PR and branch ref.
+- Complete branch inventory at capture: `main`; `chore/issue-251-ai-studio-import-readiness` at `ab96e531f4e4c07b07fd27423e6cc048243dce5a`; superseded `feat/issue-242-deterministic-branded-app-variants` at `40ef1d98f56d9ce0ccff562692d76364dd8d0a12`; and `docs/issue-265-refresh-agent-context-after-ghif-merge` (PR #266). The merged PR #264 branch was automatically deleted by GitHub.
+- Open pull requests: Draft PR #252 (owner-session AI Studio import checkpoint) and PR #266 (this context/benchmark refresh). PR #264 is merged. PR #256 is closed as superseded by PR #262; its original commit history remains available in the closed PR and branch ref.
 - Open Issues: #242 (real Ghif profile/assets and full profile ingestion); #243 (stable Ghif API/conformance plus telemetry/push dependencies); #251 (owner-side AI Studio import observation); #265 (post-merge context/benchmark refresh).
 - The old #256 branch has no open PR or active workflow dependency and carries no unique product changes absent from main; its deletion remains subject to a verified archive/ref lifecycle procedure. The #251 branch remains intentionally preserved as the owner-side import source.
 - Protect main remains active. No force-push, direct default-branch write, protection bypass, release tag, signing, or publication was performed.
