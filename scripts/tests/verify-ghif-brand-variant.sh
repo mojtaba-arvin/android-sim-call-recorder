@@ -4,6 +4,8 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
+python3 scripts/tests/test_ghif_brand_profile.py
+
 sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$sdk_root" ]]; then
     echo "ANDROID_HOME or ANDROID_SDK_ROOT must point to the Android SDK." >&2
