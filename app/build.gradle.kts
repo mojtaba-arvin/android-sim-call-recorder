@@ -12,6 +12,9 @@ private val ghifBrandPrimary = providers.gradleProperty("ghifBrandPrimary").orNu
 private val ghifBrandOnPrimary = providers.gradleProperty("ghifBrandOnPrimary").orNull
 private val ghifBrandSecondary = providers.gradleProperty("ghifBrandSecondary").orNull
 private val ghifBrandResDir = providers.gradleProperty("ghifBrandResDir").orNull?.let(rootProject::file)
+private val ghifBrandArchive = providers.gradleProperty("ghifBrandArchive").orNull?.let(rootProject::file)
+private val ghifBrandSha256 = providers.gradleProperty("ghifBrandSha256").orNull
+private val ghifBrandResourceDirectory = providers.gradleProperty("ghifBrandResourceDirectory").orNull
 private val ghifApiBaseUrl = providers.gradleProperty("ghifApiBaseUrl").orNull
 private val ghifClientId = providers.gradleProperty("ghifClientId").orNull
 
@@ -90,6 +93,106 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
                 }
             if (!legacyLauncherExists) {
                 errors += "ghifBrandResDir must provide a density-specific mipmap/ic_launcher fallback."
+            }
+        }
+
+        val archive = ghifBrandArchive
+        val expectedArchiveSha256 = ghifBrandSha256?.trim().orEmpty()
+        val archiveResourceDirectory = ghifBrandResourceDirectory?.trim().orEmpty()
+        val sha256Pattern = Regex("^[a-f0-9]{64}$")
+        if (archive == null || !archive.isFile) {
+            errors += "ghifBrandArchive must point to the immutable Android ZIP archive from the pinned Ghif commit."
+        }
+        if (expectedArchiveSha256 != ghifBrandSha256 || !expectedArchiveSha256.matches(sha256Pattern)) {
+            errors += "ghifBrandSha256 must be a lowercase 64-character SHA-256 digest from the Ghif profile."
+        }
+        if (
+            archiveResourceDirectory != ghifBrandResourceDirectory ||
+            archiveResourceDirectory.isBlank() ||
+            archiveResourceDirectory.startsWith("/") ||
+            archiveResourceDirectory.contains('\\') ||
+            archiveResourceDirectory.split("/").any { it.isBlank() || it == "." || it == ".." }
+        ) {
+            errors += "ghifBrandResourceDirectory must be a safe relative path inside the Android ZIP archive."
+        }
+        if (archive != null && archive.isFile && expectedArchiveSha256.matches(sha256Pattern)) {
+            try {
+                if (archive.length() > 10_000_000L) {
+                    errors += "ghifBrandArchive must not exceed 10 MB."
+                } else {
+                    val archiveBytes = archive.readBytes()
+                    val actualArchiveSha256 = java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(archiveBytes)
+                        .joinToString("") { "%02x".format(it) }
+                    if (actualArchiveSha256 != expectedArchiveSha256) {
+                        errors += "ghifBrandArchiveSha256 must match the exact ZIP file bytes before extraction."
+                    } else {
+                        java.util.zip.ZipFile(archive).use { zip ->
+                            val entries = mutableListOf<java.util.zip.ZipEntry>()
+                            val enumeration = zip.entries()
+                            while (enumeration.hasMoreElements()) entries += enumeration.nextElement()
+                            if (entries.size > 256) {
+                                errors += "ghifBrandArchive must contain no more than 256 entries."
+                            }
+                            val seenPaths = mutableSetOf<String>()
+                            val archivedResources = mutableMapOf<String, java.util.zip.ZipEntry>()
+                            var expandedBytes = 0L
+                            entries.forEach { entry ->
+                                val normalizedName = entry.name.removeSuffix("/")
+                                val segments = normalizedName.split("/")
+                                if (
+                                    entry.name.startsWith("/") ||
+                                    entry.name.contains('\\') ||
+                                    segments.any { it.isBlank() || it == "." || it == ".." }
+                                ) {
+                                    errors += "ghifBrandArchive contains an unsafe ZIP entry path."
+                                } else if (!seenPaths.add(normalizedName)) {
+                                    errors += "ghifBrandArchive contains duplicate normalized ZIP entry paths."
+                                }
+                                if (entry.method != java.util.zip.ZipEntry.STORED &&
+                                    entry.method != java.util.zip.ZipEntry.DEFLATED
+                                ) {
+                                    errors += "ghifBrandArchive contains an unsupported compression method."
+                                }
+                                if (entry.size > 5_000_000L || entry.compressedSize > 5_000_000L) {
+                                    errors += "ghifBrandArchive contains an oversized entry."
+                                }
+                                if (!entry.isDirectory && entry.size >= 0) expandedBytes += entry.size
+                                val resourcePrefix = "$archiveResourceDirectory/"
+                                if (!entry.isDirectory && normalizedName.startsWith(resourcePrefix)) {
+                                    archivedResources[normalizedName.removePrefix(resourcePrefix)] = entry
+                                }
+                            }
+                            if (expandedBytes > 20_000_000L) {
+                                errors += "ghifBrandArchive expanded contents exceed 20 MB."
+                            }
+                            if (resourceDirectory != null && resourceDirectory.isDirectory) {
+                                val localResources = resourceDirectory.walkTopDown()
+                                    .filter { it.isFile }
+                                    .associateBy { it.relativeTo(resourceDirectory).invariantSeparatorsPath }
+                                if (archivedResources.keys != localResources.keys) {
+                                    errors += "ghifBrandResDir files must exactly match the files under ghifBrandResourceDirectory in the verified ZIP archive."
+                                }
+                                archivedResources.forEach { (relativePath, entry) ->
+                                    val localFile = localResources[relativePath] ?: return@forEach
+                                    val localSha256 = java.security.MessageDigest.getInstance("SHA-256")
+                                        .digest(localFile.readBytes())
+                                        .joinToString("") { "%02x".format(it) }
+                                    val archivedSha256 = zip.getInputStream(entry).use { input ->
+                                        java.security.MessageDigest.getInstance("SHA-256")
+                                            .digest(input.readBytes())
+                                            .joinToString("") { "%02x".format(it) }
+                                    }
+                                    if (localSha256 != archivedSha256) {
+                                        errors += "ghifBrandResDir content differs from the verified ZIP archive."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (failure: Exception) {
+                errors += "ghifBrandArchive must be a readable ZIP archive with safe relative entries."
             }
         }
 

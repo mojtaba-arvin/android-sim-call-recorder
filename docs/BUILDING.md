@@ -87,7 +87,10 @@ Pass the required, non-secret inputs as Gradle properties:
 - `ghifApplicationId`: valid Android application ID, distinct from `com.mojtaba.simcallrecorder`.
 - `ghifAppName`: non-empty printable display name, at most 30 characters.
 - `ghifBrandPrimary`, `ghifBrandOnPrimary`, `ghifBrandSecondary`: six-digit `#RRGGBB` colors.
-- `ghifBrandResDir`: path to an Android resource directory containing `mipmap-anydpi-v26/ic_launcher.xml` plus a density-specific `mipmap-*/ic_launcher` fallback; the adaptive icon's foreground/background resources must also be present.
+- `ghifBrandArchive`: path to the immutable Android ZIP archive referenced by `assets.android.archivePath` in the canonical Ghif profile.
+- `ghifBrandSha256`: the profile's lowercase SHA-256 digest over the exact ZIP file bytes before extraction.
+- `ghifBrandResourceDirectory`: the profile's `assets.android.resourceDirectory` path inside the ZIP.
+- `ghifBrandResDir`: the extracted resource directory. The build verifies its complete file set and contents against the verified archive before packaging; it must contain `mipmap-anydpi-v26/ic_launcher.xml` plus a density-specific `mipmap-*/ic_launcher` fallback and all referenced resources.
 - Optional public runtime configuration: supply `ghifApiBaseUrl` and `ghifClientId` together or omit both. The URL must be HTTPS without embedded credentials, query or fragment; the client ID is public and limited to 128 safe characters. These values are packaged as app manifest metadata, never as secrets.
 
 Example with illustrative values (replace these with owner-approved identity and assets):
@@ -99,7 +102,10 @@ Example with illustrative values (replace these with owner-approved identity and
   -PghifBrandPrimary="#123456" \
   -PghifBrandOnPrimary="#FFFFFF" \
   -PghifBrandSecondary="#654321" \
-  -PghifBrandResDir=/absolute/path/to/ghif/res \
+  -PghifBrandArchive=/absolute/path/to/ghif/android-brand-assets.zip \
+  -PghifBrandSha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+  -PghifBrandResourceDirectory=android/res \
+  -PghifBrandResDir=/absolute/path/to/extracted/android/res \
   -PghifApiBaseUrl=https://api.example.invalid \
   -PghifClientId=public-mobile-client \
   :app:assembleGhifDebug

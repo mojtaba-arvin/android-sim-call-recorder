@@ -60,6 +60,27 @@ cat > "$brand_resources/values/brand.xml" <<'XML'
 </resources>
 XML
 
+brand_archive_root="$temporary_directory/archive"
+mkdir -p "$brand_archive_root/android/res"
+cp -R "$brand_resources/." "$brand_archive_root/android/res/"
+brand_archive="$temporary_directory/ghif-android-assets.zip"
+python3 - "$brand_archive" "$brand_archive_root" <<'PY'
+from pathlib import Path
+import sys
+import zipfile
+
+archive_path = Path(sys.argv[1])
+root = Path(sys.argv[2])
+with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+    for source in sorted(path for path in root.rglob("*") if path.is_file()):
+        relative = source.relative_to(root).as_posix()
+        info = zipfile.ZipInfo(relative, date_time=(1980, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = 0o100644 << 16
+        archive.writestr(info, source.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+PY
+brand_archive_sha256="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$brand_archive")"
+
 missing_inputs_log="$temporary_directory/missing-inputs.log"
 if ./gradlew --no-daemon --console=plain :app:assembleGhifDebug >"$missing_inputs_log" 2>&1; then
     cat "$missing_inputs_log"
@@ -76,6 +97,9 @@ if ./gradlew --no-daemon --console=plain \
     -PghifBrandOnPrimary="#FFFFFF" \
     -PghifBrandSecondary="#654321" \
     -PghifBrandResDir="$brand_resources" \
+    -PghifBrandArchive="$brand_archive" \
+    -PghifBrandSha256="$brand_archive_sha256" \
+    -PghifBrandResourceDirectory=android/res \
     -PghifApiBaseUrl=http://api.example.invalid \
     -PghifClientId=public-ci-client \
     :app:assembleGhifDebug >"$invalid_inputs_log" 2>&1; then
@@ -89,6 +113,24 @@ grep -F "ghifAppName must be a non-empty display name of at most 30 printable ch
 grep -F "ghifBrandPrimary must be an #RRGGBB color." "$invalid_inputs_log"
 grep -F "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment." "$invalid_inputs_log"
 
+archive_digest_log="$temporary_directory/archive-digest.log"
+if ./gradlew --no-daemon --console=plain \
+    -PghifApplicationId=com.example.ghif.ci \
+    -PghifAppName="Ghif CI" \
+    -PghifBrandPrimary="#123456" \
+    -PghifBrandOnPrimary="#FFFFFF" \
+    -PghifBrandSecondary="#654321" \
+    -PghifBrandResDir="$brand_resources" \
+    -PghifBrandArchive="$brand_archive" \
+    -PghifBrandSha256="$(printf '0%.0s' {1..64})" \
+    -PghifBrandResourceDirectory=android/res \
+    :app:assembleGhifDebug >"$archive_digest_log" 2>&1; then
+    cat "$archive_digest_log"
+    echo "Ghif variant unexpectedly accepted an archive with a mismatched SHA-256 digest." >&2
+    exit 1
+fi
+grep -F "ghifBrandArchiveSha256 must match the exact ZIP file bytes before extraction." "$archive_digest_log"
+
 ./gradlew --no-daemon --console=plain \
     -PghifApplicationId=com.example.ghif.ci \
     -PghifAppName="Ghif CI" \
@@ -96,6 +138,9 @@ grep -F "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query
     -PghifBrandOnPrimary="#FFFFFF" \
     -PghifBrandSecondary="#654321" \
     -PghifBrandResDir="$brand_resources" \
+    -PghifBrandArchive="$brand_archive" \
+    -PghifBrandSha256="$brand_archive_sha256" \
+    -PghifBrandResourceDirectory=android/res \
     -PghifApiBaseUrl=https://api.example.invalid \
     -PghifClientId=public-ci-client \
     :app:assembleGhifDebug
