@@ -138,12 +138,12 @@ internal class GhifApiClient(
             connection.requestMethod = method
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Cache-Control", "no-store")
+            if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer " + accessToken)
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 connection.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }
             }
-            if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer " + accessToken)
 
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream

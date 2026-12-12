@@ -151,6 +151,7 @@ class GhifApiClientTest {
     private class FakeConnection(url: URL, private val reply: Reply) : HttpURLConnection(url) {
         private val output = ByteArrayOutputStream()
         private val requestHeaders = mutableMapOf<String, String>()
+        private var outputRequested = false
         var disconnected = false
             private set
 
@@ -164,8 +165,12 @@ class GhifApiClientTest {
         } else {
             null
         }
-        override fun getOutputStream(): OutputStream = output
+        override fun getOutputStream(): OutputStream {
+            outputRequested = true
+            return output
+        }
         override fun setRequestProperty(key: String, value: String) {
+            check(!outputRequested) { "Request headers must be set before opening the request body." }
             requestHeaders[key] = value
         }
         override fun getRequestProperty(key: String): String? = requestHeaders[key]
