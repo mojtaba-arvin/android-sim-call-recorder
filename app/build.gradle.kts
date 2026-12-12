@@ -53,6 +53,9 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         val secondary = ghifBrandSecondary?.trim().orEmpty()
         val resourceDirectory = ghifBrandResDir
 
+        if (applicationId != ghifApplicationId) {
+            errors += "ghifApplicationId must not contain surrounding whitespace."
+        }
         if (!applicationId.matches(Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"))) {
             errors += "ghifApplicationId must be a valid Android application ID."
         } else if (applicationId == standaloneApplicationId) {
@@ -60,6 +63,9 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         }
         if (appName.isBlank() || appName.length > 40 || appName != ghifAppName) {
             errors += "ghifAppName must be a non-empty display name of at most 40 characters without surrounding whitespace."
+        }
+        if (primary != ghifBrandPrimary || onPrimary != ghifBrandOnPrimary || secondary != ghifBrandSecondary) {
+            errors += "Ghif color properties must not contain surrounding whitespace."
         }
         val colorPattern = Regex("^#[0-9A-Fa-f]{6}$")
         if (!primary.matches(colorPattern)) errors += "ghifBrandPrimary must be an #RRGGBB color."
@@ -117,11 +123,11 @@ android {
         }
         create("ghif") {
             dimension = "distribution"
-            ghifApplicationId?.takeIf(String::isNotBlank)?.let { applicationId = it }
-            manifestPlaceholders["appLabel"] = ghifAppName?.takeIf(String::isNotBlank) ?: "Ghif"
-            ghifBrandPrimary?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_primary", it) }
-            ghifBrandOnPrimary?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_on_primary", it) }
-            ghifBrandSecondary?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
+            ghifApplicationId?.trim()?.takeIf(String::isNotBlank)?.let { applicationId = it }
+            manifestPlaceholders["appLabel"] = ghifAppName?.trim()?.takeIf(String::isNotBlank) ?: "Ghif"
+            ghifBrandPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_primary", it) }
+            ghifBrandOnPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_on_primary", it) }
+            ghifBrandSecondary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
         }
     }
 
