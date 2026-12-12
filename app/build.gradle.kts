@@ -1,3 +1,7 @@
+import MessageDigest
+import ZipEntry
+import ZipFile
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -121,21 +125,21 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
                     errors += "ghifBrandArchive must not exceed 10 MB."
                 } else {
                     val archiveBytes = archive.readBytes()
-                    val actualArchiveSha256 = java.security.MessageDigest.getInstance("SHA-256")
+                    val actualArchiveSha256 = MessageDigest.getInstance("SHA-256")
                         .digest(archiveBytes)
                         .joinToString("") { "%02x".format(it) }
                     if (actualArchiveSha256 != expectedArchiveSha256) {
                         errors += "ghifBrandArchiveSha256 must match the exact ZIP file bytes before extraction."
                     } else {
-                        java.util.zip.ZipFile(archive).use { zip ->
-                            val entries = mutableListOf<java.util.zip.ZipEntry>()
+                        ZipFile(archive).use { zip ->
+                            val entries = mutableListOf<ZipEntry>()
                             val enumeration = zip.entries()
                             while (enumeration.hasMoreElements()) entries += enumeration.nextElement()
                             if (entries.size > 256) {
                                 errors += "ghifBrandArchive must contain no more than 256 entries."
                             }
                             val seenPaths = mutableSetOf<String>()
-                            val archivedResources = mutableMapOf<String, java.util.zip.ZipEntry>()
+                            val archivedResources = mutableMapOf<String, ZipEntry>()
                             var expandedBytes = 0L
                             entries.forEach { entry ->
                                 val normalizedName = entry.name.removeSuffix("/")
@@ -149,8 +153,8 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
                                 } else if (!seenPaths.add(normalizedName)) {
                                     errors += "ghifBrandArchive contains duplicate normalized ZIP entry paths."
                                 }
-                                if (entry.method != java.util.zip.ZipEntry.STORED &&
-                                    entry.method != java.util.zip.ZipEntry.DEFLATED
+                                if (entry.method != ZipEntry.STORED &&
+                                    entry.method != ZipEntry.DEFLATED
                                 ) {
                                     errors += "ghifBrandArchive contains an unsupported compression method."
                                 }
@@ -175,11 +179,11 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
                                 }
                                 archivedResources.forEach { (relativePath, entry) ->
                                     val localFile = localResources[relativePath] ?: return@forEach
-                                    val localSha256 = java.security.MessageDigest.getInstance("SHA-256")
+                                    val localSha256 = MessageDigest.getInstance("SHA-256")
                                         .digest(localFile.readBytes())
                                         .joinToString("") { "%02x".format(it) }
                                     val archivedSha256 = zip.getInputStream(entry).use { input ->
-                                        java.security.MessageDigest.getInstance("SHA-256")
+                                        MessageDigest.getInstance("SHA-256")
                                             .digest(input.readBytes())
                                             .joinToString("") { "%02x".format(it) }
                                     }
