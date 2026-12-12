@@ -72,3 +72,32 @@ GitHub Actions uses `gradle/actions/setup-gradle` in `wrapper` mode. That action
 ## Optional AI-assisted UI development
 
 Google AI Studio is an optional developer tool, not a production dependency. Do not rely on GitHub Sync for native Android Build projects: Google's Android-specific support guidance currently says it is unsupported. The candidate workflow is a reviewed ZIP handoff, but compatibility with this repository's five-module Gradle graph has not been verified. Follow the [AI Studio integration architecture decision](architecture/AI_STUDIO_INTEGRATION.md) before uploading or exporting project files. Never use the generic/web import route that converted an earlier workspace to React/Vite, sync a generated replacement app, or overlay an AI Studio ZIP onto this repository wholesale.
+
+## Distribution variants and Ghif branding
+
+The host app has two product flavors:
+
+- `:app:assembleStandaloneDebug` builds the existing standalone app. Its application ID, display name and launcher resource remain unchanged.
+- `:app:assembleGhifDebug` builds the Ghif distribution only when the owner supplies a distinct application ID, display name, three palette colors and launcher resource directory. No placeholder Ghif identity is built into the repository.
+
+Pass the required, non-secret inputs as Gradle properties:
+
+- `ghifApplicationId`: valid Android application ID, distinct from `com.mojtaba.simcallrecorder`.
+- `ghifAppName`: non-empty display name, at most 40 characters.
+- `ghifBrandPrimary`, `ghifBrandOnPrimary`, `ghifBrandSecondary`: six-digit `#RRGGBB` colors.
+- `ghifBrandResDir`: path to an Android resource directory containing `drawable/ic_launcher.xml`, `.png`, or `.webp`.
+
+Example with illustrative values (replace these with owner-approved identity and assets):
+
+```bash
+./gradlew --no-daemon \
+  -PghifApplicationId=com.example.ghif \
+  -PghifAppName="Ghif" \
+  -PghifBrandPrimary="#123456" \
+  -PghifBrandOnPrimary="#FFFFFF" \
+  -PghifBrandSecondary="#654321" \
+  -PghifBrandResDir=/absolute/path/to/ghif/res \
+  :app:assembleGhifDebug
+```
+
+The Ghif variant fails closed when any required value or launcher asset is missing or invalid. Its palette is applied by the app theme; the supplied launcher resource overrides the standalone launcher asset. CI uses temporary synthetic identity and icon inputs only to test this validation/build path; those values are not product branding and are never committed. Production signing remains a separate owner-controlled operation and is not supplied through these properties.
