@@ -98,6 +98,8 @@ Example with illustrative values (replace these with owner-approved identity and
   -PghifBrandOnPrimary="#FFFFFF" \
   -PghifBrandSecondary="#654321" \
   -PghifBrandResDir=/absolute/path/to/ghif/res \
+  -PghifApiBaseUrl=https://api.example.invalid \
+  -PghifClientId=public-mobile-client \
   :app:assembleGhifDebug
 ```
 

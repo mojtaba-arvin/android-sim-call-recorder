@@ -104,7 +104,8 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         if (apiBaseUrl.isNotBlank()) {
             val parsedApiUrl = runCatching { java.net.URI(apiBaseUrl) }.getOrNull()
             if (
-                parsedApiUrl?.scheme != "https" ||
+                parsedApiUrl == null ||
+                parsedApiUrl.scheme != "https" ||
                 parsedApiUrl.host.isNullOrBlank() ||
                 parsedApiUrl.userInfo != null ||
                 parsedApiUrl.query != null ||
