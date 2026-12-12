@@ -308,7 +308,7 @@ class MainActivity : ComponentActivity() {
         refreshRecords(CallRecordFilter())
 
         setContent {
-            MaterialTheme {
+            RecorderAppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     RecorderRootScreen(
                         records = callRecords,

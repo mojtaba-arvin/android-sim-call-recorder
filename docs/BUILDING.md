@@ -46,11 +46,11 @@ The following clean-checkout command runs the same core local verification tasks
 ```bash
 ./gradlew --no-daemon \
   :callrecorder-sdk:testDebugUnitTest \
-  :app:testDebugUnitTest \
+  :app:testStandaloneDebugUnitTest \
   :callrecorder-sdk:lintDebug \
-  :app:lintDebug \
+  :app:lintStandaloneDebug \
   :callrecorder-sdk:assembleRelease \
-  :app:assembleDebug \
+  :app:assembleStandaloneDebug \
   :sdk-consumer-smoke:assembleDebug
 ```
 
@@ -59,7 +59,7 @@ For the additional metadata checks used in CI:
 ```bash
 ./gradlew --no-daemon \
   :callrecorder-sdk:checkDebugAarMetadata \
-  :app:checkDebugAarMetadata
+  :app:checkStandaloneDebugAarMetadata
 ```
 
 The production app release variant is intentionally fail-closed and requires the protected production signing inputs. Do not use a debug APK as a public release artifact. See [production APK signing](PRODUCTION_APK_SIGNING.md) and Issue [#38](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38).
@@ -72,3 +72,43 @@ GitHub Actions uses `gradle/actions/setup-gradle` in `wrapper` mode. That action
 ## Optional AI-assisted UI development
 
 Google AI Studio is an optional developer tool, not a production dependency. Do not rely on GitHub Sync for native Android Build projects: Google's Android-specific support guidance currently says it is unsupported. The candidate workflow is a reviewed ZIP handoff, but compatibility with this repository's five-module Gradle graph has not been verified. Follow the [AI Studio integration architecture decision](architecture/AI_STUDIO_INTEGRATION.md) before uploading or exporting project files. Never use the generic/web import route that converted an earlier workspace to React/Vite, sync a generated replacement app, or overlay an AI Studio ZIP onto this repository wholesale.
+
+## Distribution variants and Ghif branding
+
+The canonical cross-platform values are owned by Ghif in the [brand profile contract](https://github.com/mojtaba-arvin/ghif/blob/main/docs/white-label/README.md) and [profile schema](https://github.com/mojtaba-arvin/ghif/blob/main/docs/white-label/brand-profile.schema.json). This Android guide maps that profile to Gradle inputs; illustrative CI/build values below are not production identity.
+
+The host app has two product flavors:
+
+- `:app:assembleStandaloneDebug` builds the existing standalone app. Its application ID, display name and launcher resource remain unchanged.
+- `:app:assembleGhifDebug` builds the Ghif distribution only when the owner supplies a distinct application ID, display name, three palette colors and launcher resource directory. No placeholder Ghif identity is built into the repository.
+
+Pass the required, non-secret inputs as Gradle properties:
+
+- `ghifApplicationId`: valid Android application ID, distinct from `com.mojtaba.simcallrecorder`.
+- `ghifAppName`: non-empty printable display name, at most 30 characters.
+- `ghifBrandPrimary`, `ghifBrandOnPrimary`, `ghifBrandSecondary`: six-digit `#RRGGBB` colors.
+- `ghifBrandArchive`: path to the immutable Android ZIP archive referenced by `assets.android.archivePath` in the canonical Ghif profile.
+- `ghifBrandSha256`: the profile's lowercase SHA-256 digest over the exact ZIP file bytes before extraction.
+- `ghifBrandResourceDirectory`: the profile's `assets.android.resourceDirectory` path inside the ZIP.
+- `ghifBrandResDir`: the extracted resource directory. The build verifies its complete file set and contents against the verified archive before packaging; it must contain `mipmap-anydpi-v26/ic_launcher.xml` plus a density-specific `mipmap-*/ic_launcher` fallback and all referenced resources.
+- Optional public runtime configuration: supply `ghifApiBaseUrl` and `ghifClientId` together or omit both. The URL must be HTTPS without embedded credentials, query or fragment; the client ID is public and limited to 128 safe characters. These values are packaged as app manifest metadata, never as secrets.
+
+Example with illustrative values (replace these with owner-approved identity and assets):
+
+```bash
+./gradlew --no-daemon \
+  -PghifApplicationId=com.example.ghif \
+  -PghifAppName="Ghif" \
+  -PghifBrandPrimary="#123456" \
+  -PghifBrandOnPrimary="#FFFFFF" \
+  -PghifBrandSecondary="#654321" \
+  -PghifBrandArchive=/absolute/path/to/ghif/android-brand-assets.zip \
+  -PghifBrandSha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+  -PghifBrandResourceDirectory=android/res \
+  -PghifBrandResDir=/absolute/path/to/extracted/android/res \
+  -PghifApiBaseUrl=https://api.example.invalid \
+  -PghifClientId=public-mobile-client \
+  :app:assembleGhifDebug
+```
+
+The Ghif variant fails closed when any required identity, palette or adaptive/legacy launcher asset is missing or invalid. Its palette is applied by the app theme; its adaptive icon and density fallback override the standalone launcher asset. Public API configuration is optional and is emitted only as manifest metadata; no credential or signing input is accepted by the variant contract. CI uses temporary synthetic identity and icon inputs only to test this validation/build path; those values are not product branding and are never committed. Production signing remains a separate owner-controlled operation and is not supplied through these properties.

@@ -1,9 +1,26 @@
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
 }
+
+private val standaloneApplicationId = "com.mojtaba.simcallrecorder"
+private val ghifApplicationId = providers.gradleProperty("ghifApplicationId").orNull
+private val ghifAppName = providers.gradleProperty("ghifAppName").orNull
+private val ghifBrandPrimary = providers.gradleProperty("ghifBrandPrimary").orNull
+private val ghifBrandOnPrimary = providers.gradleProperty("ghifBrandOnPrimary").orNull
+private val ghifBrandSecondary = providers.gradleProperty("ghifBrandSecondary").orNull
+private val ghifBrandResDir = providers.gradleProperty("ghifBrandResDir").orNull?.let(rootProject::file)
+private val ghifBrandArchive = providers.gradleProperty("ghifBrandArchive").orNull?.let(rootProject::file)
+private val ghifBrandSha256 = providers.gradleProperty("ghifBrandSha256").orNull
+private val ghifBrandResourceDirectory = providers.gradleProperty("ghifBrandResourceDirectory").orNull
+private val ghifApiBaseUrl = providers.gradleProperty("ghifApiBaseUrl").orNull
+private val ghifClientId = providers.gradleProperty("ghifClientId").orNull
 
 private val releaseSigningEnvironment = listOf(
     "ANDROID_KEYSTORE_PATH",
@@ -32,6 +49,185 @@ val verifyReleaseSigningInputs = tasks.register("verifyReleaseSigningInputs") {
     }
 }
 
+val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
+    group = "verification"
+    description = "Validates owner-supplied Ghif identity, palette and launcher resources before packaging."
+
+    doLast {
+        val errors = mutableListOf<String>()
+        val applicationId = ghifApplicationId?.trim().orEmpty()
+        val appName = ghifAppName?.trim().orEmpty()
+        val primary = ghifBrandPrimary?.trim().orEmpty()
+        val onPrimary = ghifBrandOnPrimary?.trim().orEmpty()
+        val secondary = ghifBrandSecondary?.trim().orEmpty()
+        val resourceDirectory = ghifBrandResDir
+
+        if (applicationId != ghifApplicationId) {
+            errors += "ghifApplicationId must not contain surrounding whitespace."
+        }
+        if (!applicationId.matches(Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"))) {
+            errors += "ghifApplicationId must be a valid Android application ID."
+        } else if (applicationId == standaloneApplicationId) {
+            errors += "ghifApplicationId must differ from the standalone application ID."
+        }
+        if (appName.isBlank() || appName.length > 30 || appName != ghifAppName || appName.any { Character.isISOControl(it) }) {
+            errors += "ghifAppName must be a non-empty display name of at most 30 printable characters without surrounding whitespace."
+        }
+        if (primary != ghifBrandPrimary || onPrimary != ghifBrandOnPrimary || secondary != ghifBrandSecondary) {
+            errors += "Ghif color properties must not contain surrounding whitespace."
+        }
+        val colorPattern = Regex("^#[0-9A-Fa-f]{6}$")
+        if (!primary.matches(colorPattern)) errors += "ghifBrandPrimary must be an #RRGGBB color."
+        if (!onPrimary.matches(colorPattern)) errors += "ghifBrandOnPrimary must be an #RRGGBB color."
+        if (!secondary.matches(colorPattern)) errors += "ghifBrandSecondary must be an #RRGGBB color."
+
+        if (resourceDirectory == null || !resourceDirectory.isDirectory) {
+            errors += "ghifBrandResDir must point to an existing Android res directory."
+        } else {
+            if (!resourceDirectory.resolve("mipmap-anydpi-v26/ic_launcher.xml").isFile) {
+                errors += "ghifBrandResDir must provide mipmap-anydpi-v26/ic_launcher.xml."
+            }
+            val legacyLauncherExists = resourceDirectory.listFiles().orEmpty()
+                .filter { it.isDirectory && it.name.startsWith("mipmap-") && it.name != "mipmap-anydpi-v26" }
+                .any { directory ->
+                    directory.listFiles().orEmpty().any { candidate ->
+                        candidate.nameWithoutExtension == "ic_launcher" &&
+                            candidate.extension.lowercase() in setOf("xml", "png", "webp")
+                    }
+                }
+            if (!legacyLauncherExists) {
+                errors += "ghifBrandResDir must provide a density-specific mipmap/ic_launcher fallback."
+            }
+        }
+
+        val archive = ghifBrandArchive
+        val expectedArchiveSha256 = ghifBrandSha256?.trim().orEmpty()
+        val archiveResourceDirectory = ghifBrandResourceDirectory?.trim().orEmpty()
+        val sha256Pattern = Regex("^[a-f0-9]{64}$")
+        if (archive == null || !archive.isFile) {
+            errors += "ghifBrandArchive must point to the immutable Android ZIP archive from the pinned Ghif commit."
+        }
+        if (expectedArchiveSha256 != ghifBrandSha256 || !expectedArchiveSha256.matches(sha256Pattern)) {
+            errors += "ghifBrandSha256 must be a lowercase 64-character SHA-256 digest from the Ghif profile."
+        }
+        if (
+            archiveResourceDirectory != ghifBrandResourceDirectory ||
+            archiveResourceDirectory.isBlank() ||
+            archiveResourceDirectory.startsWith("/") ||
+            archiveResourceDirectory.contains('\\') ||
+            archiveResourceDirectory.split("/").any { it.isBlank() || it == "." || it == ".." }
+        ) {
+            errors += "ghifBrandResourceDirectory must be a safe relative path inside the Android ZIP archive."
+        }
+        if (archive != null && archive.isFile && expectedArchiveSha256.matches(sha256Pattern)) {
+            try {
+                if (archive.length() > 10_000_000L) {
+                    errors += "ghifBrandArchive must not exceed 10 MB."
+                } else {
+                    val archiveBytes = archive.readBytes()
+                    val actualArchiveSha256 = MessageDigest.getInstance("SHA-256")
+                        .digest(archiveBytes)
+                        .joinToString("") { "%02x".format(it) }
+                    if (actualArchiveSha256 != expectedArchiveSha256) {
+                        errors += "ghifBrandArchiveSha256 must match the exact ZIP file bytes before extraction."
+                    } else {
+                        ZipFile(archive).use { zip ->
+                            val entries = mutableListOf<ZipEntry>()
+                            val enumeration = zip.entries()
+                            while (enumeration.hasMoreElements()) entries += enumeration.nextElement()
+                            if (entries.size > 256) {
+                                errors += "ghifBrandArchive must contain no more than 256 entries."
+                            }
+                            val seenPaths = mutableSetOf<String>()
+                            val archivedResources = mutableMapOf<String, ZipEntry>()
+                            var expandedBytes = 0L
+                            entries.forEach { entry ->
+                                val normalizedName = entry.name.removeSuffix("/")
+                                val segments = normalizedName.split("/")
+                                if (
+                                    entry.name.startsWith("/") ||
+                                    entry.name.contains('\\') ||
+                                    segments.any { it.isBlank() || it == "." || it == ".." }
+                                ) {
+                                    errors += "ghifBrandArchive contains an unsafe ZIP entry path."
+                                } else if (!seenPaths.add(normalizedName)) {
+                                    errors += "ghifBrandArchive contains duplicate normalized ZIP entry paths."
+                                }
+                                if (entry.method != ZipEntry.STORED &&
+                                    entry.method != ZipEntry.DEFLATED
+                                ) {
+                                    errors += "ghifBrandArchive contains an unsupported compression method."
+                                }
+                                if (entry.size > 5_000_000L || entry.compressedSize > 5_000_000L) {
+                                    errors += "ghifBrandArchive contains an oversized entry."
+                                }
+                                if (!entry.isDirectory && entry.size >= 0) expandedBytes += entry.size
+                                val resourcePrefix = "$archiveResourceDirectory/"
+                                if (!entry.isDirectory && normalizedName.startsWith(resourcePrefix)) {
+                                    archivedResources[normalizedName.removePrefix(resourcePrefix)] = entry
+                                }
+                            }
+                            if (expandedBytes > 20_000_000L) {
+                                errors += "ghifBrandArchive expanded contents exceed 20 MB."
+                            }
+                            if (resourceDirectory != null && resourceDirectory.isDirectory) {
+                                val localResources = resourceDirectory.walkTopDown()
+                                    .filter { it.isFile }
+                                    .associateBy { it.relativeTo(resourceDirectory).invariantSeparatorsPath }
+                                if (archivedResources.keys != localResources.keys) {
+                                    errors += "ghifBrandResDir files must exactly match the files under ghifBrandResourceDirectory in the verified ZIP archive."
+                                }
+                                archivedResources.forEach { (relativePath, entry) ->
+                                    val localFile = localResources[relativePath] ?: return@forEach
+                                    val localSha256 = MessageDigest.getInstance("SHA-256")
+                                        .digest(localFile.readBytes())
+                                        .joinToString("") { "%02x".format(it) }
+                                    val archivedSha256 = zip.getInputStream(entry).use { input ->
+                                        MessageDigest.getInstance("SHA-256")
+                                            .digest(input.readBytes())
+                                            .joinToString("") { "%02x".format(it) }
+                                    }
+                                    if (localSha256 != archivedSha256) {
+                                        errors += "ghifBrandResDir content differs from the verified ZIP archive."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (failure: Exception) {
+                errors += "ghifBrandArchive must be a readable ZIP archive with safe relative entries."
+            }
+        }
+
+        val apiBaseUrl = ghifApiBaseUrl?.trim().orEmpty()
+        val clientId = ghifClientId?.trim().orEmpty()
+        if (apiBaseUrl != ghifApiBaseUrl || clientId != ghifClientId) {
+            errors += "Ghif public runtime configuration must not contain surrounding whitespace."
+        }
+        if (apiBaseUrl.isBlank() != clientId.isBlank()) {
+            errors += "ghifApiBaseUrl and ghifClientId must be supplied together or both omitted."
+        }
+        if (apiBaseUrl.isNotBlank()) {
+            val httpsUrlPattern =
+                Regex("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?(?:/[^?#]*)?$")
+            if (!apiBaseUrl.matches(httpsUrlPattern)) {
+                errors += "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment."
+            }
+            if (!clientId.matches(Regex("^[A-Za-z0-9._:-]{1,128}$"))) {
+                errors += "ghifClientId must be a public identifier of 1–128 safe characters."
+            }
+        }
+
+        if (errors.isNotEmpty()) {
+            throw GradleException(
+                "GHIF_BRAND_INPUTS_INVALID: ${errors.joinToString(" ")} " +
+                    "See docs/BUILDING.md for the required -Pghif... inputs.",
+            )
+        }
+    }
+}
+
 android {
     namespace = "com.mojtaba.simcallrecorder"
     compileSdk {
@@ -41,7 +237,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.mojtaba.simcallrecorder"
+        applicationId = standaloneApplicationId
         minSdk = 24
         // Keep targetSdk 36 until Android 17 foreground-service and call-audio behavior is validated.
         targetSdk = 36
@@ -49,6 +245,33 @@ android {
         versionName = providers.gradleProperty("appVersion").getOrElse("0.1.0-beta.1")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
+        manifestPlaceholders["appLabel"] = "SIM Call Recorder"
+        manifestPlaceholders["appIcon"] = "@drawable/ic_launcher"
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("standalone") {
+            dimension = "distribution"
+            applicationId = standaloneApplicationId
+            manifestPlaceholders["appLabel"] = "SIM Call Recorder"
+            manifestPlaceholders["appIcon"] = "@drawable/ic_launcher"
+        }
+        create("ghif") {
+            dimension = "distribution"
+            ghifApplicationId?.trim()?.takeIf(String::isNotBlank)?.let { applicationId = it }
+            manifestPlaceholders["appLabel"] = ghifAppName?.trim()?.takeIf(String::isNotBlank) ?: "Ghif"
+            manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
+            ghifBrandPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_primary", it) }
+            ghifBrandOnPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_on_primary", it) }
+            ghifBrandSecondary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
+            manifestPlaceholders["ghifApiBaseUrl"] = ghifApiBaseUrl?.trim().orEmpty()
+            manifestPlaceholders["ghifClientId"] = ghifClientId?.trim().orEmpty()
+        }
+    }
+
+    if (ghifBrandResDir != null) {
+        sourceSets.getByName("ghif").res.srcDir(ghifBrandResDir)
     }
 
     signingConfigs {
@@ -69,7 +292,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        resValues = true
+    }
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -91,14 +317,20 @@ android {
     }
 }
 
-// APK packaging is blocked unless the production signing inputs and keystore file exist.
+// Any Ghif variant must prove that its real, owner-supplied identity and assets exist.
+// The standalone variant remains buildable without any Ghif properties.
 tasks.configureEach {
+    if (name.startsWith("preGhif")) {
+        dependsOn(verifyGhifBrandInputs)
+    }
     if (
-        name == "validateSigningRelease" ||
-        name == "validateSigningReleaseBundle" ||
-        name == "packageRelease" ||
-        name == "bundleRelease" ||
-        name == "assembleRelease"
+        name.endsWith("Release") &&
+        (
+            name.startsWith("validateSigning") ||
+                name.startsWith("package") ||
+                name.startsWith("bundle") ||
+                name.startsWith("assemble")
+            )
     ) {
         dependsOn(verifyReleaseSigningInputs)
     }
