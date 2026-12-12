@@ -82,7 +82,7 @@ PY
 brand_archive_sha256="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$brand_archive")"
 
 missing_inputs_log="$temporary_directory/missing-inputs.log"
-if ./gradlew --no-daemon --console=plain :app:testGhifDebugUnitTest :app:assembleGhifDebug >"$missing_inputs_log" 2>&1; then
+if ./gradlew --no-daemon --console=plain :app:assembleGhifDebug >"$missing_inputs_log" 2>&1; then
     cat "$missing_inputs_log"
     echo "Ghif variant unexpectedly built without owner-supplied identity and brand assets." >&2
     exit 1
@@ -143,7 +143,7 @@ grep -F "ghifBrandArchiveSha256 must match the exact ZIP file bytes before extra
     -PghifBrandResourceDirectory=android/res \
     -PghifApiBaseUrl=https://api.example.invalid \
     -PghifClientId=public-ci-client \
-    :app:assembleGhifDebug
+    :app:testGhifDebugUnitTest :app:assembleGhifDebug
 
 ghif_apk="app/build/outputs/apk/ghif/debug/app-ghif-debug.apk"
 ghif_badging="$("$aapt" dump badging "$ghif_apk")"
