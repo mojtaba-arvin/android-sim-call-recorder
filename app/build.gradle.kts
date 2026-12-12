@@ -182,7 +182,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        resValues = true
+    }
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
