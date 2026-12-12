@@ -1,6 +1,6 @@
-import MessageDigest
-import ZipEntry
-import ZipFile
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
