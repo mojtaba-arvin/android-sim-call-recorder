@@ -191,7 +191,7 @@ class GhifBrandProfileTests(unittest.TestCase):
         archive_bytes = make_archive(entries, symlink_path="android/res/drawable/ic_launcher_foreground.xml")
         digest = hashlib.sha256(archive_bytes).hexdigest()
         with tempfile.TemporaryDirectory() as temporary:
-            with self.assertRaisesRegex(profile.ProfileError, "symlink or special"):
+            with self.assertRaisesRegex(profile.ProfileError, "symlink, or special"):
                 profile.verify_and_extract_archive(
                     archive_bytes,
                     digest,
