@@ -1,6 +1,6 @@
 # Engineering Roadmap
 
-Last reviewed: 2026-12-06
+Last reviewed: 2026-12-12
 
 ## Product outcome
 
@@ -15,6 +15,22 @@ A recording is accepted as successful only when the file is finalized, persisted
 - Owner decisions keep physical-device compatibility feedback and production APK signing as optional post-completion actions, not software-development blockers. The deferred benchmark and Remote Vault client remain closed as `not_planned` with explicit reopen triggers.
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
 - The agent workflow is governed by repository-root `AGENTS.md`; detailed process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
+
+## Current integration tracks
+
+### Ghif white-label host app (#242)
+
+The reusable `standalone` and `ghif` Gradle variants belong to the Android host app, not the provider-neutral recording SDK. The build contract must preserve standalone identity and behavior, require a distinct Ghif application ID/display name/palette/adaptive icon/legacy launcher assets, and fail closed for missing or invalid inputs. Automated positive-path builds may use temporary synthetic CI fixtures to verify packaging, but those fixtures are not product branding. Final acceptance requires owner-approved real identity/assets and a successful build using those exact inputs. Signing and publication remain separate owner-controlled actions.
+
+### Optional Ghif adapters (#243)
+
+Ghif authentication, device lifecycle, telemetry and push integrations are optional host-app adapters. They must not add Ghif identity, network or business dependencies to the recording SDK, and standalone recording/library behavior must remain fully usable offline.
+
+Implementation is contract-gated by the independently owned Ghif API work: [Ghif #174](https://github.com/mojtaba-arvin/ghif/issues/174) covers stable OTP/session/device operations and ownership/idempotency semantics; [Ghif #175](https://github.com/mojtaba-arvin/ghif/issues/175) covers the privacy-safe event envelope, ingestion, deduplication, retention/deletion and KPI projections. Until those versioned contracts and their conformance evidence are complete, do not invent endpoints, DTOs, authentication flows or event schemas. The Android adapters must exclude phone numbers, contacts, call content and media bytes from telemetry, use bounded offline queues, and never block local recording when remote services fail.
+
+### AI Studio native import experiment (#251)
+
+The initial GitHub Import compatibility experiment is isolated from product delivery. Repository preparation is complete, but the result requires the owner's authenticated AI Studio session to verify that the native five-module Gradle project is preserved. Keep the experiment branch isolated; do not assume Android GitHub Sync support, convert the project to a web app, or export generated changes back into the repository. This experiment is not a local SDK/software completion gate.
 
 ## Execution plan and acceptance gates
 
