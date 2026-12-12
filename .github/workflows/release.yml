@@ -76,12 +76,12 @@ jobs:
             -PappVersion="$VERSION" \
             -PappVersionCode="$RELEASE_BUILD_NUMBER" \
             :callrecorder-sdk:testDebugUnitTest \
-            :app:testDebugUnitTest \
+            :app:testStandaloneDebugUnitTest \
             :callrecorder-sdk:lintDebug \
-            :app:lintDebug \
+            :app:lintStandaloneDebug \
             :callrecorder-sdk:lintRelease \
-            :app:lintRelease \
-            :app:compileDebugAndroidTestKotlin \
+            :app:lintStandaloneRelease \
+            :app:compileStandaloneDebugAndroidTestKotlin \
             :callrecorder-sdk:assembleRelease
 
           mkdir -p release-assets

@@ -41,7 +41,7 @@ export GRADLE_COMMAND_TIMEOUT_SECONDS=60
 export GRADLE_COMMAND_TIMEOUT_KILL_AFTER_SECONDS=1
 source "$repo_root/scripts/ci/gradle-maven-retry.sh"
 
-if ! run_gradle_with_maven_rate_limit_retry "$tmp/success.log" :app:connectedDebugAndroidTest > "$tmp/success.stdout" 2>&1; then
+if ! run_gradle_with_maven_rate_limit_retry "$tmp/success.log" :app:connectedStandaloneDebugAndroidTest > "$tmp/success.stdout" 2>&1; then
   echo "FAIL: transient Maven/UTP failures did not recover." >&2
   cat "$tmp/success.log" >&2
   exit 1
@@ -62,12 +62,12 @@ grep -Fq "Starting Gradle attempt 3" "$tmp/success.stdout"
 cat > "$tmp/bin/gradle" <<'MOCK'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$GRADLE_MOCK_CALLS"
-echo "Execution failed for task ':app:connectedDebugAndroidTest'."
+echo "Execution failed for task ':app:connectedStandaloneDebugAndroidTest'."
 exit 1
 MOCK
 chmod +x "$tmp/bin/gradle"
 : > "$GRADLE_MOCK_CALLS"
-if run_gradle_with_maven_rate_limit_retry "$tmp/non-transient.log" :app:connectedDebugAndroidTest > "$tmp/non-transient.stdout" 2>&1; then
+if run_gradle_with_maven_rate_limit_retry "$tmp/non-transient.log" :app:connectedStandaloneDebugAndroidTest > "$tmp/non-transient.stdout" 2>&1; then
   echo "FAIL: non-transient Gradle failure unexpectedly passed." >&2
   exit 1
 fi
@@ -88,7 +88,7 @@ echo "BUILD SUCCESSFUL"
 MOCK
 chmod +x "$tmp/bin/gradle"
 : > "$GRADLE_MOCK_CALLS"
-run_gradle_with_maven_rate_limit_retry "$tmp/stream.log" :app:connectedDebugAndroidTest > "$tmp/stream.stdout" 2>&1 &
+run_gradle_with_maven_rate_limit_retry "$tmp/stream.log" :app:connectedStandaloneDebugAndroidTest > "$tmp/stream.stdout" 2>&1 &
 stream_pid=$!
 stream_seen=0
 for attempt in $(seq 1 30); do
@@ -124,7 +124,7 @@ MOCK
 chmod +x "$tmp/bin/gradle"
 : > "$GRADLE_MOCK_CALLS"
 timeout_status=0
-if GRADLE_COMMAND_TIMEOUT_SECONDS=1 GRADLE_COMMAND_TIMEOUT_KILL_AFTER_SECONDS=1 run_gradle_with_maven_rate_limit_retry "$tmp/timeout.log" :app:connectedDebugAndroidTest > "$tmp/timeout.stdout" 2>&1; then
+if GRADLE_COMMAND_TIMEOUT_SECONDS=1 GRADLE_COMMAND_TIMEOUT_KILL_AFTER_SECONDS=1 run_gradle_with_maven_rate_limit_retry "$tmp/timeout.log" :app:connectedStandaloneDebugAndroidTest > "$tmp/timeout.stdout" 2>&1; then
   echo "FAIL: a stalled Gradle invocation unexpectedly passed." >&2
   exit 1
 else

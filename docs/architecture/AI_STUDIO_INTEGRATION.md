@@ -54,7 +54,7 @@ This is the safe candidate process, subject to the compatibility experiment belo
 2. Create a source ZIP from that exact branch. Do not include local secrets, signing material, keystores, tokens, private configuration, generated build outputs, or local machine state.
 3. Upload the ZIP into a **new native Android Build workspace** using the documented ZIP upload path. Do not use the generic/web GitHub import route that previously activated `github_import_rewrite`.
 4. Before prompting for edits, inspect the workspace file tree. Confirm that the root Gradle project and all five modules are present. If the workspace is converted to React/Vite, any module is missing, or project/build files are rewritten, stop immediately.
-5. Request a read-only Gradle sync and build of the actual `:app:assembleDebug` target. Verify that the real Gradle Wrapper and full module graph are used. A generated Compose preview or replacement app is not a pass.
+5. Request a read-only Gradle sync and build of the actual `:app:assembleStandaloneDebug` target. Verify that the real Gradle Wrapper and full module graph are used. A generated Compose preview or replacement app is not a pass.
 6. Make one narrowly scoped UI-only edit after the project passes the compatibility gate. Export the resulting Android project as ZIP.
 7. Inspect the exported archive before using it. Google says Android ZIP export excludes `.env`, build outputs, and signing keys, but this is not a substitute for inspection. Reject credentials, signing files, local config, unexpected generated files, deleted modules, or unrelated build changes.
 8. Compare the export against the recorded source branch. Accept only the intended UI/resource changes. Do not overlay the archive wholesale onto the repository.
@@ -68,7 +68,7 @@ This experiment requires an authenticated AI Studio session; repository automati
 1. Preserve the current source snapshot and record the exact branch SHA.
 2. Explicitly create/select a native Android Build workspace and upload the source ZIP. Do not proceed if the workspace identifies itself as a web/React project or activates `github_import_rewrite`.
 3. Before allowing edits, verify that `settings.gradle.kts`, `gradlew`, root build files, version catalog, all five modules, module build files, manifests, and Compose source paths are present and unchanged.
-4. Ask for a read-only Gradle sync/build of the real `:app:assembleDebug` target. Verify that the repository Wrapper is used and all five modules resolve.
+4. Ask for a read-only Gradle sync/build of the real `:app:assembleStandaloneDebug` target. Verify that the repository Wrapper is used and all five modules resolve.
 5. Verify the actual app package launches in the native Android emulator. A generated substitute, web preview, mock screen, or newly scaffolded app does not pass.
 6. Make one harmless, isolated UI-only edit, export ZIP, and compare the export with the source snapshot. Confirm that the change can be applied without losing files, modules, or project configuration.
 7. Stop immediately on project conversion, file deletion, module omission, unexpected build/security changes, missing Gradle execution, or inability to launch the real app.

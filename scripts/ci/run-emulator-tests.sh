@@ -82,7 +82,7 @@ echo "==> Logcat diagnostic boundary established"
 # Retry only transient dependency-resolution failures; do not force-refresh cached plugin metadata.
 source scripts/ci/gradle-maven-retry.sh
 echo "==> Starting Gradle connected instrumentation (timeout ${GRADLE_COMMAND_TIMEOUT_SECONDS:-1200}s)"
-if run_gradle_with_maven_rate_limit_retry "$test_log" :app:connectedDebugAndroidTest; then
+if run_gradle_with_maven_rate_limit_retry "$test_log" :app:connectedStandaloneDebugAndroidTest; then
   test_exit_code=0
 else
   test_exit_code=$?
@@ -103,7 +103,7 @@ if [[ "$test_exit_code" -eq 0 ]]; then
 fi
 
 if [[ "$test_exit_code" -eq 0 ]]; then
-  apk="app/build/outputs/apk/debug/app-debug.apk"
+  apk="app/build/outputs/apk/standalone/debug/app-standalone-debug.apk"
   if [[ ! -s "$apk" ]]; then
     echo "Debug APK is missing after connected instrumentation tests." >> "$test_log"
     test_exit_code=1
