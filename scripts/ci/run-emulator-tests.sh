@@ -3,17 +3,23 @@ set -uo pipefail
 
 mkdir -p app/build/reports/emulator
 test_log="app/build/reports/emulator/connected-tests.log"
+adb_timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
+
+if [[ ! "$adb_timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Invalid ADB preflight timeout; expected a positive integer number of seconds." >&2
+  exit 2
+fi
 
 adb_diagnostics() {
   echo "==> ADB diagnostics"
-  adb version || true
-  adb devices -l || true
-  pgrep -af 'adb|emulator' || true
+  timeout 5 adb version || true
+  timeout 5 adb devices -l || true
+  timeout 5 pgrep -af 'adb|emulator' || true
 }
 
 echo "==> Starting and verifying the ADB server"
-if ! adb start-server; then
-  echo "ADB server could not start; refusing to run instrumentation without a device." >&2
+if ! timeout 30 adb start-server; then
+  echo "ADB server could not start within 30 seconds; refusing to run instrumentation without a device." >&2
   adb_diagnostics
   exit 1
 fi
@@ -26,20 +32,25 @@ if ! timeout 120 adb wait-for-device; then
 fi
 
 echo "==> Verifying exactly one connected emulator"
-if ! adb devices -l | awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { count++ } END { exit (count == 1 ? 0 : 1) }'; then
+if ! device_inventory="$(timeout "$adb_timeout_seconds" adb devices -l)"; then
+  echo "ADB device inventory did not respond within ${adb_timeout_seconds}s." >&2
+  adb_diagnostics
+  exit 1
+fi
+if ! awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { count++ } END { exit (count == 1 ? 0 : 1) }' <<< "$device_inventory"; then
   echo "Expected exactly one online emulator in ADB; refusing to run instrumentation." >&2
   adb_diagnostics
   exit 1
 fi
-if ! adb get-state >/dev/null 2>&1; then
-  echo "ADB default target is not in the device state." >&2
+if ! timeout "$adb_timeout_seconds" adb get-state >/dev/null 2>&1; then
+  echo "ADB default target did not enter device state within ${adb_timeout_seconds}s." >&2
   adb_diagnostics
   exit 1
 fi
 
 boot_completed=""
 for attempt in $(seq 1 60); do
-  boot_completed="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  boot_completed="$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
   if [[ "$boot_completed" == "1" ]]; then
     break
   fi
@@ -51,26 +62,36 @@ if [[ "$boot_completed" != "1" ]]; then
   exit 1
 fi
 
-echo "==> Emulator ready: API $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+if ! api_level="$(timeout "$adb_timeout_seconds" adb shell getprop ro.build.version.sdk | tr -d '\r')"; then
+  echo "Unable to read the emulator API level within ${adb_timeout_seconds}s." >&2
+  adb_diagnostics
+  exit 1
+fi
+echo "==> Emulator ready: API $api_level"
+
 source scripts/ci/clear-logcat-fail-closed.sh
+echo "==> Establishing logcat diagnostic boundary"
 if ! clear_logcat_fail_closed; then
   echo "Unable to establish a clean logcat boundary after emulator readiness; refusing to run instrumentation with ambiguous diagnostics." >&2
   adb_diagnostics
   exit 1
 fi
+echo "==> Logcat diagnostic boundary established"
 
 # The connected instrumentation task may uninstall the target APK on completion.
 # Retry only transient dependency-resolution failures; do not force-refresh cached plugin metadata.
 source scripts/ci/gradle-maven-retry.sh
+echo "==> Starting Gradle connected instrumentation (timeout ${GRADLE_COMMAND_TIMEOUT_SECONDS:-1200}s)"
 if run_gradle_with_maven_rate_limit_retry "$test_log" :app:connectedDebugAndroidTest; then
   test_exit_code=0
 else
   test_exit_code=$?
 fi
+echo "==> Gradle connected instrumentation exited with status $test_exit_code"
 
 if [[ "$test_exit_code" -eq 0 ]]; then
   echo "==> Re-establishing ADB after connected instrumentation tests" >> "$test_log"
-  if ! adb start-server >> "$test_log" 2>&1; then
+  if ! timeout 30 adb start-server >> "$test_log" 2>&1; then
     echo "ADB server could not be restarted after instrumentation tests." >> "$test_log"
     adb_diagnostics >> "$test_log" 2>&1
     test_exit_code=1
@@ -86,10 +107,10 @@ if [[ "$test_exit_code" -eq 0 ]]; then
   if [[ ! -s "$apk" ]]; then
     echo "Debug APK is missing after connected instrumentation tests." >> "$test_log"
     test_exit_code=1
-  elif ! adb install -r "$apk" >> "$test_log" 2>&1; then
+  elif ! timeout 60 adb install -r "$apk" >> "$test_log" 2>&1; then
     echo "Unable to reinstall the debug APK before process-death tests." >> "$test_log"
     test_exit_code=1
-  elif ! adb shell pm path com.mojtaba.simcallrecorder >/dev/null 2>&1; then
+  elif ! timeout 10 adb shell pm path com.mojtaba.simcallrecorder >/dev/null 2>&1; then
     echo "Debug APK installation did not produce the expected application package." >> "$test_log"
     test_exit_code=1
   elif bash -x scripts/run-process-death-emulator-tests.sh >> "$test_log" 2>&1; then
@@ -100,7 +121,7 @@ if [[ "$test_exit_code" -eq 0 ]]; then
 fi
 
 cat "$test_log"
-adb logcat -d -t 5000 > app/build/reports/emulator/logcat.txt || true
-adb shell dumpsys activity services > app/build/reports/emulator/services.txt || true
-adb shell dumpsys audio > app/build/reports/emulator/audio.txt || true
+timeout 10 adb logcat -d -t 5000 > app/build/reports/emulator/logcat.txt || true
+timeout 10 adb shell dumpsys activity services > app/build/reports/emulator/services.txt || true
+timeout 10 adb shell dumpsys audio > app/build/reports/emulator/audio.txt || true
 exit "$test_exit_code"

@@ -37,9 +37,11 @@ export GRADLE_MOCK_CALLS="$tmp/gradle-calls.log"
 # Exercise the retry helper against the PATH mock rather than the repository Wrapper.
 export GRADLE_COMMAND=gradle
 export GRADLE_MAVEN_RETRY_BACKOFF_SECONDS=0
+export GRADLE_COMMAND_TIMEOUT_SECONDS=60
+export GRADLE_COMMAND_TIMEOUT_KILL_AFTER_SECONDS=1
 source "$repo_root/scripts/ci/gradle-maven-retry.sh"
 
-if ! run_gradle_with_maven_rate_limit_retry "$tmp/success.log" :app:connectedDebugAndroidTest; then
+if ! run_gradle_with_maven_rate_limit_retry "$tmp/success.log" :app:connectedDebugAndroidTest > "$tmp/success.stdout" 2>&1; then
   echo "FAIL: transient Maven/UTP failures did not recover." >&2
   cat "$tmp/success.log" >&2
   exit 1
@@ -52,6 +54,9 @@ if grep -Fq -- "--refresh-dependencies" "$GRADLE_MOCK_CALLS"; then
   echo "FAIL: retry must not force-refresh cached plugin metadata." >&2
   exit 1
 fi
+grep -Fq "Received status code 429 from server" "$tmp/success.log"
+grep -Fq "BUILD SUCCESSFUL" "$tmp/success.log"
+grep -Fq "Starting Gradle attempt 3" "$tmp/success.stdout"
 
 # A non-dependency failure must not be retried.
 cat > "$tmp/bin/gradle" <<'MOCK'
@@ -62,7 +67,7 @@ exit 1
 MOCK
 chmod +x "$tmp/bin/gradle"
 : > "$GRADLE_MOCK_CALLS"
-if run_gradle_with_maven_rate_limit_retry "$tmp/non-transient.log" :app:connectedDebugAndroidTest; then
+if run_gradle_with_maven_rate_limit_retry "$tmp/non-transient.log" :app:connectedDebugAndroidTest > "$tmp/non-transient.stdout" 2>&1; then
   echo "FAIL: non-transient Gradle failure unexpectedly passed." >&2
   exit 1
 fi
@@ -70,5 +75,72 @@ fi
   echo "FAIL: non-transient failure should not retry." >&2
   exit 1
 }
+grep -Fq "Execution failed for task" "$tmp/non-transient.log"
 
-echo "Gradle Maven rate-limit retry regression tests passed."
+# Output must reach the durable log before a long-running Gradle process exits.
+cat > "$tmp/bin/gradle" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "$GRADLE_MOCK_CALLS"
+echo "LIVE_GRADLE_OUTPUT"
+sleep 2
+echo "BUILD SUCCESSFUL"
+MOCK
+chmod +x "$tmp/bin/gradle"
+: > "$GRADLE_MOCK_CALLS"
+run_gradle_with_maven_rate_limit_retry "$tmp/stream.log" :app:connectedDebugAndroidTest > "$tmp/stream.stdout" 2>&1 &
+stream_pid=$!
+stream_seen=0
+for attempt in $(seq 1 30); do
+  if grep -Fq "LIVE_GRADLE_OUTPUT" "$tmp/stream.log"; then
+    stream_seen=1
+    break
+  fi
+  sleep 0.1
+done
+if [[ "$stream_seen" -ne 1 ]]; then
+  kill "$stream_pid" 2>/dev/null || true
+  wait "$stream_pid" 2>/dev/null || true
+  echo "FAIL: Gradle output was not persisted while the command was still running." >&2
+  exit 1
+fi
+if ! wait "$stream_pid"; then
+  echo "FAIL: streaming Gradle command did not complete successfully." >&2
+  cat "$tmp/stream.log" >&2
+  exit 1
+fi
+grep -Fq "LIVE_GRADLE_OUTPUT" "$tmp/stream.stdout"
+grep -Fq "BUILD SUCCESSFUL" "$tmp/stream.log"
+
+# A timeout is terminal and must not retry even when its partial log contains
+# a transient Maven marker. The partial output and timeout reason must survive.
+cat > "$tmp/bin/gradle" <<'MOCK'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$GRADLE_MOCK_CALLS"
+echo "Received status code 429 from server"
+echo "GRADLE_TIMEOUT_STARTED"
+sleep 10
+MOCK
+chmod +x "$tmp/bin/gradle"
+: > "$GRADLE_MOCK_CALLS"
+timeout_status=0
+if GRADLE_COMMAND_TIMEOUT_SECONDS=1 GRADLE_COMMAND_TIMEOUT_KILL_AFTER_SECONDS=1 run_gradle_with_maven_rate_limit_retry "$tmp/timeout.log" :app:connectedDebugAndroidTest > "$tmp/timeout.stdout" 2>&1; then
+  echo "FAIL: a stalled Gradle invocation unexpectedly passed." >&2
+  exit 1
+else
+  timeout_status=$?
+fi
+[[ "$timeout_status" -eq 124 ]] || {
+  echo "FAIL: expected timeout exit status 124, received $timeout_status." >&2
+  cat "$tmp/timeout.stdout" >&2
+  exit 1
+}
+[[ "$(wc -l < "$GRADLE_MOCK_CALLS" | tr -d ' ')" == "1" ]] || {
+  echo "FAIL: a timeout must not be retried even when its partial log matches the Maven retry pattern." >&2
+  exit 1
+}
+grep -Fq "GRADLE_TIMEOUT_STARTED" "$tmp/timeout.log"
+grep -Fq "Gradle invocation timed out after 1s" "$tmp/timeout.log"
+grep -Fq "Gradle invocation timed out after 1s" "$tmp/timeout.stdout"
+
+echo "Gradle Maven retry, live logging, and timeout regression tests passed."
