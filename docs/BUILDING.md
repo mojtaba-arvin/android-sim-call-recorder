@@ -75,6 +75,8 @@ Google AI Studio is an optional developer tool, not a production dependency. Do 
 
 ## Distribution variants and Ghif branding
 
+The canonical cross-platform values are owned by Ghif in the [brand profile contract](https://github.com/mojtaba-arvin/ghif/blob/main/docs/white-label/README.md) and [profile schema](https://github.com/mojtaba-arvin/ghif/blob/main/docs/white-label/brand-profile.schema.json). This Android guide maps that profile to Gradle inputs; illustrative CI/build values below are not production identity.
+
 The host app has two product flavors:
 
 - `:app:assembleStandaloneDebug` builds the existing standalone app. Its application ID, display name and launcher resource remain unchanged.
