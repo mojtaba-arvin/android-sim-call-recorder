@@ -139,6 +139,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
         manifestPlaceholders["appLabel"] = "SIM Call Recorder"
+        manifestPlaceholders["appIcon"] = "@drawable/ic_launcher"
     }
 
     flavorDimensions += "distribution"
@@ -147,11 +148,13 @@ android {
             dimension = "distribution"
             applicationId = standaloneApplicationId
             manifestPlaceholders["appLabel"] = "SIM Call Recorder"
+            manifestPlaceholders["appIcon"] = "@drawable/ic_launcher"
         }
         create("ghif") {
             dimension = "distribution"
             ghifApplicationId?.trim()?.takeIf(String::isNotBlank)?.let { applicationId = it }
             manifestPlaceholders["appLabel"] = ghifAppName?.trim()?.takeIf(String::isNotBlank) ?: "Ghif"
+            manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
             ghifBrandPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_primary", it) }
             ghifBrandOnPrimary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_on_primary", it) }
             ghifBrandSecondary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
