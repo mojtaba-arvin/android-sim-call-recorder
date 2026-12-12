@@ -199,6 +199,27 @@ class GhifBrandProfileTests(unittest.TestCase):
                     Path(temporary) / "extracted",
                 )
 
+    def test_missing_unix_mode_is_rejected(self) -> None:
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            info = zipfile.ZipInfo(
+                "android/res/mipmap-mdpi/ic_launcher.xml",
+                date_time=(1980, 1, 1, 0, 0, 0),
+            )
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0
+            archive.writestr(info, b"<vector/>")
+        archive_bytes = buffer.getvalue()
+        digest = hashlib.sha256(archive_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(profile.ProfileError, "non-POSIX"):
+                profile.verify_and_extract_archive(
+                    archive_bytes,
+                    digest,
+                    "android/res",
+                    Path(temporary) / "extracted",
+                )
+
     def test_duplicate_normalized_paths_are_rejected(self) -> None:
         buffer = io.BytesIO()
         with warnings.catch_warnings():

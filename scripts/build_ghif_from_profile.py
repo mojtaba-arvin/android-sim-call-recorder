@@ -344,9 +344,9 @@ def verify_and_extract_archive(
             mode = (info.external_attr >> 16) & 0xFFFF
             file_type = stat.S_IFMT(mode)
             expected_type = stat.S_IFDIR if is_directory else stat.S_IFREG
-            if file_type not in {0, expected_type}:
-                raise ProfileError("The Android ZIP contains a symlink or special filesystem entry.")
-            if file_type and stat.S_IMODE(mode) != (0o755 if is_directory else 0o644):
+            if info.create_system != 3 or file_type != expected_type:
+                raise ProfileError("The Android ZIP contains a non-POSIX, symlink, or special filesystem entry.")
+            if stat.S_IMODE(mode) != (0o755 if is_directory else 0o644):
                 raise ProfileError("The Android ZIP entry does not use the canonical Unix permissions.")
             if is_directory and info.file_size != 0:
                 raise ProfileError("The Android ZIP contains a directory entry with file content.")
