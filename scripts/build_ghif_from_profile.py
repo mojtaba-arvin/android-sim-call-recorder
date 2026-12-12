@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""Build the Ghif Android flavor from one immutable ghif.brand-profile/v1 revision.
+
+The profile and Android ZIP archive are fetched from the same exact Git commit.
+No credentials, signing inputs, branch names, or moving refs are accepted.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from pathlib import Path
+
+
+STANDALONE_APPLICATION_ID = "com.mojtaba.simcallrecorder"
+MAX_PROFILE_BYTES = 1_000_000
+MAX_ARCHIVE_BYTES = 10_000_000
+MAX_ARCHIVE_ENTRIES = 256
+MAX_ENTRY_BYTES = 5_000_000
+MAX_EXPANDED_BYTES = 20_000_000
+ALLOWED_RAW_HOSTS = {"raw.githubusercontent.com", "githubusercontent.com"}
+
+
+class ProfileError(ValueError):
+    """A public profile or archive does not satisfy the published contract."""
+
+
+def _object(value: object, field: str, required: set[str], optional: set[str] | None = None) -> dict:
+    optional = optional or set()
+    if not isinstance(value, dict):
+        raise ProfileError(f"{field} must be a JSON object.")
+    missing = required - value.keys()
+    extra = value.keys() - required - optional
+    if missing:
+        raise ProfileError(f"{field} is missing required fields: {', '.join(sorted(missing))}.")
+    if extra:
+        raise ProfileError(f"{field} contains unsupported fields: {', '.join(sorted(extra))}.")
+    return value
+
+
+def _string(value: object, field: str) -> str:
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise ProfileError(f"{field} must be a non-empty string without surrounding whitespace.")
+    if "\x00" in value:
+        raise ProfileError(f"{field} contains a NUL character.")
+    return value
+
+
+def _relative_path(value: object, field: str, suffix: str | None = None) -> str:
+    value = _string(value, field)
+    if value.startswith("/") or value.startswith("\\") or "\\" in value:
+        raise ProfileError(f"{field} must be a relative POSIX path.")
+    if re.match(r"^[A-Za-z]:", value):
+        raise ProfileError(f"{field} must not be drive-qualified.")
+    parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise ProfileError(f"{field} contains an empty, dot, or traversal path segment.")
+    if suffix is not None and not value.endswith(suffix):
+        raise ProfileError(f"{field} must end with {suffix}.")
+    return value
+
+
+def _validate_https_url(value: object, field: str) -> str:
+    value = _string(value, field)
+    if any(char.isspace() or ord(char) < 32 for char in value):
+        raise ProfileError(f"{field} must not contain whitespace or control characters.")
+    try:
+        parsed = urllib.parse.urlsplit(value)
+        _ = parsed.port
+    except ValueError as exc:
+        raise ProfileError(f"{field} is not a valid HTTPS URL.") from exc
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ProfileError(f"{field} must be HTTPS without credentials, query, or fragment.")
+    return value
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ProfileError(f"The profile contains a duplicate JSON key: {key}.")
+        result[key] = value
+    return result
+
+
+def _reject_non_finite(value: str) -> None:
+    raise ProfileError(f"The profile contains a non-finite JSON number: {value}.")
+
+
+def parse_profile(profile_bytes: bytes) -> dict:
+    if len(profile_bytes) > MAX_PROFILE_BYTES:
+        raise ProfileError("The pinned profile exceeds the 1 MB size limit.")
+    try:
+        text = profile_bytes.decode("utf-8")
+        profile = json.loads(
+            text,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_non_finite,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProfileError("The pinned profile is not valid UTF-8 JSON.") from exc
+    return validate_profile(profile)
+
+
+def validate_profile(profile: object) -> dict:
+    profile = _object(
+        profile,
+        "profile",
+        {"schemaVersion", "profileRevision", "brandId", "displayName", "platforms", "palette", "assets", "features"},
+        {"runtime"},
+    )
+    if profile["schemaVersion"] != "ghif.brand-profile/v1":
+        raise ProfileError("schemaVersion must be ghif.brand-profile/v1.")
+    revision = _string(profile["profileRevision"], "profileRevision")
+    if not re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]+", revision):
+        raise ProfileError("profileRevision must use YYYY.MM.N format.")
+    if profile["brandId"] != "ghif":
+        raise ProfileError("brandId must be ghif.")
+    display_name = _string(profile["displayName"], "displayName")
+    if len(display_name) > 30 or any(ord(char) < 32 or ord(char) == 127 for char in display_name):
+        raise ProfileError("displayName must contain 1–30 printable characters.")
+
+    platforms = _object(profile["platforms"], "platforms", {"android", "ios"})
+    android = _object(platforms["android"], "platforms.android", {"applicationId"})
+    application_id = _string(android["applicationId"], "platforms.android.applicationId")
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+", application_id):
+        raise ProfileError("platforms.android.applicationId is not a valid Android application ID.")
+    if application_id == STANDALONE_APPLICATION_ID:
+        raise ProfileError("The Ghif application ID must differ from the standalone application ID.")
+
+    ios = _object(
+        platforms["ios"],
+        "platforms.ios",
+        {"bundleIdentifier", "appGroupIdentifier", "keychainService", "backgroundSessionIdentifier"},
+    )
+    ios_patterns = {
+        "bundleIdentifier": r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+",
+        "appGroupIdentifier": r"group\.[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+",
+        "keychainService": r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+",
+        "backgroundSessionIdentifier": r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+",
+    }
+    for key, pattern in ios_patterns.items():
+        value = _string(ios[key], f"platforms.ios.{key}")
+        if not re.fullmatch(pattern, value):
+            raise ProfileError(f"platforms.ios.{key} does not match the published identifier format.")
+
+    palette = _object(profile["palette"], "palette", {"primary", "onPrimary", "secondary"})
+    for key, value in palette.items():
+        value = _string(value, f"palette.{key}")
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+            raise ProfileError(f"palette.{key} must be an opaque #RRGGBB color.")
+
+    assets = _object(profile["assets"], "assets", {"android", "ios"})
+    android_assets = _object(
+        assets["android"],
+        "assets.android",
+        {"archivePath", "resourceDirectory", "sha256"},
+    )
+    ios_assets = _object(
+        assets["ios"],
+        "assets.ios",
+        {"archivePath", "assetCatalogPath", "sha256"},
+    )
+    for platform, item, resource_key in (
+        ("android", android_assets, "resourceDirectory"),
+        ("ios", ios_assets, "assetCatalogPath"),
+    ):
+        archive_path = _relative_path(item["archivePath"], f"assets.{platform}.archivePath", ".zip")
+        if not re.fullmatch(r"[A-Za-z0-9._/-]+\.zip", archive_path):
+            raise ProfileError(f"assets.{platform}.archivePath contains unsupported characters.")
+        _relative_path(item[resource_key], f"assets.{platform}.{resource_key}")
+        digest = _string(item["sha256"], f"assets.{platform}.sha256")
+        if not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise ProfileError(f"assets.{platform}.sha256 must be 64 lowercase hexadecimal characters.")
+
+    runtime = profile.get("runtime", {})
+    runtime = _object(runtime, "runtime", set(), {"ghifApiBaseUrl", "ghifClientId"})
+    runtime_keys = runtime.keys()
+    if runtime_keys and runtime_keys != {"ghifApiBaseUrl", "ghifClientId"}:
+        raise ProfileError("runtime.ghifApiBaseUrl and runtime.ghifClientId must be supplied together.")
+    if runtime_keys:
+        _validate_https_url(runtime["ghifApiBaseUrl"], "runtime.ghifApiBaseUrl")
+        client_id = _string(runtime["ghifClientId"], "runtime.ghifClientId")
+        if not re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", client_id):
+            raise ProfileError("runtime.ghifClientId must be 1–128 safe public identifier characters.")
+
+    features = _object(
+        profile["features"],
+        "features",
+        {"identityDevice", "telemetry", "push", "remoteVault"},
+    )
+    for key in ("identityDevice", "telemetry", "push"):
+        if type(features[key]) is not bool:
+            raise ProfileError(f"features.{key} must be a boolean.")
+    remote_vault = _object(features["remoteVault"], "features.remoteVault", {"enabled"}, {"baseUrl", "contractVersion"})
+    if type(remote_vault["enabled"]) is not bool:
+        raise ProfileError("features.remoteVault.enabled must be a boolean.")
+    if "baseUrl" in remote_vault:
+        _validate_https_url(remote_vault["baseUrl"], "features.remoteVault.baseUrl")
+    if "contractVersion" in remote_vault:
+        _string(remote_vault["contractVersion"], "features.remoteVault.contractVersion")
+    if remote_vault["enabled"] and not {"baseUrl", "contractVersion"} <= remote_vault.keys():
+        raise ProfileError("Enabled Remote Vault requires baseUrl and contractVersion.")
+
+    unsupported = []
+    if features["identityDevice"]:
+        unsupported.append("identityDevice (wait for Ghif #174 stable contract/conformance)")
+    if features["telemetry"] or features["push"]:
+        unsupported.append("telemetry/push (wait for Ghif #175 canonical event contract)")
+    if remote_vault["enabled"]:
+        unsupported.append("remoteVault (the Android client remains deferred)")
+    if unsupported:
+        raise ProfileError("This Android consumer cannot activate: " + "; ".join(unsupported) + ".")
+
+    return profile
+
+
+def validate_repository(repository: str) -> str:
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise ProfileError("--repository must be an explicit owner/repository pair.")
+    return repository
+
+
+def validate_commit(commit: str) -> str:
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ProfileError("--commit must be a full lowercase immutable 40-character Git SHA, not a branch or tag.")
+    return commit
+
+
+def raw_url(repository: str, commit: str, path: str) -> str:
+    return (
+        "https://raw.githubusercontent.com/"
+        + repository
+        + "/"
+        + commit
+        + "/"
+        + urllib.parse.quote(path, safe="/")
+    )
+
+
+def fetch_pinned_file(url: str, limit: int, description: str) -> bytes:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "android-sim-call-recorder-ghif-profile/1", "Accept": "application/octet-stream"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            final = urllib.parse.urlsplit(response.geturl())
+            if final.scheme != "https" or final.hostname not in ALLOWED_RAW_HOSTS:
+                raise ProfileError(f"The pinned {description} resolved outside the approved GitHub raw-content hosts.")
+            content = response.read(limit + 1)
+    except urllib.error.HTTPError as exc:
+        raise ProfileError(f"Unable to fetch the pinned {description} (HTTP {exc.code}).") from exc
+    except urllib.error.URLError as exc:
+        raise ProfileError(f"Unable to fetch the pinned {description} (network error).") from exc
+    if len(content) > limit:
+        raise ProfileError(f"The pinned {description} exceeds its {limit}-byte size limit.")
+    return content
+
+
+def _zip_path(name: str) -> tuple[str, bool]:
+    if not name or name.startswith("/") or "\\" in name or "\x00" in name or re.match(r"^[A-Za-z]:", name):
+        raise ProfileError("The Android archive contains an absolute, drive-qualified, or invalid path.")
+    is_directory = name.endswith("/")
+    normalized = name[:-1] if is_directory else name
+    parts = normalized.split("/")
+    if not normalized or any(part in {"", ".", ".."} for part in parts):
+        raise ProfileError("The Android archive contains an unsafe or traversal path.")
+    return normalized, is_directory
+
+
+def verify_and_extract_archive(
+    archive_bytes: bytes,
+    expected_sha256: str,
+    resource_directory: str,
+    destination: Path,
+) -> Path:
+    if len(archive_bytes) > MAX_ARCHIVE_BYTES:
+        raise ProfileError("The Android ZIP archive exceeds the 10 MB compressed-size limit.")
+    if not re.fullmatch(r"[a-f0-9]{64}", expected_sha256):
+        raise ProfileError("The Android archive digest is not a lowercase SHA-256 value.")
+    actual_sha256 = hashlib.sha256(archive_bytes).hexdigest()
+    if actual_sha256 != expected_sha256:
+        raise ProfileError("The Android ZIP bytes do not match assets.android.sha256.")
+
+    resource_directory = _relative_path(resource_directory, "assets.android.resourceDirectory")
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(archive_bytes), "r")
+    except zipfile.BadZipFile as exc:
+        raise ProfileError("The pinned Android asset is not a valid ZIP archive.") from exc
+
+    with archive:
+        if archive.comment:
+            raise ProfileError("The Android ZIP archive must not contain an archive comment.")
+        infos = archive.infolist()
+        if not infos or len(infos) > MAX_ARCHIVE_ENTRIES:
+            raise ProfileError("The Android ZIP archive must contain 1–256 entries.")
+        names = [info.filename for info in infos]
+        if names != sorted(names, key=lambda name: name.encode("utf-8")):
+            raise ProfileError("The Android ZIP entries are not sorted by UTF-8 path bytes.")
+
+        seen: dict[str, bool] = {}
+        total_expanded = 0
+        normalized_entries = []
+        for info in infos:
+            normalized, is_directory = _zip_path(info.filename)
+            if info.is_dir() != is_directory:
+                raise ProfileError("The Android ZIP contains an inconsistent directory entry.")
+            if normalized in seen:
+                raise ProfileError("The Android ZIP contains duplicate normalized paths.")
+            seen[normalized] = is_directory
+            if info.flag_bits & 0x1:
+                raise ProfileError("The Android ZIP contains an encrypted entry.")
+            if info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+                raise ProfileError("The Android ZIP contains an unsupported compression method.")
+            if info.comment or info.extra:
+                raise ProfileError("The Android ZIP contains non-canonical entry comments or extra fields.")
+            if info.date_time != (1980, 1, 1, 0, 0, 0):
+                raise ProfileError("The Android ZIP entry timestamp is not the canonical 1980-01-01 value.")
+            if info.file_size < 0 or info.compressed_size < 0:
+                raise ProfileError("The Android ZIP contains invalid entry sizes.")
+            if info.file_size > MAX_ENTRY_BYTES or info.compressed_size > MAX_ENTRY_BYTES:
+                raise ProfileError("The Android ZIP contains an entry larger than 5 MB.")
+            mode = (info.external_attr >> 16) & 0xFFFF
+            file_type = stat.S_IFMT(mode)
+            expected_type = stat.S_IFDIR if is_directory else stat.S_IFREG
+            if file_type not in {0, expected_type}:
+                raise ProfileError("The Android ZIP contains a symlink or special filesystem entry.")
+            if file_type and stat.S_IMODE(mode) != (0o755 if is_directory else 0o644):
+                raise ProfileError("The Android ZIP entry does not use the canonical Unix permissions.")
+            if is_directory and info.file_size != 0:
+                raise ProfileError("The Android ZIP contains a directory entry with file content.")
+            if not is_directory:
+                total_expanded += info.file_size
+            normalized_entries.append((info, normalized, is_directory))
+
+        if total_expanded > MAX_EXPANDED_BYTES:
+            raise ProfileError("The Android ZIP expanded contents exceed 20 MB.")
+        for path, is_directory in seen.items():
+            parts = path.split("/")
+            for index in range(1, len(parts)):
+                parent = "/".join(parts[:index])
+                if parent in seen and not seen[parent]:
+                    raise ProfileError("The Android ZIP contains a file used as a parent directory.")
+
+        destination.mkdir(parents=True, exist_ok=False)
+        root = destination.resolve()
+        actual_expanded = 0
+        for info, normalized, is_directory in normalized_entries:
+            target = root.joinpath(*normalized.split("/"))
+            resolved_target = target.resolve()
+            try:
+                if os.path.commonpath((str(root), str(resolved_target))) != str(root):
+                    raise ProfileError("The Android ZIP extraction escaped its destination.")
+            except ValueError as exc:
+                raise ProfileError("The Android ZIP extraction escaped its destination.") from exc
+            if is_directory:
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            written = 0
+            try:
+                with archive.open(info, "r") as source, target.open("xb") as output:
+                    while True:
+                        chunk = source.read(64 * 1024)
+                        if not chunk:
+                            break
+                        written += len(chunk)
+                        actual_expanded += len(chunk)
+                        if written > MAX_ENTRY_BYTES or actual_expanded > MAX_EXPANDED_BYTES:
+                            raise ProfileError("The Android ZIP expanded beyond its declared size limits.")
+                        output.write(chunk)
+            except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
+                raise ProfileError("The Android ZIP could not be safely extracted.") from exc
+            if written != info.file_size:
+                raise ProfileError("An Android ZIP entry size did not match its directory metadata.")
+
+    resource_root = destination.joinpath(*resource_directory.split("/"))
+    if not resource_root.is_dir():
+        raise ProfileError("assets.android.resourceDirectory is absent from the verified ZIP archive.")
+    adaptive_icon = resource_root / "mipmap-anydpi-v26" / "ic_launcher.xml"
+    if not adaptive_icon.is_file():
+        raise ProfileError("The Android archive is missing mipmap-anydpi-v26/ic_launcher.xml.")
+    legacy_icon_exists = any(
+        candidate.is_file()
+        and candidate.stem == "ic_launcher"
+        and candidate.suffix.lower() in {".xml", ".png", ".webp"}
+        for directory in resource_root.iterdir()
+        if directory.is_dir() and directory.name.startswith("mipmap-") and directory.name != "mipmap-anydpi-v26"
+        for candidate in directory.iterdir()
+    )
+    if not legacy_icon_exists:
+        raise ProfileError("The Android archive is missing a density-specific mipmap/ic_launcher fallback.")
+    return resource_root
+
+
+def gradle_properties(profile: dict, archive_path: Path, resource_root: Path) -> dict[str, str]:
+    android = profile["platforms"]["android"]
+    palette = profile["palette"]
+    assets = profile["assets"]["android"]
+    properties = {
+        "ghifApplicationId": android["applicationId"],
+        "ghifAppName": profile["displayName"],
+        "ghifBrandPrimary": palette["primary"],
+        "ghifBrandOnPrimary": palette["onPrimary"],
+        "ghifBrandSecondary": palette["secondary"],
+        "ghifBrandArchive": str(archive_path.resolve()),
+        "ghifBrandSha256": assets["sha256"],
+        "ghifBrandResourceDirectory": assets["resourceDirectory"],
+        "ghifBrandResDir": str(resource_root.resolve()),
+    }
+    runtime = profile.get("runtime", {})
+    if runtime:
+        properties["ghifApiBaseUrl"] = runtime["ghifApiBaseUrl"]
+        properties["ghifClientId"] = runtime["ghifClientId"]
+    return properties
+
+
+def gradle_command(repository_root: Path, properties: dict[str, str]) -> list[str]:
+    if os.name == "nt":
+        wrapper = repository_root / "gradlew.bat"
+        command = ["cmd.exe", "/c", str(wrapper)]
+    else:
+        wrapper = repository_root / "gradlew"
+        command = [str(wrapper)]
+    if not wrapper.is_file():
+        raise ProfileError("The checked-in Gradle Wrapper was not found.")
+    command.extend(["--no-daemon", "--console=plain"])
+    command.extend(f"-P{key}={value}" for key, value in properties.items())
+    command.extend([":app:testGhifDebugUnitTest", ":app:assembleGhifDebug"])
+    return command
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Fetch one immutable Ghif brand profile and its Android ZIP from the same commit, then build Ghif debug.",
+    )
+    parser.add_argument("--repository", required=True, help="Public Ghif repository in owner/name form.")
+    parser.add_argument("--commit", required=True, help="Full immutable 40-character Git commit SHA.")
+    parser.add_argument("--profile-path", required=True, help="Repository-relative JSON profile path at that commit.")
+    args = parser.parse_args(argv)
+
+    try:
+        repository = validate_repository(args.repository)
+        commit = validate_commit(args.commit)
+        profile_path = _relative_path(args.profile_path, "--profile-path", ".json")
+        if not re.fullmatch(r"[A-Za-z0-9._/-]+\.json", profile_path):
+            raise ProfileError("--profile-path contains unsupported characters.")
+        profile_bytes = fetch_pinned_file(
+            raw_url(repository, commit, profile_path),
+            MAX_PROFILE_BYTES,
+            "brand profile",
+        )
+        profile = parse_profile(profile_bytes)
+        android_assets = profile["assets"]["android"]
+        archive_bytes = fetch_pinned_file(
+            raw_url(repository, commit, android_assets["archivePath"]),
+            MAX_ARCHIVE_BYTES,
+            "Android brand archive",
+        )
+
+        repository_root = Path(__file__).resolve().parents[1]
+        build_root = repository_root / "build"
+        build_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="ghif-brand-profile-", dir=build_root) as temporary:
+            temporary_root = Path(temporary)
+            archive_file = temporary_root / "android-brand-assets.zip"
+            archive_file.write_bytes(archive_bytes)
+            resource_root = verify_and_extract_archive(
+                archive_bytes,
+                android_assets["sha256"],
+                android_assets["resourceDirectory"],
+                temporary_root / "extracted",
+            )
+            properties = gradle_properties(profile, archive_file, resource_root)
+            command = gradle_command(repository_root, properties)
+            print(
+                f"Verified Ghif profile {profile['profileRevision']} from "
+                f"{repository}/{commit}; Android archive SHA-256 "
+                f"{android_assets['sha256']}."
+            )
+            print("Running Ghif debug unit tests and APK assembly; production signing is not invoked.")
+            return subprocess.run(command, cwd=repository_root, check=False).returncode
+    except ProfileError as exc:
+        print(f"GHIF_PROFILE_INVALID: {exc}", file=sys.stderr)
+        return 2
+    except (OSError, zipfile.BadZipFile) as exc:
+        print(f"GHIF_PROFILE_PREPARATION_FAILED: {type(exc).__name__}.", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

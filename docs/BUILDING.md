@@ -82,6 +82,21 @@ The host app has two product flavors:
 - `:app:assembleStandaloneDebug` builds the existing standalone app. Its application ID, display name and launcher resource remain unchanged.
 - `:app:assembleGhifDebug` builds the Ghif distribution only when the owner supplies a distinct application ID, display name, three palette colors and launcher resource directory. No placeholder Ghif identity is built into the repository.
 
+### Preferred immutable profile-driven build
+
+Once Ghif #208 publishes the production profile and Android archive, build from one exact Ghif commit:
+
+```bash
+python3 scripts/build_ghif_from_profile.py \
+  --repository mojtaba-arvin/ghif \
+  --commit <40-character-immutable-git-commit-sha> \
+  --profile-path <repository-relative-profile-json-path>
+```
+
+The helper fetches the profile and Android ZIP from that same immutable commit; it does not accept a branch or tag. It validates the complete v1 profile shape (including both platform identity sections), rejects unknown/duplicate fields and unsupported feature activation, verifies the exact ZIP-byte SHA-256, rejects unsafe/non-canonical ZIP entries, extracts into a temporary build directory, and then runs Ghif unit tests plus debug APK assembly through the checked-in Gradle Wrapper. It uses only Python's standard library, requires no GitHub credentials, and never invokes production signing. The profile path is intentionally supplied by the caller because Ghif #208 has not published the production profile yet.
+
+The lower-level Gradle properties below remain useful for deterministic CI fixtures and advanced local debugging; use the profile-driven helper for a reproducible build from Ghif's canonical contract.
+
 Pass the required, non-secret inputs as Gradle properties:
 
 - `ghifApplicationId`: valid Android application ID, distinct from `com.mojtaba.simcallrecorder`.
