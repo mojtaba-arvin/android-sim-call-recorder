@@ -6,10 +6,19 @@ set -euo pipefail
 # Restart the ADB server once, then use a bounded retry window; fail closed if the
 # diagnostic boundary still cannot be established.
 clear_logcat_buffers() {
-  timeout 10 adb logcat -c || timeout 10 adb logcat -b all -c
+  local timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
+  timeout "$timeout_seconds" adb logcat -c || timeout "$timeout_seconds" adb logcat -b all -c
 }
 
 clear_logcat_fail_closed() {
+  local adb_timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
+  local device_inventory
+
+  if [[ ! "$adb_timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Invalid ADB preflight timeout; expected a positive integer number of seconds." >&2
+    return 2
+  fi
+
   if clear_logcat_buffers; then
     return 0
   fi
@@ -24,11 +33,15 @@ clear_logcat_fail_closed() {
     echo "Emulator did not reconnect after the ADB server restart." >&2
     return 1
   fi
-  if ! adb get-state >/dev/null 2>&1; then
-    echo "ADB default target is not in the device state after restart." >&2
+  if ! timeout "$adb_timeout_seconds" adb get-state >/dev/null 2>&1; then
+    echo "ADB default target did not return to device state within ${adb_timeout_seconds}s after restart." >&2
     return 1
   fi
-  if ! adb devices -l | awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { count++ } END { exit (count == 1 ? 0 : 1) }'; then
+  if ! device_inventory="$(timeout "$adb_timeout_seconds" adb devices -l)"; then
+    echo "ADB device inventory did not respond within ${adb_timeout_seconds}s after restart." >&2
+    return 1
+  fi
+  if ! awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { count++ } END { exit (count == 1 ? 0 : 1) }' <<< "$device_inventory"; then
     echo "Expected exactly one online emulator after the ADB server restart." >&2
     return 1
   fi
