@@ -1,45 +1,44 @@
-# Exact context refresh — 2026-12-12
+# Exact context refresh — 2026-12-12T16:01:38.242Z
 
-**Captured on:** `2026-12-12`  
+**Captured at:** `2026-12-12T16:01:38.242Z`  
 **Source branch:** `main`  
-**Source HEAD:** `46eea9590ebacad27f34d01bbb860a426661b42b`  
-**Integrated main HEAD:** `46eea9590ebacad27f34d01bbb860a426661b42b`
+**Source HEAD:** `776ddae3b29fbe19872745701c6add0723df7db7`  
+**Integrated main HEAD:** `776ddae3b29fbe19872745701c6add0723df7db7`
 
 ## Current repository and delivery state
 
-- The offline-first Android application and provider-neutral recording SDK remain the product baseline. Recording lifecycle, storage/recovery, provider SPI, optional Shizuku artifact, public SDK facade, ABI enforcement, AAR consumer smoke, and API 24/26/35 software CI are integrated. Emulator/CI evidence does not establish physical two-way cellular audio.
-- Mainline dependency/build state includes KSP `2.3.15`, Kotlin `2.4.21`, AGP `9.5.3`, and the checked-in Gradle Wrapper.
-- PR #262 merged the isolated `standalone` and `ghif` host-app flavors at this exact main SHA. Its PR head `13192f59ce39a4b22cf0908d5a5170083e51cf40` passed Android CI required checks (run #48971853096) and Agent System Contracts (run #48971853031). The build validates the Ghif app ID/name/palette/launcher resources and exact-byte Android ZIP SHA-256/resource correspondence; CI uses temporary synthetic fixtures only.
-- Ghif PR #218 merged the canonical immutable ZIP archive path and SHA-256 contract at `a067ac2e50c2dd31dccee66969b4f8479e561984`. SHA-256 covers exact ZIP bytes before extraction; profile and archives are resolved from one immutable Ghif commit.
-- Post-merge Agent System Contracts run #48972517975 failed only because this context snapshot and benchmark source pin still referenced the pre-merge main SHA `b9d6bcefeffefde4786ec5ed86c27de74b09e95c`. This refresh advances those pins to the exact merged main SHA; it does not weaken the validator. Mainline Android CI run #48972518053 is pending/queued at capture.
-- The production Ghif profile and real Android/iOS brand archives are not present in the Ghif repository. The build intentionally fails closed until those actual assets and identity are published; no production app ID, palette, logo, or icon has been invented.
-- Physical two-way cellular evidence remains zero. No signed public APK, universal carrier compatibility, or real Remote Vault interoperability is claimed. Physical-device compatibility and production signing/publication remain separate owner-controlled activities.
+- The offline-first Android app and provider-neutral recording SDK remain the product baseline. Local recording/library behavior must work without Ghif, account login, cloud, or network. CI/emulator evidence is not physical cellular-audio evidence.
+- PR [#264](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/264) merged at this exact main SHA. Its exact head was `f9900126e72c3f54596589352bf71a84045f233a`; Android CI run [#48979437793](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48979437793) passed required checks, and Agent System Contracts run [#48979386035](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48979386035) passed on that PR head. The Android 16 Shell permission probe was skipped by its existing path condition, not passed.
+- PR #264 adds an isolated Ghif-flavor draft auth/device HTTP adapter for Ghif Mobile Client API `1.0.0-draft.1`: OTP challenge/verify, refresh rotation, session inspection/logout, and device register/list/revoke. Tokens are AES-GCM encrypted with Android Keystore; installation identity is a random app-scoped UUID. INTERNET permission remains Ghif-flavor-only; the SDK remains provider-neutral and standalone remains offline.
+- The adapter is not wired to production UI, not activated by default, and has no live Ghif/SMS conformance claim. Production activation remains blocked on Ghif #174 promoting a stable API contract and publishing conformance evidence. Telemetry and push remain unimplemented until Ghif #175 publishes canonical schemas/lifecycle semantics; do not invent event payloads.
+- Post-merge Agent System Contracts run [#48994778137](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48994778137) correctly failed the freshness check because the snapshot and benchmark pin still referenced `46eea9590ebacad27f34d01bbb860a426661b42b`. Its preceding validator unit suites passed. No validator, test, rubric, privacy rule, or hard-fail condition was weakened.
+- Post-merge Android CI run [#48994778271](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48994778271) was queued at capture; no terminal result is claimed here.
+- Ghif white-label flavor mechanism remains implemented in PR #262; real production identity/assets and full JSON profile ingestion remain dependent on Ghif #208 and owner-approved assets. Synthetic CI fixtures are not product branding.
+- Physical two-way cellular evidence remains zero. No universal device/carrier support, signed production APK, or public release is claimed.
 
 ## Open product work and dependencies
 
-- Android Issue #242: reusable white-label build mechanism is implemented and merged in PR #262. Remaining work is publication of the real `ghif.brand-profile/v1` profile and immutable Android/iOS archives under Ghif #208; full JSON profile ingestion is still a follow-up. Do not treat synthetic CI assets as production branding.
-- Android Issue #243: Ghif auth/device handlers and OpenAPI `1.0.0-draft.1` now exist upstream for OTP, refresh, session/logout, and device registration/list/revoke. Android may build an isolated, testable draft adapter, but it must remain disabled for production until Ghif #174 promotes a stable contract and publishes conformance evidence. Ghif #175 still lacks a canonical telemetry event envelope; do not invent telemetry or push schemas.
-- Android Issue #251: AI Studio native GitHub import experiment remains isolated and awaits the owner's authenticated AI Studio session. Draft PR #252 and branch `chore/issue-251-ai-studio-import-readiness` remain preserved; its source branch is based on the earlier main SHA `a0d157deae06314c54f56d6dec0d8852827bdb61`. Do not export generated changes or treat this experiment as product completion.
-- Legacy white-label PR #256 is closed as superseded by merged PR #262. Its 37-commit history remains visible in the closed PR and its branch ref is still present at `40ef1d98f56d9ce0ccff562692d76364dd8d0a12`. It has no active PR/workflow dependency. Branch deletion is not performed until the exact Gateway GH-005 non-atomic race-window confirmation is supplied; do not force-delete or use raw REST/CLI.
-- The merged PR #262 branch `feat/issue-242-ghif-branded-app` was automatically deleted by GitHub. Its merge commit and exact-head CI evidence are retained in main and PR #262.
+- Android #242: reusable standalone/Ghif flavor mechanism is integrated through PR #262. Remaining work is real approved Ghif profile/assets and full profile ingestion; no placeholder identity may be invented.
+- Android #243: draft auth/device adapter is integrated through PR #264. Stable production activation depends on Ghif #174; telemetry/push depend on Ghif #175. Keep #243 open until its acceptance criteria and upstream dependencies are met.
+- Android #251: AI Studio native GitHub Import remains an owner-session experiment. The isolated branch and Draft PR #252 are intentionally preserved until the owner reports authenticated import observations. Do not export generated changes or treat the experiment as product completion.
+- Android #265: this PR refreshes only the context snapshot and benchmark source pin to the exact main SHA above; it must not alter validators, benchmark scenarios/rubrics, or product files.
 
 ## Live GitHub inventory at capture
 
-- Default branch: protected `main` at `46eea9590ebacad27f34d01bbb860a426661b42b`.
-- Complete branch inventory (one page, 3 refs): `main`; `chore/issue-251-ai-studio-import-readiness` at `ab96e531f4e4c07b07fd27423e6cc048243dce5a`; and superseded `feat/issue-242-deterministic-branded-app-variants` at `40ef1d98f56d9ce0ccff562692d76364dd8d0a12`.
-- Complete open-PR inventory (one page, 1 PR): Draft PR #252, head `ab96e531f4e4c07b07fd27423e6cc048243dce5a`, base recorded SHA `a0d157deae06314c54f56d6dec0d8852827bdb61`. Preserve its owner-side test checkpoint; do not merge or update it merely to refresh its base.
-- Open Android Issues: #242 (real Ghif profile/assets and full-profile ingestion), #243 (draft auth/device adapter; stable API and telemetry dependencies), and #251 (owner-side AI Studio import observation).
-- PR #262 is merged at `46eea9590ebacad27f34d01bbb860a426661b42b`; PR #256 is closed as superseded; PR #252 remains Draft/open. The #262 feature branch was automatically deleted. No force-push, release tag, signing, or publication was performed.
-- Relevant post-merge runs: Android CI #48972518053 pending/queued on main SHA `46eea9590ebacad27f34d01bbb860a426661b42b`; Agent System Contracts #48972517975 failed the stale-snapshot check on the same SHA. PR #262's exact-head checks passed as recorded above. A queued historical workflow run on the deleted PR #262 head is not evidence of a current branch ref.
+- Default branch: protected `main` at `776ddae3b29fbe19872745701c6add0723df7db7`.
+- Complete branch inventory at capture: `main`; `chore/issue-251-ai-studio-import-readiness` at `ab96e531f4e4c07b07fd27423e6cc048243dce5a`; and superseded `feat/issue-242-deterministic-branded-app-variants` at `40ef1d98f56d9ce0ccff562692d76364dd8d0a12`. The merged PR #264 branch was automatically deleted by GitHub.
+- Open pull requests: Draft PR #252 (owner-session AI Studio import checkpoint). PR #264 is merged. PR #256 is closed as superseded by PR #262; its original commit history remains available in the closed PR and branch ref.
+- Open Issues: #242 (real Ghif profile/assets and full profile ingestion); #243 (stable Ghif API/conformance plus telemetry/push dependencies); #251 (owner-side AI Studio import observation); #265 (post-merge context/benchmark refresh).
+- The old #256 branch has no open PR or active workflow dependency and carries no unique product changes absent from main; its deletion remains subject to a verified archive/ref lifecycle procedure. The #251 branch remains intentionally preserved as the owner-side import source.
+- Protect main remains active. No force-push, direct default-branch write, protection bypass, release tag, signing, or publication was performed.
 
 ## Agent-system snapshot and evidence rules
 
-The benchmark `source_head_sha` and this document's **Source HEAD** match exactly at `46eea9590ebacad27f34d01bbb860a426661b42b`. The only files changed by this refresh are this context snapshot and `agent-system/benchmarks/v1/tasks.json`; the validator's changed-path policy, ancestry/freshness checks, rubrics, hard-fail conditions, privacy rules, and role grants remain unchanged.
+The benchmark `source_head_sha` and this document's **Source HEAD** must match exactly at `776ddae3b29fbe19872745701c6add0723df7db7`. This refresh changes only this context snapshot and `agent-system/benchmarks/v1/tasks.json`. The validator, task scenarios, rubrics, hard-fail rules, role grants, privacy constraints, and CI policy remain unchanged.
 
-Refresh this snapshot and benchmark source pin whenever mainline state changes. Exact-head PR checks, mainline push checks, skipped jobs, issue acceptance, physical-device evidence, and owner approvals remain distinct. Always re-read live PR heads, workflows, branches, and issues before consequential actions. The historical snapshot archive below is retained for audit only and is superseded by this current section.
+Refresh this snapshot and benchmark source pin whenever mainline foundation files change. Exact-head PR checks, post-merge checks, skipped jobs, issue acceptance, physical-device evidence, and owner approvals remain distinct. Re-read live PR heads, workflows, branches, and issues before consequential actions. The historical snapshot archive below is retained for audit only and is superseded by this current section.
 
 More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations if the main SHA, issues, PRs, branches, workflows, or relevant repository state changes.
-
 ---
 ## Historical snapshot archive (superseded)
 
