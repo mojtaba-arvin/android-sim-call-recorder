@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
-private const val standaloneApplicationId = "com.mojtaba.simcallrecorder"
+private val standaloneApplicationId = "com.mojtaba.simcallrecorder"
 private val ghifApplicationId = providers.gradleProperty("ghifApplicationId").orNull
 private val ghifAppName = providers.gradleProperty("ghifAppName").orNull
 private val ghifBrandPrimary = providers.gradleProperty("ghifBrandPrimary").orNull
@@ -102,15 +102,9 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
             errors += "ghifApiBaseUrl and ghifClientId must be supplied together or both omitted."
         }
         if (apiBaseUrl.isNotBlank()) {
-            val parsedApiUrl = runCatching { java.net.URI(apiBaseUrl) }.getOrNull()
-            if (
-                parsedApiUrl == null ||
-                parsedApiUrl.scheme != "https" ||
-                parsedApiUrl.host.isNullOrBlank() ||
-                parsedApiUrl.userInfo != null ||
-                parsedApiUrl.query != null ||
-                parsedApiUrl.fragment != null
-            ) {
+            val httpsUrlPattern =
+                Regex("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?(?:/[^?#]*)?$")
+            if (!apiBaseUrl.matches(httpsUrlPattern)) {
                 errors += "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment."
             }
             if (!clientId.matches(Regex("^[A-Za-z0-9._:-]{1,128}$"))) {
