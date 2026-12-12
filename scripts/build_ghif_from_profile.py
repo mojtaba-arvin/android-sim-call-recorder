@@ -411,9 +411,9 @@ def verify_and_extract_archive(
                 raise ProfileError("The Android ZIP contains non-canonical entry comments or extra fields.")
             if info.date_time != (1980, 1, 1, 0, 0, 0):
                 raise ProfileError("The Android ZIP entry timestamp is not the canonical 1980-01-01 value.")
-            if info.file_size < 0 or info.compressed_size < 0:
+            if info.file_size < 0 or info.compress_size < 0:
                 raise ProfileError("The Android ZIP contains invalid entry sizes.")
-            if info.file_size > MAX_ENTRY_BYTES or info.compressed_size > MAX_ENTRY_BYTES:
+            if info.file_size > MAX_ENTRY_BYTES or info.compress_size > MAX_ENTRY_BYTES:
                 raise ProfileError("The Android ZIP contains an entry larger than 5 MB.")
             mode = (info.external_attr >> 16) & 0xFFFF
             file_type = stat.S_IFMT(mode)
