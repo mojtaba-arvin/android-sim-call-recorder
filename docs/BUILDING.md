@@ -112,3 +112,14 @@ Example with illustrative values (replace these with owner-approved identity and
 ```
 
 The Ghif variant fails closed when any required identity, palette or adaptive/legacy launcher asset is missing or invalid. Its palette is applied by the app theme; its adaptive icon and density fallback override the standalone launcher asset. Public API configuration is optional and is emitted only as manifest metadata; no credential or signing input is accepted by the variant contract. CI uses temporary synthetic identity and icon inputs only to test this validation/build path; those values are not product branding and are never committed. Production signing remains a separate owner-controlled operation and is not supplied through these properties.
+
+
+## Ghif authentication and device adapter (draft contract)
+
+The optional `ghif` host flavor contains a draft-only HTTP adapter for Ghif Mobile Client API `1.0.0-draft.1`:
+- OTP challenge/verification, refresh-token rotation, session inspection/logout, and owner-scoped device register/list/revoke.
+- The API client requires HTTPS, disables redirects, bounds response sizes, does not automatically retry OTP/refresh requests, and never logs phone numbers or tokens.
+- Refresh/access tokens are encrypted with an Android Keystore AES-GCM key before SharedPreferences persistence. A random app-installation UUID is used as `client_device_id`; hardware identifiers are never read.
+- Only the Ghif flavor declares `INTERNET`; standalone remains offline and the recording SDK remains network/provider neutral.
+- This adapter is intentionally not wired into product UI or enabled by default. Keep it disabled until Ghif promotes the contract to a stable version and a real API deployment passes conformance. Telemetry and push remain unimplemented until Ghif #175 publishes their canonical contracts.
+- CI uses fake HTTP responses and an in-memory test cipher; this proves adapter behavior only, not live Ghif interoperability or SMS delivery.

@@ -310,6 +310,7 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = false
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "2g"
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
