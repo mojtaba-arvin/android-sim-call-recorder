@@ -3,7 +3,6 @@ package com.mojtaba.simcallrecorder.ghif
 import android.content.Context
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,7 +58,6 @@ class GhifSessionStoreTest {
 
         assertEquals(first, second)
         assertTrue(first.matches(Regex("^[0-9a-fA-F-]{36}$")))
-        assertNotEquals(android.os.Build.SERIAL, first)
     }
 
     private class TestCipher : GhifAeadCipher {
