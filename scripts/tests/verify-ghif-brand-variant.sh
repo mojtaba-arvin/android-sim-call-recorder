@@ -68,6 +68,26 @@ if ./gradlew --no-daemon --console=plain :app:assembleGhifDebug >"$missing_input
 fi
 grep -F "GHIF_BRAND_INPUTS_INVALID" "$missing_inputs_log"
 
+invalid_inputs_log="$temporary_directory/invalid-inputs.log"
+if ./gradlew --no-daemon --console=plain \
+    -PghifApplicationId=com.example..invalid \
+    -PghifAppName="Ghif CI" \
+    -PghifBrandPrimary="not-a-color" \
+    -PghifBrandOnPrimary="#FFFFFF" \
+    -PghifBrandSecondary="#654321" \
+    -PghifBrandResDir="$brand_resources" \
+    -PghifApiBaseUrl=http://api.example.invalid \
+    -PghifClientId=public-ci-client \
+    :app:assembleGhifDebug >"$invalid_inputs_log" 2>&1; then
+    cat "$invalid_inputs_log"
+    echo "Ghif variant unexpectedly accepted invalid identity, palette, and HTTP API inputs." >&2
+    exit 1
+fi
+grep -F "GHIF_BRAND_INPUTS_INVALID" "$invalid_inputs_log"
+grep -F "ghifApplicationId must be a valid Android application ID." "$invalid_inputs_log"
+grep -F "ghifBrandPrimary must be an #RRGGBB color." "$invalid_inputs_log"
+grep -F "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment." "$invalid_inputs_log"
+
 ./gradlew --no-daemon --console=plain \
     -PghifApplicationId=com.example.ghif.ci \
     -PghifAppName="Ghif CI" \
