@@ -32,6 +32,8 @@ The benchmark `source_head_sha` and this document's **Source HEAD** match exactl
 
 Refresh this snapshot and benchmark source pin whenever mainline state changes. Exact-head PR checks, mainline push checks, skipped jobs, issue acceptance, physical-device evidence, and owner approvals remain distinct. Always re-read live PR heads, workflows, branches, and issues before consequential actions. The historical snapshot archive below is retained for audit only and is superseded by this current section.
 
+More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations if the main SHA, issues, PRs, branches, workflows, or relevant repository state changes.
+
 ---
 ## Historical snapshot archive (superseded)
 
