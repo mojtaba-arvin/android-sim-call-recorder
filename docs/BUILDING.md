@@ -46,11 +46,11 @@ The following clean-checkout command runs the same core local verification tasks
 ```bash
 ./gradlew --no-daemon \
   :callrecorder-sdk:testDebugUnitTest \
-  :app:testDebugUnitTest \
+  :app:testStandaloneDebugUnitTest \
   :callrecorder-sdk:lintDebug \
-  :app:lintDebug \
+  :app:lintStandaloneDebug \
   :callrecorder-sdk:assembleRelease \
-  :app:assembleDebug \
+  :app:assembleStandaloneDebug \
   :sdk-consumer-smoke:assembleDebug
 ```
 
@@ -59,7 +59,7 @@ For the additional metadata checks used in CI:
 ```bash
 ./gradlew --no-daemon \
   :callrecorder-sdk:checkDebugAarMetadata \
-  :app:checkDebugAarMetadata
+  :app:checkStandaloneDebugAarMetadata
 ```
 
 The production app release variant is intentionally fail-closed and requires the protected production signing inputs. Do not use a debug APK as a public release artifact. See [production APK signing](PRODUCTION_APK_SIGNING.md) and Issue [#38](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38).
