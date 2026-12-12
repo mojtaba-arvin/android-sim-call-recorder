@@ -125,7 +125,9 @@ android {
         }
     }
 
-    sourceSets.getByName("ghif").res.srcDir(ghifBrandResDir ?: emptyList<File>())
+    if (ghifBrandResDir != null) {
+        sourceSets.getByName("ghif").res.srcDir(ghifBrandResDir)
+    }
 
     signingConfigs {
         create("production") {
