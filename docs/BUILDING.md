@@ -85,7 +85,7 @@ The host app has two product flavors:
 Pass the required, non-secret inputs as Gradle properties:
 
 - `ghifApplicationId`: valid Android application ID, distinct from `com.mojtaba.simcallrecorder`.
-- `ghifAppName`: non-empty display name, at most 40 characters.
+- `ghifAppName`: non-empty printable display name, at most 30 characters.
 - `ghifBrandPrimary`, `ghifBrandOnPrimary`, `ghifBrandSecondary`: six-digit `#RRGGBB` colors.
 - `ghifBrandResDir`: path to an Android resource directory containing `mipmap-anydpi-v26/ic_launcher.xml` plus a density-specific `mipmap-*/ic_launcher` fallback; the adaptive icon's foreground/background resources must also be present.
 - Optional public runtime configuration: supply `ghifApiBaseUrl` and `ghifClientId` together or omit both. The URL must be HTTPS without embedded credentials, query or fragment; the client ID is public and limited to 128 safe characters. These values are packaged as app manifest metadata, never as secrets.

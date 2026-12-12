@@ -63,8 +63,8 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         } else if (applicationId == standaloneApplicationId) {
             errors += "ghifApplicationId must differ from the standalone application ID."
         }
-        if (appName.isBlank() || appName.length > 40 || appName != ghifAppName) {
-            errors += "ghifAppName must be a non-empty display name of at most 40 characters without surrounding whitespace."
+        if (appName.isBlank() || appName.length > 30 || appName != ghifAppName || appName.any { Character.isISOControl(it) }) {
+            errors += "ghifAppName must be a non-empty display name of at most 30 printable characters without surrounding whitespace."
         }
         if (primary != ghifBrandPrimary || onPrimary != ghifBrandOnPrimary || secondary != ghifBrandSecondary) {
             errors += "Ghif color properties must not contain surrounding whitespace."

@@ -71,7 +71,7 @@ grep -F "GHIF_BRAND_INPUTS_INVALID" "$missing_inputs_log"
 invalid_inputs_log="$temporary_directory/invalid-inputs.log"
 if ./gradlew --no-daemon --console=plain \
     -PghifApplicationId=com.example..invalid \
-    -PghifAppName="Ghif CI" \
+    -PghifAppName="Ghif display name exceeds thirty chars" \
     -PghifBrandPrimary="not-a-color" \
     -PghifBrandOnPrimary="#FFFFFF" \
     -PghifBrandSecondary="#654321" \
@@ -85,6 +85,7 @@ if ./gradlew --no-daemon --console=plain \
 fi
 grep -F "GHIF_BRAND_INPUTS_INVALID" "$invalid_inputs_log"
 grep -F "ghifApplicationId must be a valid Android application ID." "$invalid_inputs_log"
+grep -F "ghifAppName must be a non-empty display name of at most 30 printable characters without surrounding whitespace." "$invalid_inputs_log"
 grep -F "ghifBrandPrimary must be an #RRGGBB color." "$invalid_inputs_log"
 grep -F "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment." "$invalid_inputs_log"
 
