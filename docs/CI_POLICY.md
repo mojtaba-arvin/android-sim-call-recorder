@@ -28,7 +28,7 @@ The workflow `.github/workflows/android-ci.yml` currently performs. Its `pull_re
 1. SDK boundary guard.
 2. SDK and app JUnit/Robolectric unit tests.
 3. SDK and app Android Lint.
-4. Android instrumentation-test compilation occurs as part of `:app:connectedDebugAndroidTest` on each emulator lane; do not compile the same test sources again in the unit/build lane.
+4. Android instrumentation-test compilation occurs as part of `:app:connectedStandaloneDebugAndroidTest` on each emulator lane; do not compile the same test sources again in the unit/build lane.
 5. SDK release AAR and app debug APK assembly, with artifacts/reports uploaded.
 6. Compose UI instrumentation on Android emulator API 24, API 26 and API 35, with logcat, service, and audio diagnostics collected even after test failure.
 7. A final `Required checks` aggregator that fails unless change detection, verification, and all three emulator API lanes have the required result.
@@ -46,7 +46,7 @@ The configured toolchain is Ubuntu 24.04, JDK 21, and Gradle 9.6.0. The workflow
 - Pin `android-emulator-runner` v2.38.0 to immutable commit `a421e43855164a8197daf9d8d40fe71c6996bb0d`.
 - End-to-end critical path: previous Foundation run #44512168015 took 1,658.393 s (27m38.4s) from first job start to last completion; KVM + parallel run #44532876770 took 350.482 s (5m50.5s), a 4.73x improvement. AVD cache-miss run #44534029954 passed both API levels and Required checks after a failed API 35 dependency-resolution attempt was retried; both API snapshots were saved.
 - The three emulator API lanes now start after change detection and run concurrently with unit/lint/build verification. `Required checks` still depends on all jobs and remains fail-closed. This removes the previous serial `verify -> emulator` critical-path dependency without reducing coverage.
-- `:app:compileDebugAndroidTestKotlin` is not separately invoked in the verify job because each emulator lane compiles the instrumentation APK as part of `:app:connectedDebugAndroidTest`; the previous separate compile was redundant work.
+- `:app:compileStandaloneDebugAndroidTestKotlin` is not separately invoked in the verify job because each emulator lane compiles the instrumentation APK as part of `:app:connectedStandaloneDebugAndroidTest`; the previous separate compile was redundant work.
 - Measure wall-clock duration and cache hit/reuse evidence on multiple exact-head runs before quantifying improvement. A single run or a runner-side emulator boot stall is not a valid performance benchmark.
 
 

@@ -47,10 +47,10 @@ No automatic tag-triggered release is enabled. The SDK AAR workflow is available
 Requirements: JDK 21, Android SDK Platform 37.2, and Build Tools 37.0.0. A system-wide Gradle installation is **not** required; use the checked-in Gradle Wrapper.
 
 ```bash
-./gradlew --no-daemon :callrecorder-sdk:testDebugUnitTest :app:testDebugUnitTest :callrecorder-sdk:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug
+./gradlew --no-daemon :callrecorder-sdk:testDebugUnitTest :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :app:assembleStandaloneDebug :sdk-consumer-smoke:assembleDebug
 ```
 
-See [Building from a clean checkout](docs/BUILDING.md) for Windows commands, wrapper integrity, SDK setup, and troubleshooting. The Wrapper pins Gradle 9.6.0 and verifies the official distribution SHA-256. GitHub Actions uses wrapper mode and validates the checked-in Wrapper JAR before executing builds. The CI pipeline runs SDK/app unit tests, lint, SDK AAR and debug APK assembly, the independent SDK consumer compile check, and Compose UI instrumentation on Android emulators.
+See [Building from a clean checkout](docs/BUILDING.md) for Windows commands, wrapper integrity, SDK setup, and troubleshooting. The Ghif distribution flavor requires owner-approved application identity, palette, and launcher assets; see the [distribution variant build inputs](docs/BUILDING.md#distribution-variants-and-ghif-branding). The Wrapper pins Gradle 9.6.0 and verifies the official distribution SHA-256. GitHub Actions uses wrapper mode and validates the checked-in Wrapper JAR before executing builds. The CI pipeline runs SDK/app unit tests, lint, SDK AAR and debug APK assembly, the independent SDK consumer compile check, and Compose UI instrumentation on Android emulators.
 
 ## Call-audio capture
 

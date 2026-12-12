@@ -151,7 +151,7 @@ jobs:
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Verify resolved AAR metadata and manifest merge
-        run: ./gradlew --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkDebugAarMetadata
+        run: ./gradlew --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata
 
       - name: Verify sample app consumes only the SDK public boundary
         run: bash scripts/verify-sdk-boundary.sh
@@ -180,7 +180,7 @@ jobs:
           set -euo pipefail
           output="$(mktemp)"
           if env -u ANDROID_KEYSTORE_PATH -u ANDROID_KEYSTORE_PASSWORD -u ANDROID_KEY_ALIAS -u ANDROID_KEY_PASSWORD \
-            ./gradlew --console=plain :app:packageRelease >"$output" 2>&1; then
+            ./gradlew --console=plain :app:packageStandaloneRelease >"$output" 2>&1; then
             cat "$output"
             echo "Release signing guard unexpectedly accepted missing credentials." >&2
             exit 1
@@ -251,7 +251,10 @@ jobs:
           exit "$status"
 
       - name: Run app unit tests, lint, and assemble artifacts
-        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkDebugAarMetadata :app:testDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
+        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
+
+      - name: Verify Ghif variant requires explicit brand inputs
+        run: bash scripts/tests/verify-ghif-brand-variant.sh
 
       - name: Verify core-only and optional Shizuku artifact isolation
         run: bash scripts/verify-shizuku-artifact-isolation.sh
@@ -262,13 +265,13 @@ jobs:
         with:
           name: android-unit-lint-reports
           path: |
-            app/build/reports/tests/testDebugUnitTest/**
+            app/build/reports/tests/testStandaloneDebugUnitTest/**
             callrecorder-sdk/build/reports/tests/testDebugUnitTest/**
-            app/build/test-results/testDebugUnitTest/**
+            app/build/test-results/testStandaloneDebugUnitTest/**
             callrecorder-sdk/build/test-results/testDebugUnitTest/**
-            app/build/reports/lint-results-debug.*
+            app/build/reports/lint-results-standaloneDebug.*
             callrecorder-sdk/build/reports/lint-results-debug.*
-            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/**
+            app/build/intermediates/lint_intermediate_text_report/standaloneDebug/lintReportStandaloneDebug/**
             ${{ runner.temp }}/sdk-test-worker-thread-dump.txt
             ${{ runner.temp }}/sdk-shard-*-thread-dump.txt
           if-no-files-found: warn
@@ -297,7 +300,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: sim-call-recorder-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/standalone/debug/app-standalone-debug.apk
           if-no-files-found: warn
           retention-days: 14
 

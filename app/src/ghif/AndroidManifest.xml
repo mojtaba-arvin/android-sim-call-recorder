@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+    >
+        <meta-data
+            android:name="com.mojtaba.simcallrecorder.GHIF_API_BASE_URL"
+            android:value="${ghifApiBaseUrl}" />
+        <meta-data
+            android:name="com.mojtaba.simcallrecorder.GHIF_CLIENT_ID"
+            android:value="${ghifClientId}" />
+    </application>
+</manifest>
