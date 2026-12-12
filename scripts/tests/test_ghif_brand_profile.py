@@ -61,24 +61,38 @@ def valid_profile() -> dict:
     }
 
 
-def make_archive(entries: dict[str, bytes], symlink_path: str | None = None) -> bytes:
+def make_archive(
+    entries: dict[str, bytes],
+    symlink_path: str | None = None,
+    compression: int = zipfile.ZIP_DEFLATED,
+) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         for name, content in sorted(entries.items(), key=lambda item: item[0].encode("utf-8")):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.compress_type = compression
             mode = (stat.S_IFLNK | 0o777) if name == symlink_path else (stat.S_IFREG | 0o644)
             info.external_attr = mode << 16
-            archive.writestr(info, content, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            if compression == zipfile.ZIP_DEFLATED:
+                archive.writestr(info, content, compress_type=compression, compresslevel=9)
+            else:
+                archive.writestr(info, content, compress_type=compression)
     return buffer.getvalue()
 
 
 def launcher_entries() -> dict[str, bytes]:
     return {
         "android/res/drawable/ic_launcher_foreground.xml": b"<vector/>",
-        "android/res/mipmap-anydpi-v26/ic_launcher.xml": b"<adaptive-icon/>",
+        "android/res/mipmap-anydpi-v26/ic_launcher.xml": (
+            b'<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
+            b'<background android:drawable="@color/ic_launcher_background"/>'
+            b'<foreground android:drawable="@drawable/ic_launcher_foreground"/>'
+            b"</adaptive-icon>"
+        ),
         "android/res/mipmap-mdpi/ic_launcher.xml": b"<vector/>",
-        "android/res/values/brand.xml": b"<resources/>",
+        "android/res/values/brand.xml": (
+            b'<resources><color name="ic_launcher_background">#123456</color></resources>'
+        ),
     }
 
 
@@ -213,6 +227,74 @@ class GhifBrandProfileTests(unittest.TestCase):
         digest = hashlib.sha256(archive_bytes).hexdigest()
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaisesRegex(profile.ProfileError, "non-POSIX"):
+                profile.verify_and_extract_archive(
+                    archive_bytes,
+                    digest,
+                    "android/res",
+                    Path(temporary) / "extracted",
+                )
+
+    def test_adaptive_background_reference_must_resolve(self) -> None:
+        entries = launcher_entries()
+        del entries["android/res/values/brand.xml"]
+        archive_bytes = make_archive(entries)
+        digest = hashlib.sha256(archive_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(profile.ProfileError, "background reference"):
+                profile.verify_and_extract_archive(
+                    archive_bytes,
+                    digest,
+                    "android/res",
+                    Path(temporary) / "extracted",
+                )
+
+    def test_adaptive_foreground_reference_must_resolve(self) -> None:
+        entries = launcher_entries()
+        del entries["android/res/drawable/ic_launcher_foreground.xml"]
+        archive_bytes = make_archive(entries)
+        digest = hashlib.sha256(archive_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(profile.ProfileError, "foreground reference"):
+                profile.verify_and_extract_archive(
+                    archive_bytes,
+                    digest,
+                    "android/res",
+                    Path(temporary) / "extracted",
+                )
+
+    def test_unrelated_archive_content_outside_resource_directory_is_rejected(self) -> None:
+        entries = launcher_entries()
+        entries["README.md"] = b"unrelated"
+        archive_bytes = make_archive(entries)
+        digest = hashlib.sha256(archive_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(profile.ProfileError, "outside assets.android.resourceDirectory"):
+                profile.verify_and_extract_archive(
+                    archive_bytes,
+                    digest,
+                    "android/res",
+                    Path(temporary) / "extracted",
+                )
+
+    def test_stored_file_compression_is_rejected(self) -> None:
+        archive_bytes = make_archive(launcher_entries(), compression=zipfile.ZIP_STORED)
+        digest = hashlib.sha256(archive_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(profile.ProfileError, "must use DEFLATE"):
+                profile.verify_and_extract_archive(
+                    archive_bytes,
+                    digest,
+                    "android/res",
+                    Path(temporary) / "extracted",
+                )
+
+    def test_windows_reserved_archive_path_is_rejected(self) -> None:
+        entries = launcher_entries()
+        entries["android/res/drawable/NUL.xml"] = b"not portable"
+        archive_bytes = make_archive(entries)
+        digest = hashlib.sha256(archive_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(profile.ProfileError, "not portable"):
                 profile.verify_and_extract_archive(
                     archive_bytes,
                     digest,

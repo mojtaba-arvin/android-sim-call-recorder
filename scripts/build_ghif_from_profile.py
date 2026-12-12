@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -21,6 +22,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -31,6 +33,7 @@ MAX_ARCHIVE_BYTES = 10_000_000
 MAX_ARCHIVE_ENTRIES = 256
 MAX_ENTRY_BYTES = 5_000_000
 MAX_EXPANDED_BYTES = 20_000_000
+MAX_XML_BYTES = 256_000
 ALLOWED_RAW_HOSTS = {"raw.githubusercontent.com", "githubusercontent.com"}
 
 
@@ -68,6 +71,13 @@ def _relative_path(value: object, field: str, suffix: str | None = None) -> str:
     parts = value.split("/")
     if any(part in {"", ".", ".."} for part in parts):
         raise ProfileError(f"{field} contains an empty, dot, or traversal path segment.")
+    for part in parts:
+        if (
+            part.endswith((" ", "."))
+            or any(char in '<>:"|?*' for char in part)
+            or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", part, re.IGNORECASE)
+        ):
+            raise ProfileError(f"{field} contains a path segment that is not portable across build hosts.")
     if suffix is not None and not value.endswith(suffix):
         raise ProfileError(f"{field} must end with {suffix}.")
     return value
@@ -286,7 +296,69 @@ def _zip_path(name: str) -> tuple[str, bool]:
     parts = normalized.split("/")
     if not normalized or any(part in {"", ".", ".."} for part in parts):
         raise ProfileError("The Android archive contains an unsafe or traversal path.")
+    for part in parts:
+        if (
+            part.endswith((" ", "."))
+            or any(char in '<>:"|?*' for char in part)
+            or re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", part, re.IGNORECASE)
+        ):
+            raise ProfileError("The Android archive contains a path that is not portable across build hosts.")
     return normalized, is_directory
+
+
+def _parse_android_xml(path: Path, description: str) -> ET.Element:
+    if path.stat().st_size > MAX_XML_BYTES:
+        raise ProfileError(f"{description} exceeds the 256 KB XML size limit.")
+    try:
+        return ET.fromstring(path.read_bytes())
+    except (OSError, ET.ParseError) as exc:
+        raise ProfileError(f"{description} is not valid Android XML.") from exc
+
+
+def _has_color_resource(resource_root: Path, name: str) -> bool:
+    for directory in resource_root.iterdir():
+        if not directory.is_dir() or not directory.name.startswith("values"):
+            continue
+        for xml_path in directory.rglob("*.xml"):
+            root = _parse_android_xml(xml_path, "Android values resource")
+            for element in root.iter():
+                tag = element.tag.rsplit("}", 1)[-1]
+                if tag == "color" and element.attrib.get("name") == name:
+                    return True
+                if tag == "item" and element.attrib.get("type") == "color" and element.attrib.get("name") == name:
+                    return True
+    return False
+
+
+def _has_file_resource(resource_root: Path, kind: str, name: str) -> bool:
+    allowed_suffixes = {".xml", ".png", ".webp", ".jpg", ".jpeg"}
+    for candidate in resource_root.rglob("*"):
+        if not candidate.is_file() or candidate.stem != name or candidate.suffix.lower() not in allowed_suffixes:
+            continue
+        directory = candidate.parent.name
+        if directory == kind or directory.startswith(kind + "-"):
+            return True
+    return False
+
+
+def _validate_adaptive_icon_resources(resource_root: Path) -> None:
+    adaptive_icon = resource_root / "mipmap-anydpi-v26" / "ic_launcher.xml"
+    root = _parse_android_xml(adaptive_icon, "Android adaptive launcher icon")
+    if root.tag.rsplit("}", 1)[-1] != "adaptive-icon":
+        raise ProfileError("The Android adaptive launcher XML root must be adaptive-icon.")
+    android_drawable = "{http://schemas.android.com/apk/res/android}drawable"
+    for role in ("background", "foreground"):
+        elements = [child for child in root if child.tag.rsplit("}", 1)[-1] == role]
+        if len(elements) != 1:
+            raise ProfileError(f"The Android adaptive launcher icon must define exactly one {role} resource.")
+        reference = elements[0].attrib.get(android_drawable, "")
+        match = re.fullmatch(r"@(color|drawable|mipmap)/([a-z][a-z0-9_]*)", reference)
+        if not match:
+            raise ProfileError(f"The Android adaptive launcher {role} must reference a local color/drawable/mipmap resource.")
+        kind, name = match.groups()
+        exists = _has_color_resource(resource_root, name) if kind == "color" else _has_file_resource(resource_root, kind, name)
+        if not exists:
+            raise ProfileError(f"The Android adaptive launcher {role} reference {reference} does not resolve inside the archive.")
 
 
 def verify_and_extract_archive(
@@ -300,7 +372,7 @@ def verify_and_extract_archive(
     if not re.fullmatch(r"[a-f0-9]{64}", expected_sha256):
         raise ProfileError("The Android archive digest is not a lowercase SHA-256 value.")
     actual_sha256 = hashlib.sha256(archive_bytes).hexdigest()
-    if actual_sha256 != expected_sha256:
+    if not hmac.compare_digest(actual_sha256, expected_sha256):
         raise ProfileError("The Android ZIP bytes do not match assets.android.sha256.")
 
     resource_directory = _relative_path(resource_directory, "assets.android.resourceDirectory")
@@ -331,8 +403,10 @@ def verify_and_extract_archive(
             seen[normalized] = is_directory
             if info.flag_bits & 0x1:
                 raise ProfileError("The Android ZIP contains an encrypted entry.")
-            if info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
-                raise ProfileError("The Android ZIP contains an unsupported compression method.")
+            if info.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED} or (
+                not is_directory and info.compress_type != zipfile.ZIP_DEFLATED
+            ):
+                raise ProfileError("Android ZIP files must use DEFLATE compression; other methods are unsupported.")
             if info.comment or info.extra:
                 raise ProfileError("The Android ZIP contains non-canonical entry comments or extra fields.")
             if info.date_time != (1980, 1, 1, 0, 0, 0):
@@ -356,6 +430,19 @@ def verify_and_extract_archive(
 
         if total_expanded > MAX_EXPANDED_BYTES:
             raise ProfileError("The Android ZIP expanded contents exceed 20 MB.")
+        resource_prefix = resource_directory + "/"
+        resource_parts = resource_directory.split("/")
+        allowed_parent_directories = {
+            "/".join(resource_parts[:index]) for index in range(1, len(resource_parts))
+        }
+        for path, is_directory in seen.items():
+            if path in allowed_parent_directories and is_directory:
+                continue
+            if path == resource_directory and is_directory:
+                continue
+            if path.startswith(resource_prefix):
+                continue
+            raise ProfileError("The Android ZIP contains unrelated content outside assets.android.resourceDirectory.")
         for path, is_directory in seen.items():
             parts = path.split("/")
             for index in range(1, len(parts)):
@@ -401,6 +488,7 @@ def verify_and_extract_archive(
     adaptive_icon = resource_root / "mipmap-anydpi-v26" / "ic_launcher.xml"
     if not adaptive_icon.is_file():
         raise ProfileError("The Android archive is missing mipmap-anydpi-v26/ic_launcher.xml.")
+    _validate_adaptive_icon_resources(resource_root)
     legacy_icon_exists = any(
         candidate.is_file()
         and candidate.stem == "ic_launcher"
