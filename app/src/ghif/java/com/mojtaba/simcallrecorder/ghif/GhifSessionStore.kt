@@ -151,6 +151,7 @@ internal class GhifAuthRepository(
     private val api: GhifApi,
     private val tokenStore: GhifTokenStore,
     private val installationIdentity: GhifInstallationIdentity,
+    private val telemetryQueue: GhifTelemetryQueue,
 ) {
     fun requestOtp(phone: String, region: String? = null): GhifOtpChallenge =
         api.requestOtp(phone, region)
@@ -158,16 +159,26 @@ internal class GhifAuthRepository(
     fun verifyOtp(challengeId: String, code: String, displayName: String): GhifTokens {
         val device = GhifDeviceInput(installationIdentity.getOrCreate(), displayName, "android")
         val tokens = api.verifyOtp(challengeId, code, device)
+        telemetryQueue.discardPending()
         tokenStore.save(tokens)
         return tokens
     }
 
     fun refresh(): GhifTokens {
-        val current = tokenStore.read() ?: throw IllegalStateException("No Ghif session is stored.")
+        val current = tokenStore.read() ?: run {
+            telemetryQueue.discardPending()
+            throw IllegalStateException("No Ghif session is stored.")
+        }
         return try {
             api.refresh(current.refreshToken).also(tokenStore::save)
         } catch (failure: GhifApiException) {
-            if (failure.statusCode == 400 || failure.statusCode == 401) tokenStore.clear()
+            if (failure.statusCode == 400 || failure.statusCode == 401) {
+                try {
+                    tokenStore.clear()
+                } finally {
+                    telemetryQueue.discardPending()
+                }
+            }
             throw failure
         }
     }
@@ -196,11 +207,18 @@ internal class GhifAuthRepository(
     }
 
     fun logout() {
-        val current = tokenStore.read() ?: return
+        val current = tokenStore.read() ?: run {
+            telemetryQueue.discardPending()
+            return
+        }
         try {
             api.logout(current.accessToken)
         } finally {
-            tokenStore.clear()
+            try {
+                tokenStore.clear()
+            } finally {
+                telemetryQueue.discardPending()
+            }
         }
     }
 }
