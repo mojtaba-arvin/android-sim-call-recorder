@@ -5,7 +5,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -123,6 +122,20 @@ class GhifTelemetryTest {
         assertEquals(1, queue.pendingCount())
         assertEquals(2L, queue.dropCount())
         assertEquals(3L, queue.batch(secondSession, NOW).single().sequence)
+    }
+
+    @Test
+    fun staleFlushCannotDiscardEventsEnqueuedForAChangedAccount() {
+        val queue = queue()
+        val oldSession = UUID.randomUUID().toString()
+        val newSession = UUID.randomUUID().toString()
+        queue.enqueue(oldSession, NOW) { sequence -> event(sequence, NOW) }
+        val oldBinding = queue.pendingSessionBinding()!!
+        queue.enqueue(newSession, NOW) { sequence -> event(sequence, NOW) }
+
+        assertFalse(queue.discardPendingIfBinding(oldBinding))
+        assertEquals(1, queue.pendingCount())
+        assertEquals(queue.bindingForSession(newSession), queue.pendingSessionBinding())
     }
 
     @Test
