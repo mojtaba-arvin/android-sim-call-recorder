@@ -179,6 +179,12 @@ internal class GhifTelemetryQueue(
 
     fun pendingSessionBinding(): String? = synchronized(lock) { readState().sessionBinding }
 
+    fun pendingSnapshot(nowMs: Long): Pair<String?, Int> = synchronized(lock) {
+        val state = pruneExpired(readState(), nowMs)
+        saveState(state)
+        state.sessionBinding to state.events.size
+    }
+
     fun batch(sessionId: String, nowMs: Long): List<GhifTelemetryEvent> = synchronized(lock) {
         val state = pruneExpired(readState(), nowMs)
         saveState(state)
@@ -225,6 +231,19 @@ internal class GhifTelemetryQueue(
             retryAttempt = 0,
             retryAtMs = 0,
         ))
+    }
+
+    fun discardPendingIfBinding(binding: String): Boolean = synchronized(lock) {
+        val state = readState()
+        if (state.sessionBinding != binding) return@synchronized false
+        saveState(state.copy(
+            sessionBinding = null,
+            events = emptyList(),
+            dropCount = state.dropCount + state.events.size,
+            retryAttempt = 0,
+            retryAtMs = 0,
+        ))
+        true
     }
 
     fun pendingCount(): Int = synchronized(lock) { readState().events.size }
@@ -352,11 +371,12 @@ internal class GhifTelemetryRepository(
 
     fun flush(): GhifTelemetryFlushResult {
         if (!enabled) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.DISABLED)
-        val pendingBinding = queue.pendingSessionBinding()
-        if (pendingBinding == null || queue.pendingCount() == 0) {
+        val now = clock()
+        val snapshot = queue.pendingSnapshot(now)
+        val pendingBinding = snapshot.first
+        if (pendingBinding == null || snapshot.second == 0) {
             return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
         }
-        val now = clock()
         val retry = queue.retryState()
         if (retry.retryAtMs > now) return GhifTelemetryFlushResult(
             GhifTelemetryFlushStatus.RETRY_DEFERRED,
@@ -368,13 +388,14 @@ internal class GhifTelemetryRepository(
         } catch (failure: GhifApiException) {
             if (failure.statusCode == 401) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
             return scheduleRetry(pendingBinding, failure.retryAfterSeconds)
+        } catch (_: GhifProtocolException) {
+            return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
         } catch (_: IOException) {
             return scheduleRetry(pendingBinding, null)
         }
         if (!session.active) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
-        if (pendingBinding == null) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
         if (pendingBinding != queue.bindingForSession(session.sessionId)) {
-            queue.discardPending()
+            queue.discardPendingIfBinding(pendingBinding)
             return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.ACCOUNT_CHANGED_DISCARDED)
         }
         val batch = queue.batch(session.sessionId, now)
