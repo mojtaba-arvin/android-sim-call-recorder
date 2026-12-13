@@ -22,6 +22,14 @@ import java.nio.charset.StandardCharsets
 import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
+/**
+ * The positive batch is copied byte-for-byte from
+ * mojtaba-arvin/ghif@930abed3b3a17a2878c1146c93fa97fa28e0d9cd:
+ * tests/fixtures/mobile-telemetry-v1/valid-batch.json
+ * (blob c28fce5b3cb474f5422d3036f2114df41a52bd94).
+ * Its schema is MOBILE_TELEMETRY_EVENT_V1.schema.json
+ * (blob 5477be0fd50f87e1498964d9ffa493d2994fbd2a).
+ */
 class GhifTelemetryTest {
     @Test
     fun sharedGhifFixtureIsAcceptedAndContainsOnlyAllowlistedFields() {
