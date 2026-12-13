@@ -369,7 +369,7 @@ internal class GhifTelemetryRepository(
             if (failure.statusCode == 401) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
             return scheduleRetry(pendingBinding, failure.retryAfterSeconds)
         } catch (_: IOException) {
-            return scheduleRetry(pendingSessionId?.let { queue.sessionIdForBinding(it) }, null)
+            return scheduleRetry(pendingBinding, null)
         }
         if (!session.active) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
         if (pendingBinding == null) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
