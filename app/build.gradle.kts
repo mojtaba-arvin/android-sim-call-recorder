@@ -322,8 +322,8 @@ android {
     // bypassing owner-supplied brand/archive validation; no Ghif source enters the APK.
     sourceSets {
         getByName("test") {
-            java.srcDir("src/ghif/java")
-            java.srcDir("src/testGhif/java")
+            kotlin.srcDir("src/ghif/java")
+            kotlin.srcDir("src/testGhif/java")
             resources.srcDir("src/testGhif/resources")
         }
     }
