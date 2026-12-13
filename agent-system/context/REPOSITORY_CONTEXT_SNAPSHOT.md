@@ -1,47 +1,52 @@
-# Exact context refresh — 2026-12-12T16:46:24.631Z
+# Exact context refresh — 2026-12-13T03:40:48.928Z
 
-**Captured at:** `2026-12-12T16:46:24.631Z`  
+**Captured at:** `2026-12-13T03:40:48.928Z`  
 **Source branch:** `main`  
-**Source HEAD:** `acd37e8dd58cf53cb005407b71b7a2ac4c65950b`  
-**Integrated main HEAD:** `acd37e8dd58cf53cb005407b71b7a2ac4c65950b`
+**Source HEAD:** `6ed4df0a452d698fe05ce581462729fe2606badf`  
+**Integrated main HEAD:** `6ed4df0a452d698fe05ce581462729fe2606badf`
 
 ## Current repository and delivery state
 
-- The offline-first Android app and provider-neutral recording SDK remain the product baseline. Local recording/library behavior must work without Ghif, account login, cloud, or network. Emulator/CI evidence is not physical cellular-audio evidence.
-- PR [#264](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/264) merged at `776ddae3b29fbe19872745701c6add0723df7db7` (exact head `f9900126e72c3f54596589352bf71a84045f233a`). It added the isolated Ghif-flavor draft auth/device HTTP adapter for Ghif Mobile Client API `1.0.0-draft.1`; production activation remains blocked on stable upstream contracts.
-- PR [#266](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/266) merged at `b005e1d147e1026591d0c4a00f64b80d11e503df` (exact head `4b519aa0040ac71231f92901a7a1cea260547994`) and refreshed the previous agent snapshot/benchmark source pin.
-- PR [#268](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/268) merged at current main `acd37e8dd58cf53cb005407b71b7a2ac4c65950b` (exact head `bd9330774158496d4791c04f0c00a5ea44fc3580`). It adds `scripts/build_ghif_from_profile.py`: immutable-commit profile/archive retrieval, complete v1 profile checks, fail-closed feature gates, SHA-256 verification, canonical ZIP/path/resource validation, adaptive foreground/background and legacy launcher resource checks, and Gradle property mapping. Its 22 synthetic profile/archive tests and synthetic Ghif Gradle variant verification passed. The feature branch was automatically deleted after merge.
-- PR #268 exact-head Agent System Contracts passed in [run #48996982521](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48996982521). Exact-head Android CI Required checks passed in [run #48996982593](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48996982593), including API 24/26/35 emulator suites after retrying only the transient Maven-resolution failures on API 24/26, SDK/app tests, 22 Python tests, and synthetic Ghif Gradle verification. The Android 16 Shell permission probe was skipped by its existing path condition, not passed.
-- Post-merge Android CI [run #48998103951](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48998103951) is still running API 24 at capture; SDK/app, API 26, and API 35 jobs have passed. The Android 16 Shell probe was skipped by its path condition. Post-merge Agent System Contracts [run #48998103975](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/48998103975) failed only because this snapshot/benchmark still referenced the pre-#268 source SHA; its validator/unit suites passed. Issue #269 tracks this evidence-only refresh.
-- Ghif #208 now records the consumer-CI/test-fixture acceptance item as complete based on Android PR #268. Production brand identity and immutable archives are still not published: owner-approved Android/iOS identifiers, palette, display name, and production assets remain outstanding. No placeholder values or assets were invented.
-- Ghif #174 remains open for stable identity/device API contract and conformance evidence. Ghif #175 remains open; PR #240 proposes a privacy-safe mobile event contract but is not merged. Telemetry/push adapters remain unimplemented until a canonical contract is merged and consumer conformance is demonstrated.
-- No physical two-way cellular-call audio evidence has been produced. No production-signed APK, release tag, Play Store publication, or production brand acceptance is claimed.
+- Product baseline: local-first Android recording app plus reusable provider-neutral `:callrecorder-sdk`, public Capture Provider SPI, optional Shizuku provider artifact, and host-app-only Ghif integration. The standalone app and SDK remain independent of Ghif identity, networking, accounts and remote storage.
+- Local library and media lifecycle are integrated: verified WAV import/export, local playback, recoverable finalization, metadata integrity, and explicit imported/recovered provenance. No new issue is warranted for these already-completed tracks.
+- Software capture paths and emulator/CI evidence do not establish two-way cellular audio. Accepted physical cellular two-way evidence remains zero. Never label any device/OEM/carrier/route as verified without repeated incoming/outgoing handset trials and separately assessed near-/far-end intelligibility.
+- PR #271 merged at `1abdfa11f92037291bba7bc781e48d120ddca52b`; exact head `8418929fe9f530f0db50f8b1ce5c0ba948e734c9`. It adds deterministic Android tests for Ghif auth/device contract fixtures. Its exact-head Android CI and post-merge main CI passed; the Android 16 Shell probe was skipped by the existing path condition, not passed.
+- PR #273 merged at this main SHA `6ed4df0a452d698fe05ce581462729fe2606badf`; exact head `c0b331cb98ef8cee3de3a4cbb6693b89547410d2`. It prevents SDK AAR release workflow from overriding app `versionName`/`versionCode`, sets GitHub Release name equal to the tag, and documents independent SDK/app version streams. Exact-head PR checks and post-merge Android CI run #49062395733 passed.
+- SDK release status: no SDK version tag or GitHub Release has been published. The only tag currently visible is archival `archive-docs-issue-230-context-snapshot-2026-12-10`; the releases endpoint is empty. The SDK release workflow publishes a core AAR plus SHA-256 as GitHub Release assets only after explicit `confirm_publish=true`; it does not publish Maven coordinates. The optional Shizuku artifact is a separate Gradle module and is not included in the current core-AAR publication contract.
+- App build defaults are `versionName=0.1.0-beta.1` and `versionCode=2`; these are build metadata, not evidence of a published APK. Production signing is an owner-triggered internal artifact path requiring the protected Environment, secrets and certificate fingerprint; it is not configured/release-ready and no APK is signed or distributed.
+- Ghif current main is `e27d86066af6ee774d094bef44f69a72dec32880`. Ghif PR #240 merged at `930abed3b3a17a2878c1146c93fa97fa28e0d9cd`, publishing telemetry API/schema `1.0.0-draft.1` and deterministic fixtures. Ghif #174 and #175 remain open; the auth/device API and telemetry API are draft contracts, not stable production activation evidence.
+- Ghif #208 remains open: the canonical profile schema and archive integrity contract exist, but owner-approved production Android/iOS identifiers, palette, display name and immutable brand archives are not published. Do not invent brand values.
+- Remote Vault current main is `f85f7e4f68b06c2f7be650a2b17c3de7fcd473dc`; its README still identifies `1.0.0-draft.7`. It is independent of Ghif identity/telemetry and is not stable-v1 interoperability evidence. The Android Remote Vault client remains deferred/not_planned until stable contract v1 and real-server conformance.
+- Optional push-token registration/delivery has no published Ghif client API contract. A telemetry permission-state event is not push registration or provider delivery evidence.
 
 ## Open product work and dependencies
 
-- **#242 — Ghif profile ingestion:** implementation is merged in PR #268. Remaining work is upstream publication of the real approved profile and immutable archives in Ghif #208, then running the helper with those exact production values. Keep #242 open until that evidence exists.
-- **#243 — Ghif mobile adapter:** implementation is merged in PR #264. Do not activate production auth/device flows until Ghif #174 is stable and conformance-tested; do not invent telemetry/push events while Ghif #175/PR #240 remains unmerged.
-- **#251 — AI Studio import readiness:** owner-session work remains outstanding. Preserve Draft PR #252 and its branch until the owner reports the Native Android GitHub Import result.
-- **#267 — Gateway branch deletion:** Gateway GH-022 was qualified against the repository's dev19 pin, while the live Gateway skill is rc1. The installed App lacks `issues:read` and `actions:read` required by GH-005. Do not bypass the Gateway with direct REST/CLI deletion or grant permissions without owner approval.
-- **#269 — agent context refresh:** update only this current snapshot and `agent-system/benchmarks/v1/tasks.json` to the exact source SHA above; preserve the historical archive and benchmark task definitions.
+- **#242 — Ghif white-label packaging:** Gradle flavors and immutable profile/archive validation are integrated (PR #262 and profile helper PR #268). Remaining work is owner-approved real profile and brand archive publication in Ghif #208, then a build using those exact immutable values. Keep standalone independent.
+- **#243 — optional Ghif adapters:** draft auth/device adapter is merged (PR #264), deterministic contract fixture tests are merged (PR #271), and PR #274 updates this roadmap because Ghif telemetry schema PR #240 has now merged. Auth/device stable promotion and live conformance remain open in Ghif #174; telemetry contract is draft-only and must remain disabled/opt-in until stable contract and qualified deployment. Push token API remains unspecified. Do not add Ghif code to the recording SDK.
+- **#251 — AI Studio native import experiment:** preserve Draft PR #252 and its owner-session branch until the owner reports the authenticated Native Android GitHub Import result. No agent may fabricate that session result or close the experiment as passed.
+- **#267 — Gateway privileged branch lifecycle:** consumer Gateway pin remains `0.1.0-dev.19` at commit `4e860a14efc0376661e05930d1394481d61162fd`, while the live Gateway runtime has advanced. The installed App lacks `issues:read` and `actions:read` required by live GH-005. Do not bypass Gateway with direct REST/CLI branch deletion or grant permissions without owner authorization.
+- **#275 — agent context refresh:** this Issue updates only the current snapshot and benchmark source pin to `6ed4df0a452d698fe05ce581462729fe2606badf`; preserve the historical archive and all benchmark task definitions/rubrics.
 
 ## Live GitHub inventory at capture
 
-- **Default branch:** `main` at `acd37e8dd58cf53cb005407b71b7a2ac4c65950b`.
-- **Complete branch inventory:** three refs, one page, no next cursor:
-  - `main` — `acd37e8dd58cf53cb005407b71b7a2ac4c65950b`.
-  - `feat/issue-242-deterministic-branded-app-variants` — `40ef1d98f56d9ce0ccff562692d76364dd8d0a12`.
+- **Default branch:** protected `main` at `6ed4df0a452d698fe05ce581462729fe2606badf`.
+- **Complete branch inventory:** five refs, one page, no next cursor:
+  - `main` — `6ed4df0a452d698fe05ce581462729fe2606badf` (protected).
   - `chore/issue-251-ai-studio-import-readiness` — `ab96e531f4e4c07b07fd27423e6cc048243dce5a`.
-  The #268 profile-ingestion branch was auto-deleted after merge. The #269 snapshot-refresh branch was created after this inventory capture.
-- **Open PR inventory:** only Draft PR [#252](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/252), head `ab96e531f4e4c07b07fd27423e6cc048243dce5a`, base `a0d157`, 3 commits ahead / 44 behind current main, not mergeable. It remains owner-session work; no active workflow runs, no approving review, and no open review threads. Preserve it.
-- **Open issues at capture:** #242, #243, #251, #267, and #269.
-- **Historical branch audit:** `feat/issue-242-deterministic-branded-app-variants` is 32 commits ahead / 29 behind current main and 32 ahead / 8 behind PR #262's merge commit `46eea9590ebacad27f34d01bbb860a426661b42b`. Content-level tree comparison found no old-only paths; the differing blobs are stale/reverted versions of the agent snapshot/benchmark, `app/build.gradle.kts`, `docs/BUILDING.md`, the Ghif integration architecture doc, and the Ghif variant test script. The old branch removes the canonical archive SHA/ZIP verification gate, loosens the app-name bound, and removes profile/test coverage already merged by PR #262. It contains no unique product improvement, has no open PR, and has no active workflow run. PR #256 is closed as superseded and preserves its history.
-- **Deletion guard:** the old #242 branch is a verified cleanup candidate, but it has not been deleted. Repository issue #242 requires explicit confirmation naming the exact repository/ref/SHA and acknowledgment that GitHub's compare-before-delete guard is not atomic. Gateway GH-005 also lacks the installed App permissions noted in #267. Do not use a direct REST/CLI fallback.
-- **No direct default-branch writes, force-pushes, ruleset bypasses, CI weakening, or release publication were performed.**
+  - `feat/issue-242-deterministic-branded-app-variants` — `40ef1d98f56d9ce0ccff562692d76364dd8d0a12`.
+  - `docs/issue-243-refresh-ghif-telemetry-readiness` — `6d440fcf8654c9d1ca7bf65ae985d0497288026b`.
+  - `ci/issue-275-refresh-agent-context` — `6ed4df0a452d698fe05ce581462729fe2606badf` (snapshot-refresh branch).
+- **Open PR inventory:** two PRs:
+  - Draft PR #252: head `ab96e531f4e4c07b07fd27423e6cc048243dce5a`, 3 commits ahead / 47 behind current main; owner-session import experiment, preserve.
+  - PR #274: head `6d440fcf8654c9d1ca7bf65ae985d0497288026b`, base `6ed4df0a452d698fe05ce581462729fe2606badf`, docs-only roadmap correction. Android CI run #49062613433 passed; Agent System Contracts run #49062613412 failed only because this snapshot/benchmark still referenced `acd37e8dd58cf53cb005407b71b7a2ac4c65950b`. Refreshing this pin is the purpose of #275.
+- **Open issues at capture:** #242, #243, #251, #267 and #275. Issue #272 is completed/closed by merged PR #273. Issue #269 is the prior completed snapshot refresh for the older `acd37e8...` baseline.
+- **Historical branch disposition:** `feat/issue-242-deterministic-branded-app-variants` is 32 commits ahead / 32 behind main, has no open PR and its latest branch workflows are completed (the Android CI runs failed; Agent System Contracts passed on its exact head). Prior content-level audit found no old-only product paths and only stale/reverted blobs that remove profile/archive verification already merged by PR #262. It is a cleanup candidate, but it has not been deleted: exact ref/SHA acknowledgement of the non-atomic delete race is absent and GH-005 permissions/pin remain unresolved.
+- **Active owner work:** `chore/issue-251-ai-studio-import-readiness` is retained by Draft PR #252; do not merge/close/delete until the owner returns the AI Studio import outcome.
+- **No direct default-branch writes, force-pushes, ruleset bypasses, branch deletions, production signing, SDK tags/releases, Maven publication or APK distribution were performed.**
 
 ## Agent-system snapshot and evidence rules
 
-- The current source SHA in this snapshot and `agent-system/benchmarks/v1/tasks.json` must both equal `acd37e8dd58cf53cb005407b71b7a2ac4c65950b`.
+- The current source SHA in this snapshot and `agent-system/benchmarks/v1/tasks.json` must both equal `6ed4df0a452d698fe05ce581462729fe2606badf`.
 - This refresh changes only `agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md` and `agent-system/benchmarks/v1/tasks.json`. Preserve the historical snapshot archive below exactly; do not change benchmark tasks, rubrics, validators, or policy.
 - Re-capture live repository state before any later mutation. This snapshot expires after 30 minutes or immediately when the main SHA, open PRs/issues, branches, workflows, or relevant repository state changes.
 
