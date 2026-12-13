@@ -165,7 +165,10 @@ internal class GhifAuthRepository(
     }
 
     fun refresh(): GhifTokens {
-        val current = tokenStore.read() ?: throw IllegalStateException("No Ghif session is stored.")
+        val current = tokenStore.read() ?: run {
+            telemetryQueue.discardPending()
+            throw IllegalStateException("No Ghif session is stored.")
+        }
         return try {
             api.refresh(current.refreshToken).also(tokenStore::save)
         } catch (failure: GhifApiException) {
@@ -204,7 +207,10 @@ internal class GhifAuthRepository(
     }
 
     fun logout() {
-        val current = tokenStore.read() ?: return
+        val current = tokenStore.read() ?: run {
+            telemetryQueue.discardPending()
+            return
+        }
         try {
             api.logout(current.accessToken)
         } finally {

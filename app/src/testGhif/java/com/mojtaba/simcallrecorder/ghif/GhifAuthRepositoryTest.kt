@@ -55,6 +55,30 @@ class GhifAuthRepositoryTest {
     }
 
     @Test
+    fun refreshWithoutStoredSessionDiscardsOrphanedTelemetry() {
+        val context = RuntimeEnvironment.getApplication()
+        val api = FakeApi()
+        val store = MemoryTokenStore()
+        val queue = telemetryQueue(context).apply(::enqueuePendingEvent)
+        val repository = GhifAuthRepository(api, store, GhifInstallationIdentity(context), queue)
+
+        assertThrows(IllegalStateException::class.java) { repository.refresh() }
+        assertEquals(0, queue.pendingCount())
+    }
+
+    @Test
+    fun logoutWithoutStoredSessionDiscardsOrphanedTelemetry() {
+        val context = RuntimeEnvironment.getApplication()
+        val api = FakeApi()
+        val store = MemoryTokenStore()
+        val queue = telemetryQueue(context).apply(::enqueuePendingEvent)
+        val repository = GhifAuthRepository(api, store, GhifInstallationIdentity(context), queue)
+
+        repository.logout()
+        assertEquals(0, queue.pendingCount())
+    }
+
+    @Test
     fun logoutClearsLocalTokensAndTelemetryEvenWhenServerIsUnavailable() {
         val context = RuntimeEnvironment.getApplication()
         val api = FakeApi().apply { logoutFailure = GhifApiException(503, "delivery_unavailable", null) }
