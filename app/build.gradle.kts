@@ -318,6 +318,15 @@ android {
     }
 }
 
+// Compile the Ghif host adapter and its contract tests only in the standalone unit-test
+// compilation. This exercises the Ghif code without building a Ghif product variant or
+// bypassing its owner-supplied brand/archive validation; no Ghif source enters the APK.
+android.sourceSets.getByName("testStandalone").apply {
+    java.srcDir("src/ghif/java")
+    java.srcDir("src/testGhif/java")
+    resources.srcDir("src/testGhif/resources")
+}
+
 // Any Ghif variant must prove that its real, owner-supplied identity and assets exist.
 // The standalone variant remains buildable without any Ghif properties.
 tasks.configureEach {
