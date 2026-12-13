@@ -345,6 +345,15 @@ internal class GhifTelemetryRepository(
     fun flush(): GhifTelemetryFlushResult {
         if (!enabled) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.DISABLED)
         val pendingSessionId = queue.pendingSessionId()
+        if (pendingSessionId == null || queue.pendingCount() == 0) {
+            return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
+        }
+        val now = clock()
+        val retry = queue.retryState()
+        if (retry.retryAtMs > now) return GhifTelemetryFlushResult(
+            GhifTelemetryFlushStatus.RETRY_DEFERRED,
+            retryAtMs = retry.retryAtMs,
+        )
         val tokens = tokenStore.read() ?: return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.NO_SESSION)
         val session = try {
             sessionApi.inspectSession(tokens.accessToken)
@@ -360,12 +369,6 @@ internal class GhifTelemetryRepository(
             queue.discardPending()
             return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.ACCOUNT_CHANGED_DISCARDED)
         }
-        val now = clock()
-        val retry = queue.retryState()
-        if (retry.retryAtMs > now) return GhifTelemetryFlushResult(
-            GhifTelemetryFlushStatus.RETRY_DEFERRED,
-            retryAtMs = retry.retryAtMs,
-        )
         val batch = queue.batch(session.sessionId, now)
         if (batch.isEmpty()) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
         return try {
