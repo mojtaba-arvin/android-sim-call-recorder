@@ -1,5 +1,6 @@
 package com.mojtaba.simcallrecorder.ghif
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -52,7 +53,7 @@ internal class GhifApiClient(
     private val connectionFactory: GhifConnectionFactory = GhifConnectionFactory {
         it.openConnection() as HttpURLConnection
     },
-) : GhifApi {
+) : GhifApi, GhifTelemetryApi {
     private val baseUri: URI = validateBaseUrl(baseUrl)
 
     override fun requestOtp(phone: String, region: String?): GhifOtpChallenge {
@@ -119,6 +120,58 @@ internal class GhifApiClient(
         require(accessToken.isNotBlank()) { "Access token is required." }
         requireUuid(deviceId, "device_id")
         request("DELETE", "/v1/devices/" + deviceId, null, accessToken, setOf(204))
+    }
+
+
+    override fun ingestTelemetry(
+        accessToken: String,
+        events: List<GhifTelemetryEvent>,
+    ): GhifTelemetryBatchReceipt {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        require(events.isNotEmpty() && events.size <= MAX_TELEMETRY_EVENTS) {
+            "Telemetry batches must contain 1–50 events."
+        }
+        val body = JSONObject()
+            .put("schema_version", 1)
+            .put("events", JSONArray().apply { events.forEach { put(it.toJson()) } })
+        if (body.toString().toByteArray(StandardCharsets.UTF_8).size > MAX_REQUEST_BYTES) {
+            throw IllegalArgumentException("Ghif telemetry batch exceeded 64 KiB.")
+        }
+        val json = parseJson(
+            request("POST", "/v1/telemetry/events", body, accessToken, setOf(200)).body,
+            "telemetry receipt",
+        )
+        val accepted = json.optInt("accepted_count", -1)
+        val duplicates = json.optInt("duplicate_count", -1)
+        val items = json.optJSONArray("events")
+            ?: throw GhifProtocolException("Ghif telemetry receipt omitted events.")
+        if (accepted < 0 || duplicates < 0 || items.length() != events.size) {
+            throw GhifProtocolException("Ghif telemetry receipt counts are invalid.")
+        }
+        val dispositions = (0 until items.length()).map { index ->
+            val item = items.getJSONObject(index)
+            val eventId = requiredString(item, "event_id")
+            try {
+                if (UUID.fromString(eventId).toString() != eventId.lowercase(Locale.ROOT)) {
+                    throw IllegalArgumentException()
+                }
+            } catch (_: IllegalArgumentException) {
+                throw GhifProtocolException("Ghif telemetry receipt contains an invalid event ID.")
+            }
+            val disposition = requiredString(item, "disposition")
+            if (disposition !in setOf("accepted", "duplicate")) {
+                throw GhifProtocolException("Ghif telemetry receipt contains an invalid disposition.")
+            }
+            GhifTelemetryEventDisposition(eventId, disposition)
+        }
+        if (
+            accepted != dispositions.count { it.disposition == "accepted" } ||
+            duplicates != dispositions.count { it.disposition == "duplicate" } ||
+            dispositions.map { it.eventId }.toSet() != events.map { it.eventId }.toSet()
+        ) {
+            throw GhifProtocolException("Ghif telemetry receipt does not match the submitted batch.")
+        }
+        return GhifTelemetryBatchReceipt(accepted, duplicates, dispositions)
     }
 
     private fun request(
@@ -260,5 +313,7 @@ internal class GhifApiClient(
         const val CONNECT_TIMEOUT_MS = 10_000
         const val READ_TIMEOUT_MS = 15_000
         const val MAX_RESPONSE_BYTES = 64 * 1024
+        const val MAX_REQUEST_BYTES = 64 * 1024
+        const val MAX_TELEMETRY_EVENTS = 50
     }
 }

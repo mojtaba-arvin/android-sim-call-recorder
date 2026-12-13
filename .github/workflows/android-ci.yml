@@ -253,6 +253,14 @@ jobs:
       - name: Run app unit tests, lint, and assemble artifacts
         run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
 
+      - name: Verify Ghif telemetry contract tests executed
+        shell: bash
+        run: |
+          set -euo pipefail
+          results="app/build/test-results/testStandaloneDebugUnitTest"
+          test -d "$results"
+          grep -R -F "GhifTelemetryTest" "$results"
+
       - name: Verify Ghif variant requires explicit brand inputs
         run: bash scripts/tests/verify-ghif-brand-variant.sh
 

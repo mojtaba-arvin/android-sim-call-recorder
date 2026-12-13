@@ -316,6 +316,18 @@ android {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
         }
     }
+
+    // Compile the Ghif host adapter and its contract tests only in the common unit-test
+    // source set. This exercises Ghif code without building a Ghif product variant or
+    // bypassing owner-supplied brand/archive validation; no Ghif source enters the APK.
+    sourceSets {
+        getByName("test") {
+            // AGP 9 built-in Kotlin reads Kotlin sources from AndroidSourceSet.kotlin.
+            kotlin.directories += "src/ghif/java"
+            kotlin.directories += "src/testGhif/java"
+            resources.srcDir("src/testGhif/resources")
+        }
+    }
 }
 
 // Any Ghif variant must prove that its real, owner-supplied identity and assets exist.
