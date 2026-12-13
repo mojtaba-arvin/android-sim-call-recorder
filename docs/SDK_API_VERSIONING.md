@@ -8,16 +8,27 @@ The supported consumer surface is the `com.mojtaba.simcallrecorder.sdk` API pack
 
 The sample app is the reference consumer. `scripts/verify-sdk-boundary.sh` checks that app production/test code does not import the SDK's implementation packages. SDK implementation changes are free to refactor behind the public facade unless they change a documented public contract.
 
-## Version format
+## Independent version streams
 
-Use Git tags in the form:
+The SDK and Android application are separate products with separate version identities.
 
-- Stable: `vMAJOR.MINOR.PATCH`
-- Pre-release: `vMAJOR.MINOR.PATCH-alpha.N`, `-beta.N`, or `-rc.N`
+- **SDK version:** the immutable Git tag in this repository, using `vMAJOR.MINOR.PATCH` for stable releases and `vMAJOR.MINOR.PATCH-alpha.N`, `-beta.N`, or `-rc.N` for pre-releases.
+- **Android app version:** the app module's `versionName` and monotonically increasing integer `versionCode` in `app/build.gradle.kts` (or explicit app build properties). The current build defaults are `0.1.0-beta.1` and `2`; these are build metadata, not evidence of a published APK.
+- An SDK tag or AAR build must never overwrite or derive the app's `versionName` or `versionCode`. App version changes belong to an independently authorized app release preparation.
 
-The current release workflow derives the release version from the existing tag and names the published asset `callrecorder-sdk-VERSION.aar`. It publishes a GitHub Release asset and SHA-256 checksum; it does **not** publish a Maven repository coordinate. Consumers currently integrate the AAR as a downloaded artifact or use the source project module.
+## SDK AAR publication
 
-The app's `versionName` is a separate application version and must not be treated as the SDK's version.
+The SDK release workflow derives the SDK version only from the existing tag and names the published core artifact `callrecorder-sdk-VERSION.aar`. It publishes that AAR and its SHA-256 checksum as assets of a GitHub Release whose `name` must exactly equal `tag_name`.
+
+The workflow does **not** publish Maven repository coordinates. Consumers currently integrate the AAR as a downloaded artifact or use the source project module. A successful build artifact upload is not a GitHub Release publication; the release job requires explicit `confirm_publish=true` and a read-back verification.
+
+The optional Shizuku provider remains a separate Gradle module/artifact and is not part of the current core-AAR publication contract. Do not imply that the core AAR contains Shizuku runtime classes or manifest components.
+
+## Android APK distribution
+
+The app's release signing path is independent of SDK AAR publication. The production signing workflow is owner-triggered and produces a short-retention internal Actions artifact after exact-main CI, Environment protection, keystore, and certificate-fingerprint checks. It does not create an app version tag, GitHub Release, public download, or Play Store publication.
+
+A public APK distribution requires its own owner authorization and the signing/device-evidence gates in [Production APK signing and distribution](PRODUCTION_APK_SIGNING.md). Never publish a debug-signed APK or imply that an internal Actions artifact is a public app release.
 
 ## Optional integrations
 
@@ -53,6 +64,7 @@ A release candidate must satisfy all of the following:
 - The public API diff is reviewed against the previous released API surface. Until an automated binary-compatibility baseline is introduced, this review is a required human release checklist item.
 - The AAR is accompanied by a SHA-256 checksum.
 - Release workflow dispatch occurs from `main`, uses an existing tag, and requires explicit `confirm_publish=true`.
+- The GitHub Release `name` equals its version `tag_name` exactly.
 - No APK release is implied by an SDK AAR release. APK signing and physical-device acceptance remain separate gates.
 
 ## First stable release preparation
