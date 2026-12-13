@@ -163,7 +163,7 @@ internal class GhifTelemetryQueue(
         event.validate()
         var events = state.events + event
         var drops = state.dropCount
-        while (events.size > MAX_EVENTS || encodedEventsSize(events) > MAX_QUEUE_BYTES) {
+        while (events.size > MAX_EVENTS || encodedStoredEventsSize(events) > MAX_QUEUE_BYTES) {
             events = events.drop(1)
             drops += 1
         }
@@ -259,8 +259,8 @@ internal class GhifTelemetryQueue(
         return state.copy(events = retained, dropCount = state.dropCount + state.events.size - retained.size)
     }
 
-    private fun encodedEventsSize(events: List<GhifTelemetryEvent>): Int =
-        JSONArray().apply { events.forEach { put(it.toJson()) } }.toString().toByteArray(StandardCharsets.UTF_8).size
+    private fun encodedStoredEventsSize(events: List<GhifTelemetryEvent>): Int =
+        JSONArray().apply { events.forEach { put(it.toStoredJson()) } }.toString().toByteArray(StandardCharsets.UTF_8).size
 
     private fun encodedBatchSize(events: List<GhifTelemetryEvent>): Int =
         JSONObject().put("schema_version", 1)
@@ -367,6 +367,7 @@ internal class GhifTelemetryRepository(
     fun pushPermissionChanged(sessionId: String, appVersion: String, permissionState: String): Boolean =
         enqueue(sessionId, appVersion, "push_permission_changed", JSONObject().put("permission_state", permissionState), null)
 
+    /** Call from an IO/background dispatcher; this method performs synchronous network I/O. */
     fun flush(): GhifTelemetryFlushResult {
         if (!enabled) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.DISABLED)
         val now = clock()
@@ -423,7 +424,7 @@ internal class GhifTelemetryRepository(
         }
     }
 
-    /** Logout always discards any events that could not be flushed under the original session. */
+    /** Call off the main/capture thread. Logout flushes best-effort, then discards only the original session's queue. */
     fun onLogout(): GhifTelemetryFlushResult {
         val originalBinding = queue.pendingSessionBinding()
         val result = flush()
