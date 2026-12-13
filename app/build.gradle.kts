@@ -316,15 +316,17 @@ android {
             it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
         }
     }
-}
 
-// Compile the Ghif host adapter and its contract tests only in the standalone unit-test
-// compilation. This exercises the Ghif code without building a Ghif product variant or
-// bypassing its owner-supplied brand/archive validation; no Ghif source enters the APK.
-android.sourceSets.getByName("test").apply {
-    java.srcDir("src/ghif/java")
-    java.srcDir("src/testGhif/java")
-    resources.srcDir("src/testGhif/resources")
+    // Compile the Ghif host adapter and its contract tests only in the common unit-test
+    // source set. This exercises Ghif code without building a Ghif product variant or
+    // bypassing owner-supplied brand/archive validation; no Ghif source enters the APK.
+    sourceSets {
+        getByName("test") {
+            java.srcDir("src/ghif/java")
+            java.srcDir("src/testGhif/java")
+            resources.srcDir("src/testGhif/resources")
+        }
+    }
 }
 
 // Any Ghif variant must prove that its real, owner-supplied identity and assets exist.
