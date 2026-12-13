@@ -119,7 +119,7 @@ class GhifTelemetryTest {
         queue.enqueue(firstSession, NOW) { sequence -> event(sequence, NOW) }
         val secondSession = UUID.randomUUID().toString()
         queue.enqueue(secondSession, NOW) { sequence -> event(sequence, NOW) }
-        assertEquals(secondSession, queue.pendingSessionId())
+        assertEquals(queue.bindingForSession(secondSession), queue.pendingSessionBinding())
         assertEquals(1, queue.pendingCount())
         assertEquals(2L, queue.dropCount())
         assertEquals(3L, queue.batch(secondSession, NOW).single().sequence)
@@ -188,7 +188,7 @@ class GhifTelemetryTest {
         assertEquals(GhifTelemetryFlushStatus.RETRY_SCHEDULED, result.status)
         assertEquals(NOW + 15 * 60 * 1000, result.retryAtMs)
         assertEquals(1, queue.pendingCount())
-        assertEquals(sessionId, queue.pendingSessionId())
+        assertEquals(queue.bindingForSession(sessionId), queue.pendingSessionBinding())
         assertEquals(NOW + 15 * 60 * 1000, queue.retryState().retryAtMs)
     }
 
