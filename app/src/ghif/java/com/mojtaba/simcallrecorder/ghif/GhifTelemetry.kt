@@ -282,7 +282,7 @@ internal class GhifTelemetryQueue(
                 retryAtMs = json.optLong("retry_at_ms", 0).coerceAtLeast(0),
             )
         } catch (_: Exception) {
-            preferences.edit().remove(STATE_KEY).commit()
+            preferences.edit().remove(STATE_KEY).apply()
             State()
         }
     }
@@ -295,9 +295,7 @@ internal class GhifTelemetryQueue(
             .put("drop_count", state.dropCount)
             .put("retry_attempt", state.retryAttempt)
             .put("retry_at_ms", state.retryAtMs)
-        if (!preferences.edit().putString(STATE_KEY, json.toString()).commit()) {
-            throw IllegalStateException("Unable to persist the local Ghif telemetry queue.")
-        }
+        preferences.edit().putString(STATE_KEY, json.toString()).apply()
     }
 
     private data class State(
@@ -427,8 +425,9 @@ internal class GhifTelemetryRepository(
 
     /** Logout always discards any events that could not be flushed under the original session. */
     fun onLogout(): GhifTelemetryFlushResult {
+        val originalBinding = queue.pendingSessionBinding()
         val result = flush()
-        queue.discardPending()
+        if (originalBinding != null) queue.discardPendingIfBinding(originalBinding)
         return result
     }
 
