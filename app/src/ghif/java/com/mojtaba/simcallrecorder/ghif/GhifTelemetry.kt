@@ -144,7 +144,7 @@ internal class GhifTelemetryQueue(
         require(sessionId.isNotBlank()) { "An authenticated session is required for telemetry." }
         val binding = bindingForSession(sessionId)
         var state = readState()
-        if (state.sessionId != null && state.sessionId != binding) {
+        if (state.sessionBinding != null && state.sessionBinding != binding) {
             state = state.copy(
                 sessionId = sessionId,
                 events = emptyList(),
@@ -152,8 +152,8 @@ internal class GhifTelemetryQueue(
                 retryAttempt = 0,
                 retryAtMs = 0,
             )
-        } else if (state.sessionId == null) {
-            state = state.copy(sessionId = binding)
+        } else if (state.sessionBinding == null) {
+            state = state.copy(sessionBinding = binding)
         }
         state = pruneExpired(state, nowMs)
         if (state.nextSequence > GhifTelemetryEvent.MAX_SEQUENCE) {
@@ -182,7 +182,7 @@ internal class GhifTelemetryQueue(
     fun batch(sessionId: String, nowMs: Long): List<GhifTelemetryEvent> = synchronized(lock) {
         val state = pruneExpired(readState(), nowMs)
         saveState(state)
-        if (state.sessionId != bindingForSession(sessionId)) return@synchronized emptyList()
+        if (state.sessionBinding != bindingForSession(sessionId)) return@synchronized emptyList()
         val selected = mutableListOf<GhifTelemetryEvent>()
         for (event in state.events) {
             if (selected.size == MAX_BATCH_EVENTS) break
@@ -195,7 +195,7 @@ internal class GhifTelemetryQueue(
 
     fun acknowledge(sessionId: String, eventIds: Set<String>) = synchronized(lock) {
         val state = readState()
-        if (state.sessionId != bindingForSession(sessionId)) return@synchronized
+        if (state.sessionBinding != bindingForSession(sessionId)) return@synchronized
         saveState(state.copy(events = state.events.filterNot { it.eventId in eventIds }))
     }
 
@@ -207,19 +207,19 @@ internal class GhifTelemetryQueue(
     fun scheduleRetryForBinding(binding: String?, nowMs: Long, delayMs: Long) = synchronized(lock) {
         if (binding.isNullOrBlank()) return@synchronized
         val state = readState()
-        if (state.sessionId != binding) return@synchronized
+        if (state.sessionBinding != binding) return@synchronized
         saveState(state.copy(retryAttempt = state.retryAttempt + 1, retryAtMs = nowMs + delayMs.coerceIn(0, MAX_RETRY_DELAY_MS)))
     }
 
     fun clearRetry(sessionId: String) = synchronized(lock) {
         val state = readState()
-        if (state.sessionId == bindingForSession(sessionId)) saveState(state.copy(retryAttempt = 0, retryAtMs = 0))
+        if (state.sessionBinding == bindingForSession(sessionId)) saveState(state.copy(retryAttempt = 0, retryAtMs = 0))
     }
 
     fun discardPending() = synchronized(lock) {
         val state = readState()
         saveState(state.copy(
-            sessionId = null,
+            sessionBinding = null,
             events = emptyList(),
             dropCount = state.dropCount + state.events.size,
             retryAttempt = 0,
@@ -255,7 +255,7 @@ internal class GhifTelemetryQueue(
             val array = json.optJSONArray("events") ?: JSONArray()
             val events = (0 until array.length()).map { GhifTelemetryEvent.fromStoredJson(array.getJSONObject(it)) }
             State(
-                sessionId = json.optString("session_id").takeIf { it.isNotBlank() },
+                sessionBinding = json.optString("session_binding").takeIf { it.isNotBlank() },
                 nextSequence = json.optLong("next_sequence", 1).coerceAtLeast(1),
                 events = events,
                 dropCount = json.optLong("drop_count", 0).coerceAtLeast(0),
@@ -270,7 +270,7 @@ internal class GhifTelemetryQueue(
 
     private fun saveState(state: State) {
         val json = JSONObject()
-            .put("session_id", state.sessionId)
+            .put("session_binding", state.sessionBinding)
             .put("next_sequence", state.nextSequence)
             .put("events", JSONArray().apply { state.events.forEach { put(it.toStoredJson()) } })
             .put("drop_count", state.dropCount)
@@ -282,7 +282,7 @@ internal class GhifTelemetryQueue(
     }
 
     private data class State(
-        val sessionId: String? = null,
+        val sessionBinding: String? = null,
         val nextSequence: Long = 1,
         val events: List<GhifTelemetryEvent> = emptyList(),
         val dropCount: Long = 0,
