@@ -322,8 +322,9 @@ android {
     // bypassing owner-supplied brand/archive validation; no Ghif source enters the APK.
     sourceSets {
         getByName("test") {
-            kotlin.srcDir("src/ghif/java")
-            kotlin.srcDir("src/testGhif/java")
+            // AGP 9 built-in Kotlin reads Kotlin sources from AndroidSourceSet.kotlin.
+            kotlin.directories += "src/ghif/java"
+            kotlin.directories += "src/testGhif/java"
             resources.srcDir("src/testGhif/resources")
         }
     }
