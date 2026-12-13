@@ -142,7 +142,7 @@ internal class GhifTelemetryQueue(
         create: (sequence: Long) -> GhifTelemetryEvent,
     ): GhifTelemetryEvent = synchronized(lock) {
         require(sessionId.isNotBlank()) { "An authenticated session is required for telemetry." }
-        val binding = sessionBinding(sessionId)
+        val binding = bindingForSession(sessionId)
         var state = readState()
         if (state.sessionId != null && state.sessionId != binding) {
             state = state.copy(
@@ -177,12 +177,12 @@ internal class GhifTelemetryQueue(
         event
     }
 
-    fun pendingSessionId(): String? = synchronized(lock) { readState().sessionId }
+    fun pendingSessionBinding(): String? = synchronized(lock) { readState().sessionId }
 
     fun batch(sessionId: String, nowMs: Long): List<GhifTelemetryEvent> = synchronized(lock) {
         val state = pruneExpired(readState(), nowMs)
         saveState(state)
-        if (state.sessionId != sessionBinding(sessionId)) return@synchronized emptyList()
+        if (state.sessionId != bindingForSession(sessionId)) return@synchronized emptyList()
         val selected = mutableListOf<GhifTelemetryEvent>()
         for (event in state.events) {
             if (selected.size == MAX_BATCH_EVENTS) break
@@ -195,7 +195,7 @@ internal class GhifTelemetryQueue(
 
     fun acknowledge(sessionId: String, eventIds: Set<String>) = synchronized(lock) {
         val state = readState()
-        if (state.sessionId != sessionBinding(sessionId)) return@synchronized
+        if (state.sessionId != bindingForSession(sessionId)) return@synchronized
         saveState(state.copy(events = state.events.filterNot { it.eventId in eventIds }))
     }
 
@@ -204,15 +204,16 @@ internal class GhifTelemetryQueue(
         GhifTelemetryRetryState(state.retryAttempt, state.retryAtMs)
     }
 
-    fun scheduleRetry(sessionId: String, nowMs: Long, delayMs: Long) = synchronized(lock) {
+    fun scheduleRetryForBinding(binding: String?, nowMs: Long, delayMs: Long) = synchronized(lock) {
+        if (binding.isNullOrBlank()) return@synchronized
         val state = readState()
-        if (state.sessionId != sessionBinding(sessionId)) return@synchronized
+        if (state.sessionId != binding) return@synchronized
         saveState(state.copy(retryAttempt = state.retryAttempt + 1, retryAtMs = nowMs + delayMs.coerceIn(0, MAX_RETRY_DELAY_MS)))
     }
 
     fun clearRetry(sessionId: String) = synchronized(lock) {
         val state = readState()
-        if (state.sessionId == sessionBinding(sessionId)) saveState(state.copy(retryAttempt = 0, retryAtMs = 0))
+        if (state.sessionId == bindingForSession(sessionId)) saveState(state.copy(retryAttempt = 0, retryAtMs = 0))
     }
 
     fun discardPending() = synchronized(lock) {
@@ -229,7 +230,7 @@ internal class GhifTelemetryQueue(
     fun pendingCount(): Int = synchronized(lock) { readState().events.size }
     fun dropCount(): Long = synchronized(lock) { readState().dropCount }
 
-    private fun sessionBinding(sessionId: String): String =
+    fun bindingForSession(sessionId: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(sessionId.toByteArray(StandardCharsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
@@ -351,8 +352,8 @@ internal class GhifTelemetryRepository(
 
     fun flush(): GhifTelemetryFlushResult {
         if (!enabled) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.DISABLED)
-        val pendingSessionId = queue.pendingSessionId()
-        if (pendingSessionId == null || queue.pendingCount() == 0) {
+        val pendingBinding = queue.pendingSessionBinding()
+        if (pendingBinding == null || queue.pendingCount() == 0) {
             return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
         }
         val now = clock()
@@ -366,13 +367,13 @@ internal class GhifTelemetryRepository(
             sessionApi.inspectSession(tokens.accessToken)
         } catch (failure: GhifApiException) {
             if (failure.statusCode == 401) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
-            return scheduleRetry(pendingSessionId?.let { queue.sessionIdForBinding(it) }, failure.retryAfterSeconds)
+            return scheduleRetry(pendingBinding, failure.retryAfterSeconds)
         } catch (_: IOException) {
             return scheduleRetry(pendingSessionId?.let { queue.sessionIdForBinding(it) }, null)
         }
         if (!session.active) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
-        if (pendingSessionId == null) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
-        if (pendingSessionId != queue.sessionIdForBinding(session.sessionId)) {
+        if (pendingBinding == null) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.EMPTY)
+        if (pendingBinding != queue.bindingForSession(session.sessionId)) {
             queue.discardPending()
             return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.ACCOUNT_CHANGED_DISCARDED)
         }
@@ -394,12 +395,12 @@ internal class GhifTelemetryRepository(
             )
         } catch (failure: GhifApiException) {
             if (failure.statusCode == 401) GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
-            else if (failure.statusCode == 429 || failure.statusCode == 503) scheduleRetry(session.sessionId, failure.retryAfterSeconds)
+            else if (failure.statusCode == 429 || failure.statusCode == 503) scheduleRetry(queue.bindingForSession(session.sessionId), failure.retryAfterSeconds)
             else GhifTelemetryFlushResult(GhifTelemetryFlushStatus.PERMANENT_FAILURE)
         } catch (_: GhifProtocolException) {
             GhifTelemetryFlushResult(GhifTelemetryFlushStatus.PERMANENT_FAILURE)
         } catch (_: IOException) {
-            scheduleRetry(session.sessionId, null)
+            scheduleRetry(queue.bindingForSession(session.sessionId), null)
         }
     }
 
@@ -438,8 +439,8 @@ internal class GhifTelemetryRepository(
         return true
     }
 
-    private fun scheduleRetry(sessionId: String?, retryAfterSeconds: Int?): GhifTelemetryFlushResult {
-        if (sessionId.isNullOrBlank()) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.RETRY_SCHEDULED)
+    private fun scheduleRetry(sessionBinding: String?, retryAfterSeconds: Int?): GhifTelemetryFlushResult {
+        if (sessionBinding.isNullOrBlank()) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.RETRY_SCHEDULED)
         val now = clock()
         val delay = retryAfterSeconds?.let { it.coerceAtLeast(0).toLong() * 1000 }
             ?.coerceAtMost(MAX_RETRY_DELAY_MS)
@@ -448,7 +449,7 @@ internal class GhifTelemetryRepository(
                 val base = min(30_000.0 * 2.0.pow(attempt.toDouble()), MAX_RETRY_DELAY_MS.toDouble())
                 (base * jitterFactor().coerceIn(0.5, 1.0)).toLong().coerceAtLeast(1_000)
             }
-        queue.scheduleRetry(sessionId, now, delay)
+        queue.scheduleRetryForBinding(sessionBinding, now, delay)
         return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.RETRY_SCHEDULED, retryAtMs = now + delay)
     }
 
