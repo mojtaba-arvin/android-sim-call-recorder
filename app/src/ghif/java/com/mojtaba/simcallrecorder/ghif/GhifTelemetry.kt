@@ -322,6 +322,7 @@ internal class GhifTelemetryQueue(
 internal enum class GhifTelemetryFlushStatus {
     DISABLED,
     NO_SESSION,
+    DEVICE_NOT_REGISTERED,
     ACCOUNT_CHANGED_DISCARDED,
     EMPTY,
     RETRY_DEFERRED,
@@ -393,6 +394,7 @@ internal class GhifTelemetryRepository(
             return scheduleRetry(pendingBinding, null)
         }
         if (!session.active) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.AUTH_REQUIRED)
+        if (session.deviceId.isNullOrBlank()) return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.DEVICE_NOT_REGISTERED)
         if (pendingBinding != queue.bindingForSession(session.sessionId)) {
             queue.discardPendingIfBinding(pendingBinding)
             return GhifTelemetryFlushResult(GhifTelemetryFlushStatus.ACCOUNT_CHANGED_DISCARDED)
