@@ -146,7 +146,7 @@ internal class GhifTelemetryQueue(
         var state = readState()
         if (state.sessionBinding != null && state.sessionBinding != binding) {
             state = state.copy(
-                sessionId = sessionId,
+                sessionBinding = binding,
                 events = emptyList(),
                 dropCount = state.dropCount + state.events.size,
                 retryAttempt = 0,
@@ -177,7 +177,7 @@ internal class GhifTelemetryQueue(
         event
     }
 
-    fun pendingSessionBinding(): String? = synchronized(lock) { readState().sessionId }
+    fun pendingSessionBinding(): String? = synchronized(lock) { readState().sessionBinding }
 
     fun batch(sessionId: String, nowMs: Long): List<GhifTelemetryEvent> = synchronized(lock) {
         val state = pruneExpired(readState(), nowMs)
