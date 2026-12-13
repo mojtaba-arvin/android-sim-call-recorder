@@ -196,6 +196,27 @@ class GhifTelemetryTest {
     }
 
     @Test
+    fun flushDoesNotSendTelemetryForSessionWithoutRegisteredDevice() {
+        val sessionId = UUID.randomUUID().toString()
+        val queue = queue()
+        val seedApi = GhifApiClient("https://api.example.test", RecordingFactory())
+        val seed = GhifTelemetryRepository(seedApi, seedApi, FakeTokenStore(), queue, enabled = true, clock = { NOW })
+        seed.appOpened(sessionId, "1.2.3", "launcher")
+        val factory = RecordingFactory(Reply(200, sessionBody(sessionId).replace(
+            "\"device_id\":\"123e4567-e89b-12d3-a456-426614174001\"",
+            "\"device_id\":null",
+        )))
+        val api = GhifApiClient("https://api.example.test", factory)
+        val repository = GhifTelemetryRepository(api, api, FakeTokenStore(), queue, enabled = true, clock = { NOW })
+
+        val result = repository.flush()
+
+        assertEquals(GhifTelemetryFlushStatus.DEVICE_NOT_REGISTERED, result.status)
+        assertEquals(1, queue.pendingCount())
+        assertEquals(1, factory.connections.size)
+    }
+
+    @Test
     fun retryAfter503IsCappedAndQueueRemainsBoundToOriginalSession() {
         val sessionId = UUID.randomUUID().toString()
         val queue = queue()
@@ -246,7 +267,7 @@ class GhifTelemetryTest {
     )
 
     private fun sessionBody(sessionId: String = SESSION_ID) =
-        """{"session_id":"$sessionId","device_id":null,"expires_at":"2026-12-13T12:00:00Z","active":true}"""
+        """{"session_id":"$sessionId","device_id":"123e4567-e89b-12d3-a456-426614174001","expires_at":"2026-12-13T12:00:00Z","active":true}"""
 
     private fun receipt(ids: List<String>): String = JSONObject()
         .put("accepted_count", ids.size)
