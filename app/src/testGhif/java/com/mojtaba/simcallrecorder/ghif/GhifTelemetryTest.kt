@@ -125,6 +125,21 @@ class GhifTelemetryTest {
     }
 
     @Test
+    fun queuePersistsOnlyHashedSessionBinding() {
+        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val preferences = context.getSharedPreferences("telemetry-binding-test", Context.MODE_PRIVATE)
+        preferences.edit().clear().commit()
+        val queue = GhifTelemetryQueue(context, preferences)
+        val sessionId = UUID.randomUUID().toString()
+
+        queue.enqueue(sessionId, NOW) { sequence -> event(sequence, NOW) }
+
+        val stored = preferences.getString("queue_state", "").orEmpty()
+        assertFalse(stored.contains(sessionId))
+        assertTrue(stored.contains(queue.bindingForSession(sessionId)))
+    }
+
+    @Test
     fun staleFlushCannotDiscardEventsEnqueuedForAChangedAccount() {
         val queue = queue()
         val oldSession = UUID.randomUUID().toString()
