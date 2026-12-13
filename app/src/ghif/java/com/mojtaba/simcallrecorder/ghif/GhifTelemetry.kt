@@ -98,7 +98,7 @@ internal data class GhifTelemetryEvent(
     companion object {
         const val MAX_SEQUENCE = 9_007_199_254_740_991L
         private val APP_VERSION_PATTERN = Regex("^[0-9]+\\.[0-9]+\\.[0-9]+([+-][A-Za-z0-9.-]+)?$")
-        private val DATE_TIME_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$")
+        private val DATE_TIME_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$")
 
         fun fromStoredJson(json: JSONObject): GhifTelemetryEvent {
             val event = GhifTelemetryEvent(
