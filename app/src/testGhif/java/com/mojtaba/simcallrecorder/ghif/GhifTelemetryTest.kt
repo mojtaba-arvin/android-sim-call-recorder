@@ -126,7 +126,7 @@ class GhifTelemetryTest {
 
     @Test
     fun queuePersistsOnlyHashedSessionBinding() {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val preferences = context.getSharedPreferences("telemetry-binding-test", Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
         val queue = GhifTelemetryQueue(context, preferences)
@@ -250,7 +250,7 @@ class GhifTelemetryTest {
     }
 
     private fun queue(): GhifTelemetryQueue {
-        val context = RuntimeEnvironment.getApplication<android.app.Application>()
+        val context = RuntimeEnvironment.getApplication()
         val preferences = context.getSharedPreferences("telemetry-test-${UUID.randomUUID()}", Context.MODE_PRIVATE)
         return GhifTelemetryQueue(context, preferences)
     }
