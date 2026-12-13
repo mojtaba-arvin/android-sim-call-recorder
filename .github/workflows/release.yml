@@ -67,14 +67,11 @@ jobs:
       - name: Test, lint, and assemble release variants
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
-          RELEASE_BUILD_NUMBER: ${{ github.run_number }}
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${RELEASE_TAG#v}"
           ./gradlew --no-daemon --console=plain \
-            -PappVersion="$VERSION" \
-            -PappVersionCode="$RELEASE_BUILD_NUMBER" \
             :callrecorder-sdk:testDebugUnitTest \
             :app:testStandaloneDebugUnitTest \
             :callrecorder-sdk:lintDebug \
@@ -115,7 +112,7 @@ jobs:
       - name: Publish SDK AAR and checksums to GitHub Releases
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          name: SIM Call Recorder SDK ${{ inputs.release_tag }}
+          name: ${{ inputs.release_tag }}
           tag_name: ${{ inputs.release_tag }}
           draft: false
           prerelease: ${{ contains(inputs.release_tag, '-alpha') || contains(inputs.release_tag, '-beta') || contains(inputs.release_tag, '-rc') }}
