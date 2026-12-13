@@ -1,6 +1,6 @@
 # Engineering Roadmap
 
-Last reviewed: 2026-12-12
+Last reviewed: 2026-12-13
 
 ## Product outcome
 
@@ -26,7 +26,16 @@ The reusable `standalone` and `ghif` Gradle variants are implemented and merged 
 
 Ghif authentication, device lifecycle, telemetry and push integrations are optional host-app adapters. They must not add Ghif identity, network or business dependencies to the recording SDK, and standalone recording/library behavior must remain fully usable offline.
 
-Implementation remains contract-gated by the independently owned Ghif API work: [Ghif #174](https://github.com/mojtaba-arvin/ghif/issues/174) covers stable OTP/session/device operations and ownership/idempotency semantics; [Ghif #175](https://github.com/mojtaba-arvin/ghif/issues/175) covers the privacy-safe event envelope, ingestion, deduplication, retention/deletion and KPI projections. Android PR #264 adds an isolated, deterministic auth/device adapter against the explicitly published `MOBILE_CLIENT_API_V1.yaml` `1.0.0-draft.1` contract (OTP, refresh rotation, session/logout, device register/list/revoke) with Android Keystore token storage and app-installation identity. It is not wired to product UI or enabled for production. A draft contract may be used for isolated adapter development and tests, but production activation remains blocked until Ghif #174 promotes a stable version and publishes conformance evidence. Do not invent endpoints or DTOs. Ghif #175 has no canonical telemetry/push event schema yet, so telemetry and push remain unimplemented. Any future telemetry must exclude phone numbers, contacts, call content and media bytes, use bounded offline queues, and never block local recording when remote services fail.
+Implementation remains contract-gated by the independently owned Ghif API work:
+
+- [Ghif #174](https://github.com/mojtaba-arvin/ghif/issues/174) owns OTP/session/device operations and account-deletion semantics. Its `MOBILE_CLIENT_API_V1.yaml` remains `1.0.0-draft.1`; stable promotion and complete consumer acceptance are still open.
+- Android PR #264 provides an isolated auth/device adapter against that draft contract (OTP, refresh rotation, session/logout, device register/list/revoke), with Android Keystore token storage and app-installation identity. PR #271 adds deterministic fixture tests for the shared auth/device contract. Neither PR wires the adapter into product UI or enables production use; the fixture tests are not live Ghif interoperability evidence.
+- Ghif #175 remains open, but the prior statement that no canonical telemetry schema exists is superseded by Ghif PR #240, merged at `930abed3b3a17a2878c1146c93fa97fa28e0d9cd`. Ghif now publishes `MOBILE_TELEMETRY_V1.yaml` and `MOBILE_TELEMETRY_EVENT_V1.schema.json` at `1.0.0-draft.1`, with deterministic valid/invalid, duplicate, out-of-order and forbidden-property fixtures.
+- The draft telemetry contract defines a disabled-by-default backend flag, a bounded 500-event/1 MiB/7-day local queue, batches of at most 50 events/64 KiB, per-installation sequence/idempotency, and a 15-minute maximum retry delay. Android may implement an isolated draft adapter against these published semantics, but it must remain opt-in and disabled by default until the contract is stable and a qualified deployment exists.
+- Push-token registration and delivery still have no published client API contract. A telemetry `push_permission_changed` event is only an OS permission observation; it is not push registration or delivery evidence. Do not invent a push API.
+- Remote Vault remains a separate optional contract at `1.0.0-draft.7`; it is not a Ghif identity or telemetry dependency and must not be presented as stable-v1 interoperability.
+
+No optional integration may add Ghif identity/network dependencies to `:callrecorder-sdk`, and none may block standalone recording, consent, local storage, playback, export or deletion. Never send phone numbers, contacts, call content, audio bytes, raw filenames, credentials or signed media URLs as telemetry. Do not infer app-store installs from first telemetry activation, nor upload outcomes or push delivery from client-side events.
 
 ### AI Studio native import experiment (#251)
 
