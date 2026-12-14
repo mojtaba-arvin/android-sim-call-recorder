@@ -177,12 +177,18 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
                                 }
                             }
                         },
-                        enabled = !busy,
+                        enabled = !busy && integration.telemetryAvailable,
                     )
                     Text(
                         "Off by default. When enabled, only allowlisted, privacy-minimized app events may be sent. No phone numbers, contacts, recordings, call content, transcripts, filenames or credentials are sent. Turning this off discards pending telemetry.",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    if (!integration.telemetryAvailable) {
+                        Text(
+                            "Telemetry is unavailable in this release because the upstream event contract is still draft or no qualified deployment is configured. No events are queued or sent, even if an old preference exists.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
             }
         }
