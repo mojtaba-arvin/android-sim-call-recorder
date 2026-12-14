@@ -64,7 +64,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
-enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTINGS, PLAYER, IMPORTED_PLAYER }
+enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTINGS, GHIF_ACCOUNT, PLAYER, IMPORTED_PLAYER }
 
 @Composable
 fun RecorderRootScreen(
@@ -73,6 +73,7 @@ fun RecorderRootScreen(
     selectedRecord: CallRecord?,
     captureStrategySnapshot: CaptureStrategySnapshot,
     diagnosticsContent: @Composable () -> Unit,
+    ghifAccountContent: (@Composable () -> Unit)? = null,
     onFilterChanged: (CallRecordFilter) -> Unit,
     onOpenRecord: (CallRecord) -> Unit,
     onDeleteRecord: (CallRecord) -> Unit,
@@ -121,6 +122,14 @@ fun RecorderRootScreen(
                         icon = {},
                         label = { Text("Settings") },
                     )
+                    if (ghifAccountContent != null) {
+                        NavigationBarItem(
+                            selected = destination == RecorderDestination.GHIF_ACCOUNT,
+                            onClick = { destination = RecorderDestination.GHIF_ACCOUNT },
+                            icon = {},
+                            label = { Text("Ghif Account") },
+                        )
+                    }
                 }
             }
         },
@@ -177,6 +186,13 @@ fun RecorderRootScreen(
                     }
                 }
                 RecorderDestination.DIAGNOSTICS -> diagnosticsContent()
+                RecorderDestination.GHIF_ACCOUNT -> ghifAccountContent?.invoke() ?: RecorderSettingsScreen(
+                    settings = settings,
+                    captureStrategySnapshot = captureStrategySnapshot,
+                    onStorageLimitChanged = onStorageLimitChanged,
+                    onRecordingModeChanged = onRecordingModeChanged,
+                    onRequestMicrophonePermission = onRequestMicrophonePermission,
+                )
                 RecorderDestination.SETTINGS -> RecorderSettingsScreen(
                     settings = settings,
                     captureStrategySnapshot = captureStrategySnapshot,
