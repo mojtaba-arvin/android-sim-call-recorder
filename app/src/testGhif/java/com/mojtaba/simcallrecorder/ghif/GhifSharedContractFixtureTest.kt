@@ -20,9 +20,9 @@ import java.util.Locale
  * Exercises the Android adapter against the shared Ghif contract examples.
  *
  * Source: mojtaba-arvin/ghif tests/fixtures/mobile-client-api-v1.json
- * Commit: bd7773158754db477eca896da1f47b0eb8ffbf02
- * Source blob: 9868f0ac54e618cd061631be006cf63d4c6deb99
- * Local mirror blob: 6f1646444de304fbea81786499c0562d7f388634
+ * Commit: 615e84122ec9cdcd788097c3677f2c48e50204a5
+ * Source blob: b01dc58902f86d703d39277defa3ec79b204323b
+ * Local mirror blob: b01dc58902f86d703d39277defa3ec79b204323b
  *
  * All credentials and identifiers in this fixture are synthetic test values.
  */
