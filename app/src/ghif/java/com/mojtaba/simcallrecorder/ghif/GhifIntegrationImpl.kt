@@ -37,6 +37,10 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
 
     fun verifyOtp(challengeId: String, code: String): GhifSessionProjection? {
         requireAuth().verifyOtp(challengeId, code, "Ghif Android")
+        if (!preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()) {
+            queue.discardPending()
+            throw IllegalStateException("Unable to reset telemetry consent for the new account session.")
+        }
         return requireAuth().inspectSession()
     }
 
