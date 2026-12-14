@@ -384,6 +384,7 @@ class MainActivity : ComponentActivity() {
                         onRequestMicrophonePermission = {
                             permissionLauncher.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO))
                         },
+                        additionalSettingsContent = { GhifTelemetryConsentSettings() },
                         diagnosticsContent = {
                             DiagnosticsScreen(
                                 missingPermissions = missingPermissions,
