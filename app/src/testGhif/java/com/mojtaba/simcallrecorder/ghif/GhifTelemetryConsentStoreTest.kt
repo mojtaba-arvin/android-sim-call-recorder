@@ -33,6 +33,31 @@ class GhifTelemetryConsentStoreTest {
         assertFalse(GhifTelemetryConsentStore(context, preferences).isEnabled())
     }
 
+    @Test
+    fun savedPreferenceCannotActivateDraftTelemetryOrCauseNetworkRequests() {
+        val context = RuntimeEnvironment.getApplication()
+        val preferences = context.getSharedPreferences(
+            "ghif-telemetry-consent-gate-${UUID.randomUUID()}",
+            Context.MODE_PRIVATE,
+        )
+        GhifTelemetryConsentStore(context, preferences).setEnabled(true)
+        val queue = GhifTelemetryQueue(context)
+        val api = GhifApiClient(
+            "https://api.example.test",
+            GhifConnectionFactory { throw AssertionError("Draft telemetry must not make network requests.") },
+        )
+        val tokens = object : GhifTokenStore {
+            override fun read(): GhifTokens? = null
+            override fun save(tokens: GhifTokens) = Unit
+            override fun clear() = Unit
+        }
+        val repository = GhifTelemetryRepository(api, api, tokens, queue, enabled = false)
+
+        assertFalse(repository.appOpened(UUID.randomUUID().toString(), "1.2.3", "launcher"))
+        assertTrue(repository.flush().status == GhifTelemetryFlushStatus.DISABLED)
+        assertTrue(queue.pendingCount() == 0)
+    }
+
     private fun store(): GhifTelemetryConsentStore {
         val context = RuntimeEnvironment.getApplication()
         val preferences = context.getSharedPreferences(
