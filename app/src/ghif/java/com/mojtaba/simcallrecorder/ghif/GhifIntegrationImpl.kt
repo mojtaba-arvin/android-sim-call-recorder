@@ -3,6 +3,10 @@ package com.mojtaba.simcallrecorder.ghif
 import android.content.Context
 import androidx.compose.runtime.Composable
 import com.mojtaba.simcallrecorder.OptionalGhifIntegration
+import java.util.concurrent.atomic.AtomicBoolean
+
+internal const val GHIF_TELEMETRY_CONTRACT_STABLE = false
+internal const val GHIF_TELEMETRY_DEPLOYMENT_QUALIFIED = false
 
 class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     private val appContext = context.applicationContext
@@ -20,13 +24,14 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     private val auth: GhifAuthRepository? = api?.let {
         GhifAuthRepository(it, tokenStore, GhifInstallationIdentity(appContext), queue)
     }
-    private var launchEventRecorded = false
+    private val launchEventRecorded = AtomicBoolean(false)
+    private val foregroundFlushInProgress = AtomicBoolean(false)
 
     val isConfigured: Boolean
         get() = api != null && auth != null
 
     val telemetryAvailable: Boolean
-        get() = TELEMETRY_CONTRACT_STABLE && TELEMETRY_DEPLOYMENT_QUALIFIED && isConfigured
+        get() = GHIF_TELEMETRY_CONTRACT_STABLE && GHIF_TELEMETRY_DEPLOYMENT_QUALIFIED && isConfigured
 
     fun telemetryEnabled(): Boolean =
         telemetryAvailable && preferences.getBoolean(TELEMETRY_OPT_IN, false)
@@ -83,14 +88,24 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     }
 
     override fun onForeground() {
-        if (!telemetryEnabled()) return
-        val session = runCatching { requireAuth().inspectSession() }.getOrNull() ?: return
-        val telemetry = telemetryRepository(enabled = true)
-        if (!launchEventRecorded) {
-            telemetry.appOpened(session.sessionId, appVersion(), "launcher")
-            launchEventRecorded = true
+        if (!telemetryEnabled() || !foregroundFlushInProgress.compareAndSet(false, true)) return
+        try {
+            val session = runCatching { requireAuth().inspectSession() }.getOrNull() ?: return
+            val telemetry = telemetryRepository(enabled = true)
+            if (launchEventRecorded.compareAndSet(false, true)) {
+                try {
+                    if (!telemetry.appOpened(session.sessionId, appVersion(), "launcher")) {
+                        launchEventRecorded.set(false)
+                    }
+                } catch (failure: Exception) {
+                    launchEventRecorded.set(false)
+                    throw failure
+                }
+            }
+            telemetry.flush()
+        } finally {
+            foregroundFlushInProgress.set(false)
         }
-        telemetry.flush()
     }
 
     @Composable
@@ -116,7 +131,5 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         const val PREFERENCES = "ghif_product_preferences"
         const val TELEMETRY_OPT_IN = "telemetry_opt_in"
         const val GHIF_API_METADATA = "com.mojtaba.simcallrecorder.GHIF_API_BASE_URL"
-        const val TELEMETRY_CONTRACT_STABLE = false
-        const val TELEMETRY_DEPLOYMENT_QUALIFIED = false
     }
 }
