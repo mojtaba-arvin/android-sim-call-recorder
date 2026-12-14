@@ -278,9 +278,9 @@ internal class GhifApiClient(
     ): GhifUploadSession {
         require(accessToken.isNotBlank()) { "Access token is required." }
         require(contentType == "audio/wav") { "The current Ghif processing route accepts WAV audio only." }
-        require(expectedSize in 16..536_870_912) { "Recording size is outside the supported range." }
+        require(expectedSize in 16L..536_870_912L) { "Recording size is outside the supported range." }
         requireSha256(expectedSha256)
-        require(durationMs in 1..14_400_000) { "Recording duration is outside the supported range." }
+        require(durationMs in 1L..14_400_000L) { "Recording duration is outside the supported range." }
         require(idempotencyKey.matches(Regex("^[A-Za-z0-9._:-]{8,128}$"))) {
             "Idempotency key must contain 8–128 safe characters."
         }
