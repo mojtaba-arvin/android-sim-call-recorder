@@ -1,0 +1,95 @@
+package com.mojtaba.simcallrecorder.ghif
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import com.mojtaba.simcallrecorder.OptionalGhifIntegration
+
+class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+    private val queue = GhifTelemetryQueue(appContext)
+    private val tokenStore = GhifSessionStore(appContext)
+    private val api: GhifApiClient? = runCatching {
+        val metadata = appContext.packageManager
+            .getApplicationInfo(appContext.packageName, 128)
+            .metaData
+        val baseUrl = metadata?.getString(GHIF_API_METADATA)?.takeIf(String::isNotBlank)
+            ?: return@runCatching null
+        GhifApiClient(baseUrl)
+    }.getOrNull()
+    private val auth: GhifAuthRepository? = api?.let {
+        GhifAuthRepository(it, tokenStore, GhifInstallationIdentity(appContext), queue)
+    }
+    private var launchEventRecorded = false
+
+    val isConfigured: Boolean
+        get() = api != null && auth != null
+
+    fun telemetryEnabled(): Boolean = preferences.getBoolean(TELEMETRY_OPT_IN, false)
+
+    fun inspectSession(): GhifSessionProjection? = requireAuth().inspectSession()
+
+    fun requestOtp(phone: String): GhifOtpChallenge = requireApi().requestOtp(phone)
+
+    fun verifyOtp(challengeId: String, code: String): GhifSessionProjection? {
+        requireAuth().verifyOtp(challengeId, code, "Ghif Android")
+        return requireAuth().inspectSession()
+    }
+
+    fun setTelemetryOptIn(enabled: Boolean) {
+        if (enabled) {
+            requireAuth().inspectSession()
+                ?: throw IllegalStateException("Sign in before enabling product telemetry.")
+            if (!preferences.edit().putBoolean(TELEMETRY_OPT_IN, true).commit()) {
+                throw IllegalStateException("The telemetry preference could not be saved.")
+            }
+        } else {
+            if (!preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()) {
+                throw IllegalStateException("The telemetry preference could not be saved.")
+            }
+            queue.discardPending()
+        }
+    }
+
+    fun signOut() {
+        if (telemetryEnabled()) telemetryRepository(enabled = true).onLogout()
+        requireAuth().logout()
+        preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()
+    }
+
+    override fun onForeground() {
+        if (!telemetryEnabled()) return
+        val session = runCatching { requireAuth().inspectSession() }.getOrNull() ?: return
+        val telemetry = telemetryRepository(enabled = true)
+        if (!launchEventRecorded) {
+            telemetry.appOpened(session.sessionId, appVersion(), "launcher")
+            launchEventRecorded = true
+        }
+        telemetry.flush()
+    }
+
+    @Composable
+    override fun Content() {
+        GhifAccountSettingsScreen(this)
+    }
+
+    private fun telemetryRepository(enabled: Boolean): GhifTelemetryRepository {
+        val client = requireApi()
+        return GhifTelemetryRepository(client, client, tokenStore, queue, enabled = enabled)
+    }
+
+    private fun requireApi(): GhifApiClient =
+        api ?: throw IllegalStateException("This Ghif build has no valid HTTPS API origin configured.")
+
+    private fun requireAuth(): GhifAuthRepository =
+        auth ?: throw IllegalStateException("Ghif account services are not configured in this build.")
+
+    private fun appVersion(): String =
+        appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName ?: "0.1.0"
+
+    private companion object {
+        const val PREFERENCES = "ghif_product_preferences"
+        const val TELEMETRY_OPT_IN = "telemetry_opt_in"
+        const val GHIF_API_METADATA = "com.mojtaba.simcallrecorder.GHIF_API_BASE_URL"
+    }
+}
