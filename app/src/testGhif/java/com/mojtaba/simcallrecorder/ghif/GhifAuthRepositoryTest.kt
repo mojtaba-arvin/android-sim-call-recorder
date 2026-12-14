@@ -47,6 +47,23 @@ class GhifAuthRepositoryTest {
     }
 
     @Test
+    fun deviceRegistrationWithoutStoredSessionDoesNotCallNetwork() {
+        val context = RuntimeEnvironment.getApplication()
+        val api = FakeApi()
+        val repository = GhifAuthRepository(
+            api,
+            MemoryTokenStore(),
+            GhifInstallationIdentity(context),
+            telemetryQueue(context),
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            repository.registerCurrentDevice("My Android")
+        }
+        assertEquals(0, api.registeredDeviceCalls)
+    }
+
+    @Test
     fun repeatedDeviceRegistrationReusesStableInstallationIdentity() {
         val context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ghif_installation_v1", Context.MODE_PRIVATE).edit().clear().commit()
