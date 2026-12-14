@@ -41,7 +41,11 @@ class GhifTelemetryConsentStoreTest {
             Context.MODE_PRIVATE,
         )
         GhifTelemetryConsentStore(context, preferences).setEnabled(true)
-        val queue = GhifTelemetryQueue(context)
+        val queuePreferences = context.getSharedPreferences(
+            "ghif-telemetry-queue-gate-${UUID.randomUUID()}",
+            Context.MODE_PRIVATE,
+        )
+        val queue = GhifTelemetryQueue(context, queuePreferences)
         val api = GhifApiClient(
             "https://api.example.test",
             GhifConnectionFactory { throw AssertionError("Draft telemetry must not make network requests.") },
