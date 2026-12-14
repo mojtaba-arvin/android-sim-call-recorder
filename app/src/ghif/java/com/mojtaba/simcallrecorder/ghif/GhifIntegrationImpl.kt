@@ -36,11 +36,11 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     fun telemetryEnabled(): Boolean =
         telemetryAvailable && preferences.getBoolean(TELEMETRY_OPT_IN, false)
 
-    fun inspectSession(): GhifSessionProjection? = requireAuth().inspectSession()
+    internal fun inspectSession(): GhifSessionProjection? = requireAuth().inspectSession()
 
-    fun requestOtp(phone: String): GhifOtpChallenge = requireApi().requestOtp(phone)
+    internal fun requestOtp(phone: String): GhifOtpChallenge = requireApi().requestOtp(phone)
 
-    fun verifyOtp(challengeId: String, code: String): GhifSessionProjection? {
+    internal fun verifyOtp(challengeId: String, code: String): GhifSessionProjection? {
         requireAuth().verifyOtp(challengeId, code, "Ghif Android")
         if (!preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()) {
             queue.discardPending()
