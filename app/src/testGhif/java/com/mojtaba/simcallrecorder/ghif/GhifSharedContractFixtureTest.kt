@@ -212,7 +212,7 @@ class GhifSharedContractFixtureTest {
     fun recordingPartUploadSendsBinaryBytesAndChecksumHeader() {
         val request = fixture("recording-upload-part-request")
         val response = fixture("recording-upload-part-response")
-        val bytes = request.getString("body").toByteArray(StandardCharsets.UTF_8)
+        val bytes = ByteArray(44) { it.toByte() }
         val checksum = "a".repeat(64)
         val factory = RecordingFactory(reply(response))
         val api = GhifApiClient("https://api.example.test", factory)
