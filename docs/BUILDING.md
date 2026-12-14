@@ -131,8 +131,8 @@ The Ghif variant fails closed when any required identity, palette or adaptive/le
 
 ## Ghif authentication and device adapter (stable v1 contract)
 
-The optional `ghif` host flavor contains an HTTP adapter for stable Ghif Mobile Client API `1.0.0`, pinned to immutable Ghif source commit `bd7773158754db477eca896da1f47b0eb8ffbf02` (`docs/contracts/MOBILE_CLIENT_API_V1.yaml`, source blob `d0977ef383bbe64ef1f05dffcda037e000472637`). The shared fixture is mirrored from the same Ghif commit (`tests/fixtures/mobile-client-api-v1.json`, source blob `9868f0ac54e618cd061631be006cf63d4c6deb99`):
-- OTP challenge/verification, refresh-token rotation, session inspection/logout, and owner-scoped device register/list/revoke.
+The optional `ghif` host flavor contains an HTTP adapter for stable Ghif Mobile Client API `1.0.0`, pinned to immutable Ghif source commit `615e84122ec9cdcd788097c3677f2c48e50204a5` (`docs/contracts/MOBILE_CLIENT_API_V1.yaml`, source blob `982aafce8cfd4b8566c0c32f4d439de5adb6f66f`). The shared fixture is mirrored from the same Ghif commit (`tests/fixtures/mobile-client-api-v1.json`, source blob `b01dc58902f86d703d39277defa3ec79b204323b`):
+- OTP challenge/verification, refresh-token rotation, session inspection/logout, owner-scoped device register/list/revoke, resumable checksummed recording uploads, processing status, and transcript result retrieval.
 - The API client requires HTTPS, disables redirects, bounds response sizes, does not automatically retry OTP/refresh requests, and never logs phone numbers or tokens.
 - Refresh/access tokens are encrypted with an Android Keystore AES-GCM key before SharedPreferences persistence. A random app-installation UUID is used as `client_device_id`; hardware identifiers are never read.
 - Only the Ghif flavor declares `INTERNET`; standalone remains offline and the recording SDK remains network/provider neutral.
