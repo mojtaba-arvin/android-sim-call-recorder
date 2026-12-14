@@ -1,0 +1,194 @@
+package com.mojtaba.simcallrecorder.ghif
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@Composable
+internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
+    var phone by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var challenge by remember { mutableStateOf<GhifOtpChallenge?>(null) }
+    var session by remember { mutableStateOf<GhifSessionProjection?>(null) }
+    var telemetryOptIn by remember { mutableStateOf(integration.telemetryEnabled()) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(integration) {
+        if (!integration.isConfigured) {
+            status = "Ghif account services are not configured. Local recording remains available."
+        } else {
+            runCatching { withContext(Dispatchers.IO) { integration.inspectSession() } }
+                .onSuccess { session = it }
+                .onFailure { status = "Could not verify the Ghif session. Local features remain available." }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Ghif Account", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Account and product telemetry are optional. Recording, import, playback, export and deletion continue to work without a Ghif account or network.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        if (!integration.isConfigured) {
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    "The Ghif build is missing its public HTTPS API origin. Configure the approved runtime profile before signing in.",
+                    Modifier.padding(16.dp),
+                )
+            }
+        } else if (session == null) {
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Phone number") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                enabled = !busy,
+            )
+            Button(
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        status = ""
+                        try {
+                            challenge = withContext(Dispatchers.IO) { integration.requestOtp(phone.trim()) }
+                            code = ""
+                            status = "Verification code requested. Enter the code before the challenge expires."
+                        } catch (_: Exception) {
+                            status = "Could not request a verification code. Check the number and try again."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = !busy && phone.trim().length in 3..32,
+            ) { Text("Send verification code") }
+
+            if (challenge != null) {
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { value -> code = value.filter(Char::isDigit).take(6) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Six-digit verification code") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    enabled = !busy,
+                )
+                Button(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                session = withContext(Dispatchers.IO) {
+                                    integration.verifyOtp(challenge!!.challengeId, code)
+                                }
+                                challenge = null
+                                phone = ""
+                                code = ""
+                                status = "Signed in. Product telemetry remains off until you explicitly enable it."
+                            } catch (_: Exception) {
+                                status = "Sign-in could not be completed. The code may be invalid or expired."
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                    enabled = !busy && code.length == 6,
+                ) { Text("Verify and sign in") }
+            }
+        } else {
+            Text("Signed in to Ghif", style = MaterialTheme.typography.titleMedium)
+            Text("Session expires: ${session?.expiresAt ?: "unknown"}", style = MaterialTheme.typography.bodySmall)
+            Button(
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            withContext(Dispatchers.IO) { integration.signOut() }
+                            session = null
+                            telemetryOptIn = false
+                            challenge = null
+                            status = "Signed out. Local recordings are unchanged."
+                        } catch (_: Exception) {
+                            session = null
+                            telemetryOptIn = false
+                            status = "Local credentials were cleared; server-side logout could not be confirmed."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = !busy,
+            ) { Text("Sign out") }
+        }
+
+        if (session != null || telemetryOptIn) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Optional product telemetry", style = MaterialTheme.typography.titleMedium)
+                    Switch(
+                        checked = telemetryOptIn,
+                        onCheckedChange = { enabled ->
+                            scope.launch {
+                                busy = true
+                                try {
+                                    withContext(Dispatchers.IO) { integration.setTelemetryOptIn(enabled) }
+                                    telemetryOptIn = enabled
+                                    status = if (enabled) {
+                                        "Telemetry enabled. A bounded app-open event may be sent while Ghif is active."
+                                    } else {
+                                        "Telemetry disabled and pending telemetry discarded. Local recordings are unchanged."
+                                    }
+                                } catch (_: Exception) {
+                                    status = "The telemetry preference could not be changed safely."
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        },
+                        enabled = !busy,
+                    )
+                    Text(
+                        "Off by default. When enabled, only allowlisted, privacy-minimized app events may be sent. No phone numbers, contacts, recordings, call content, transcripts, filenames or credentials are sent. Turning this off discards pending telemetry.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+
+        if (status.isNotBlank()) {
+            Text(status, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
