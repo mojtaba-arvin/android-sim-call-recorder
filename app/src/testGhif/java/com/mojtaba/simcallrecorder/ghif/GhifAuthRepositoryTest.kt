@@ -36,6 +36,33 @@ class GhifAuthRepositoryTest {
     }
 
     @Test
+    fun sessionInspectionWithoutStoredTokensDoesNotCallNetwork() {
+        val context = RuntimeEnvironment.getApplication()
+        val api = FakeApi()
+        val store = MemoryTokenStore()
+        val repository = GhifAuthRepository(api, store, GhifInstallationIdentity(context), telemetryQueue(context))
+
+        assertNull(repository.inspectSession())
+        assertEquals(0, api.inspectSessionCalls)
+    }
+
+    @Test
+    fun repeatedDeviceRegistrationReusesStableInstallationIdentity() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("ghif_installation_v1", Context.MODE_PRIVATE).edit().clear().commit()
+        val api = FakeApi()
+        val store = MemoryTokenStore().apply { value = api.tokens }
+        val repository = GhifAuthRepository(api, store, GhifInstallationIdentity(context), telemetryQueue(context))
+
+        val first = repository.registerCurrentDevice("My Android")
+        val second = repository.registerCurrentDevice("My Android")
+
+        assertEquals(first.clientDeviceId, second.clientDeviceId)
+        assertEquals(first.clientDeviceId, api.registeredDevice?.clientDeviceId)
+        assertEquals(2, api.registeredDeviceCalls)
+    }
+
+    @Test
     fun refreshReplacesRotatedTokensAndUnauthorizedReuseClearsSessionAndQueue() {
         val context = RuntimeEnvironment.getApplication()
         val api = FakeApi()
@@ -160,6 +187,8 @@ class GhifAuthRepositoryTest {
         val rotatedTokens = GhifTokens("access-rotated", "BCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefg", "Bearer", "2026-12-12T12:30:00Z")
         var verifiedDevice: GhifDeviceInput? = null
         var registeredDevice: GhifDeviceInput? = null
+        var registeredDeviceCalls = 0
+        var inspectSessionCalls = 0
         var refreshFailure: GhifApiException? = null
         var logoutFailure: GhifApiException? = null
 
@@ -172,9 +201,13 @@ class GhifAuthRepositoryTest {
             refreshFailure?.let { throw it }
             return rotatedTokens
         }
-        override fun inspectSession(accessToken: String) = GhifSessionProjection("123e4567-e89b-12d3-a456-426614174000", null, "2026-12-12T12:15:00Z", true)
+        override fun inspectSession(accessToken: String): GhifSessionProjection {
+            inspectSessionCalls += 1
+            return GhifSessionProjection("123e4567-e89b-12d3-a456-426614174000", null, "2026-12-12T12:15:00Z", true)
+        }
         override fun logout(accessToken: String) { logoutFailure?.let { throw it } }
         override fun registerDevice(accessToken: String, device: GhifDeviceInput): GhifDevice {
+            registeredDeviceCalls += 1
             registeredDevice = device
             return GhifDevice("123e4567-e89b-12d3-a456-426614174001", device.clientDeviceId, device.displayName, device.platform, "2026-12-12T11:00:00Z", "2026-12-12T11:30:00Z", null)
         }
