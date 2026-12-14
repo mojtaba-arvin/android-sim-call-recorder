@@ -1,5 +1,6 @@
 package com.mojtaba.simcallrecorder.ghif
 
+import com.mojtaba.simcallrecorder.BuildConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -681,8 +682,12 @@ internal class GhifApiClient(
         val parsed = runCatching { URI(value.trim()) }.getOrElse {
             throw IllegalArgumentException("Ghif API base URL is invalid.")
         }
-        require(parsed.scheme.equals("https", ignoreCase = true)) { "Ghif API requires HTTPS." }
-        require(!parsed.host.isNullOrBlank() && parsed.userInfo == null && parsed.query == null && parsed.fragment == null) {
+        val scheme = parsed.scheme?.lowercase(Locale.ROOT)
+        val host = parsed.host?.lowercase(Locale.ROOT)
+        val localDebugHost = host in setOf("localhost", "127.0.0.1", "10.0.2.2")
+        val secureTransport = scheme == "https" || (BuildConfig.DEBUG && scheme == "http" && localDebugHost)
+        require(secureTransport) { "Ghif API requires HTTPS except for emulator loopback in debug builds." }
+        require(!host.isNullOrBlank() && parsed.userInfo == null && parsed.query == null && parsed.fragment == null) {
             "Ghif API base URL must not contain credentials, query or fragment."
         }
         return parsed
