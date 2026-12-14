@@ -201,14 +201,17 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         } catch (caught: Exception) {
             failure = caught
         }
-        val preferenceCleared = preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()
+        val preferenceCleared = preferences.edit()
+            .putBoolean(TELEMETRY_OPT_IN, false)
+            .remove(LAST_RECORDING_ID)
+            .commit()
         try {
             queue.discardPending()
         } catch (caught: Exception) {
             if (failure == null) failure = caught
         }
         if (!preferenceCleared && failure == null) {
-            failure = IllegalStateException("Unable to clear the local telemetry preference.")
+            failure = IllegalStateException("Unable to clear local Ghif account preferences.")
         }
         failure?.let { throw it }
     }
