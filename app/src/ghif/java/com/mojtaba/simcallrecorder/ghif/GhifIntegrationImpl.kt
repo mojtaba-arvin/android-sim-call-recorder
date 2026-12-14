@@ -26,7 +26,7 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         get() = api != null && auth != null
 
     val telemetryAvailable: Boolean
-        get() = TELEMETRY_CONTRACT_STABLE && isConfigured
+        get() = TELEMETRY_CONTRACT_STABLE && TELEMETRY_DEPLOYMENT_QUALIFIED && isConfigured
 
     fun telemetryEnabled(): Boolean =
         telemetryAvailable && preferences.getBoolean(TELEMETRY_OPT_IN, false)
@@ -113,5 +113,6 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         const val TELEMETRY_OPT_IN = "telemetry_opt_in"
         const val GHIF_API_METADATA = "com.mojtaba.simcallrecorder.GHIF_API_BASE_URL"
         const val TELEMETRY_CONTRACT_STABLE = false
+        const val TELEMETRY_DEPLOYMENT_QUALIFIED = false
     }
 }
