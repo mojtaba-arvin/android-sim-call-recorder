@@ -116,7 +116,8 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
                                 challenge = null
                                 phone = ""
                                 code = ""
-                                status = "Signed in. Product telemetry remains off until you explicitly enable it."
+                                telemetryOptIn = false
+                                status = "Signed in. Product telemetry is off and requires a separate explicit choice."
                             } catch (_: Exception) {
                                 status = "Sign-in could not be completed. The code may be invalid or expired."
                             } finally {
