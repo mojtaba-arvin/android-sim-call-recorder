@@ -24,6 +24,8 @@ class GhifIntegrationImplTest {
             .clear()
             .commit()
 
+        assertFalse(GHIF_TELEMETRY_CONTRACT_STABLE)
+        assertFalse(GHIF_TELEMETRY_DEPLOYMENT_QUALIFIED)
         val integration = GhifIntegrationImpl(context)
 
         assertFalse(integration.telemetryAvailable)
