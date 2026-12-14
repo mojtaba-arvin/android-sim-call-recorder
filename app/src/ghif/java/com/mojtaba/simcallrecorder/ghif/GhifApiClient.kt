@@ -25,6 +25,99 @@ internal data class GhifDevice(
     val revokedAt: String?,
 )
 
+
+internal data class GhifUploadSession(
+    val id: String,
+    val recordingId: String,
+    val status: String,
+    val contentType: String,
+    val expectedSize: Long,
+    val expectedSha256: String,
+    val partSize: Int,
+    val expectedParts: Int,
+    val expiresAt: String,
+    val createdAt: String,
+)
+
+internal data class GhifUploadPartReceipt(
+    val partNumber: Int,
+    val size: Long,
+    val sha256: String,
+    val status: String,
+)
+
+internal data class GhifUploadSessionWithParts(
+    val session: GhifUploadSession,
+    val parts: List<GhifUploadPartReceipt>,
+)
+
+internal data class GhifRecording(
+    val id: String,
+    val status: String,
+    val contentType: String,
+    val size: Long,
+    val sha256: String?,
+    val durationMs: Long?,
+    val createdAt: String,
+    val uploadedAt: String?,
+)
+
+internal data class GhifRecordingProcessingStatus(
+    val recordingId: String,
+    val state: String,
+    val updatedAt: String?,
+)
+
+internal data class GhifTranscriptSpeaker(val label: String, val confidence: Double?)
+internal data class GhifTranscriptWord(val startMs: Long, val endMs: Long, val text: String, val confidence: Double?)
+internal data class GhifTranscriptSegment(
+    val startMs: Long,
+    val endMs: Long,
+    val text: String,
+    val confidence: Double?,
+    val speakerLabel: String?,
+    val words: List<GhifTranscriptWord>,
+)
+internal data class GhifTranscriptResult(
+    val language: String,
+    val text: String,
+    val speakers: List<GhifTranscriptSpeaker>,
+    val segments: List<GhifTranscriptSegment>,
+    val totalSegments: Int,
+)
+internal data class GhifRecordingProcessingResult(
+    val recordingId: String,
+    val state: String,
+    val errorCode: String?,
+    val sha256: String?,
+    val result: GhifTranscriptResult?,
+)
+
+internal interface GhifRecordingApi {
+    fun createRecordingUpload(
+        accessToken: String,
+        contentType: String,
+        expectedSize: Long,
+        expectedSha256: String,
+        durationMs: Long,
+        idempotencyKey: String,
+    ): GhifUploadSession
+
+    fun getRecordingUpload(accessToken: String, sessionId: String): GhifUploadSessionWithParts
+    fun uploadRecordingPart(
+        accessToken: String,
+        sessionId: String,
+        partNumber: Int,
+        bytes: ByteArray,
+        sha256: String,
+    ): GhifUploadPartReceipt
+
+    fun finalizeRecordingUpload(accessToken: String, sessionId: String): GhifRecording
+    fun getRecordingProcessingStatus(accessToken: String, recordingId: String): GhifRecordingProcessingStatus
+    fun getRecordingProcessingResult(accessToken: String, recordingId: String): GhifRecordingProcessingResult
+    fun cancelRecordingUpload(accessToken: String, sessionId: String)
+}
+
 internal class GhifApiException(
     val statusCode: Int,
     val errorCode: String,
@@ -53,7 +146,7 @@ internal class GhifApiClient(
     private val connectionFactory: GhifConnectionFactory = GhifConnectionFactory {
         it.openConnection() as HttpURLConnection
     },
-) : GhifApi, GhifTelemetryApi {
+) : GhifApi, GhifTelemetryApi, GhifRecordingApi {
     private val baseUri: URI = validateBaseUrl(baseUrl)
 
     override fun requestOtp(phone: String, region: String?): GhifOtpChallenge {
@@ -174,12 +267,293 @@ internal class GhifApiClient(
         return GhifTelemetryBatchReceipt(accepted, duplicates, dispositions)
     }
 
+
+    override fun createRecordingUpload(
+        accessToken: String,
+        contentType: String,
+        expectedSize: Long,
+        expectedSha256: String,
+        durationMs: Long,
+        idempotencyKey: String,
+    ): GhifUploadSession {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        require(contentType == "audio/wav") { "The current Ghif processing route accepts WAV audio only." }
+        require(expectedSize in 16..536_870_912) { "Recording size is outside the supported range." }
+        requireSha256(expectedSha256)
+        require(durationMs in 1..14_400_000) { "Recording duration is outside the supported range." }
+        require(idempotencyKey.matches(Regex("^[A-Za-z0-9._:-]{8,128}$"))) {
+            "Idempotency key must contain 8–128 safe characters."
+        }
+        val body = JSONObject()
+            .put("content_type", contentType)
+            .put("expected_size", expectedSize)
+            .put("expected_sha256", expectedSha256)
+            .put("duration_ms", durationMs)
+        val response = request(
+            "POST",
+            "/v1/recordings/uploads",
+            body,
+            accessToken,
+            setOf(201),
+            mapOf("Idempotency-Key" to idempotencyKey),
+        )
+        return parseUploadSession(parseJson(response.body, "recording upload session"))
+    }
+
+    override fun getRecordingUpload(accessToken: String, sessionId: String): GhifUploadSessionWithParts {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        requireUuid(sessionId, "session_id")
+        val response = request(
+            "GET",
+            "/v1/recordings/uploads/" + sessionId,
+            null,
+            accessToken,
+            setOf(200),
+        )
+        val json = parseJson(response.body, "recording upload session")
+        val session = parseUploadSession(json.optJSONObject("session")
+            ?: throw GhifProtocolException("Ghif upload response omitted session."))
+        val array = json.optJSONArray("parts")
+            ?: throw GhifProtocolException("Ghif upload response omitted parts.")
+        val parts = (0 until array.length()).map { parseUploadPartReceipt(array.getJSONObject(it)) }
+        if (parts.map { it.partNumber }.toSet().size != parts.size) {
+            throw GhifProtocolException("Ghif upload response contains duplicate part numbers.")
+        }
+        return GhifUploadSessionWithParts(session, parts)
+    }
+
+    override fun uploadRecordingPart(
+        accessToken: String,
+        sessionId: String,
+        partNumber: Int,
+        bytes: ByteArray,
+        sha256: String,
+    ): GhifUploadPartReceipt {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        requireUuid(sessionId, "session_id")
+        require(partNumber >= 1) { "Part number must be positive." }
+        require(bytes.size >= 16) { "Recording part is too small." }
+        requireSha256(sha256)
+        val response = requestBinary(
+            "PUT",
+            "/v1/recordings/uploads/" + sessionId + "/parts/" + partNumber,
+            bytes,
+            accessToken,
+            mapOf("X-Part-SHA256" to sha256),
+            setOf(200),
+        )
+        val receipt = parseUploadPartReceipt(parseJson(response.body, "recording part receipt"))
+        if (receipt.partNumber != partNumber || receipt.size != bytes.size.toLong() || receipt.sha256 != sha256) {
+            throw GhifProtocolException("Ghif recording part receipt does not match the submitted bytes.")
+        }
+        return receipt
+    }
+
+    override fun finalizeRecordingUpload(accessToken: String, sessionId: String): GhifRecording {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        requireUuid(sessionId, "session_id")
+        val response = request(
+            "POST",
+            "/v1/recordings/uploads/" + sessionId + "/finalize",
+            null,
+            accessToken,
+            setOf(200, 202),
+        )
+        return parseRecording(parseJson(response.body, "finalized recording"))
+    }
+
+    override fun getRecordingProcessingStatus(
+        accessToken: String,
+        recordingId: String,
+    ): GhifRecordingProcessingStatus {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        requireUuid(recordingId, "recording_id")
+        val response = request(
+            "GET",
+            "/v1/recordings/" + recordingId + "/processing",
+            null,
+            accessToken,
+            setOf(200),
+        )
+        val json = parseJson(response.body, "recording processing status")
+        val returnedId = requiredString(json, "recording_id")
+        requireUuid(returnedId, "recording_id")
+        if (returnedId != recordingId) throw GhifProtocolException("Ghif returned a different recording ID.")
+        val state = requiredString(json, "state")
+        if (state !in PROCESSING_STATES) throw GhifProtocolException("Ghif returned an unsupported processing state.")
+        return GhifRecordingProcessingStatus(returnedId, state, optionalString(json, "updated_at"))
+    }
+
+    override fun getRecordingProcessingResult(
+        accessToken: String,
+        recordingId: String,
+    ): GhifRecordingProcessingResult {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        requireUuid(recordingId, "recording_id")
+        val response = request(
+            "GET",
+            "/v1/recordings/" + recordingId + "/processing/result",
+            null,
+            accessToken,
+            setOf(200, 202),
+            maxResponseBytes = MAX_TRANSCRIPT_RESPONSE_BYTES,
+        )
+        return parseProcessingResult(parseJson(response.body, "recording processing result"), recordingId)
+    }
+
+    override fun cancelRecordingUpload(accessToken: String, sessionId: String) {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        requireUuid(sessionId, "session_id")
+        request("DELETE", "/v1/recordings/uploads/" + sessionId, null, accessToken, setOf(204))
+    }
+
+    private fun parseUploadSession(json: JSONObject): GhifUploadSession {
+        val id = requiredString(json, "id")
+        val recordingId = requiredString(json, "recording_id")
+        requireUuid(id, "upload_session.id")
+        requireUuid(recordingId, "upload_session.recording_id")
+        val status = requiredString(json, "status")
+        if (status !in UPLOAD_STATES) throw GhifProtocolException("Ghif returned an unsupported upload state.")
+        val expectedSize = json.optLong("expected_size", -1)
+        val partSize = json.optInt("part_size", -1)
+        val expectedParts = json.optInt("expected_parts", -1)
+        if (expectedSize < 16 || partSize < 16 || expectedParts < 1) {
+            throw GhifProtocolException("Ghif returned invalid upload sizing metadata.")
+        }
+        val sha256 = requiredString(json, "expected_sha256")
+        requireSha256(sha256)
+        return GhifUploadSession(
+            id,
+            recordingId,
+            status,
+            requiredString(json, "content_type"),
+            expectedSize,
+            sha256,
+            partSize,
+            expectedParts,
+            requiredString(json, "expires_at"),
+            requiredString(json, "created_at"),
+        )
+    }
+
+    private fun parseUploadPartReceipt(json: JSONObject): GhifUploadPartReceipt {
+        val partNumber = json.optInt("part_number", -1)
+        val size = json.optLong("size", -1)
+        val sha256 = requiredString(json, "sha256")
+        requireSha256(sha256)
+        val status = requiredString(json, "status")
+        if (partNumber < 1 || size < 1 || status != "stored") {
+            throw GhifProtocolException("Ghif returned an invalid upload part receipt.")
+        }
+        return GhifUploadPartReceipt(partNumber, size, sha256, status)
+    }
+
+    private fun parseRecording(json: JSONObject): GhifRecording {
+        val id = requiredString(json, "id")
+        requireUuid(id, "recording.id")
+        val size = json.optLong("size", -1)
+        if (size < 0) throw GhifProtocolException("Ghif returned an invalid recording size.")
+        val sha256 = optionalString(json, "sha256")
+        if (sha256 != null) requireSha256(sha256)
+        val duration = if (json.has("duration_ms") && !json.isNull("duration_ms")) json.optLong("duration_ms", -1) else null
+        if (duration != null && duration < 0) throw GhifProtocolException("Ghif returned an invalid recording duration.")
+        return GhifRecording(
+            id,
+            requiredString(json, "status"),
+            requiredString(json, "content_type"),
+            size,
+            sha256,
+            duration,
+            requiredString(json, "created_at"),
+            optionalString(json, "uploaded_at"),
+        )
+    }
+
+    private fun parseProcessingResult(json: JSONObject, expectedRecordingId: String): GhifRecordingProcessingResult {
+        val id = requiredString(json, "recording_id")
+        requireUuid(id, "recording_id")
+        if (id != expectedRecordingId) throw GhifProtocolException("Ghif returned a different recording ID.")
+        val state = requiredString(json, "state")
+        if (state !in PROCESSING_STATES) throw GhifProtocolException("Ghif returned an unsupported processing state.")
+        val sha256 = optionalString(json, "sha256")
+        if (sha256 != null) requireSha256(sha256)
+        val transcript = json.optJSONObject("result")
+        if (state == "completed" && transcript == null) {
+            throw GhifProtocolException("Ghif completed result omitted transcript content.")
+        }
+        return GhifRecordingProcessingResult(
+            id,
+            state,
+            optionalString(json, "error_code"),
+            sha256,
+            transcript?.let(::parseTranscriptResult),
+        )
+    }
+
+    private fun parseTranscriptResult(json: JSONObject): GhifTranscriptResult {
+        val speakersJson = json.optJSONArray("speakers")
+            ?: throw GhifProtocolException("Ghif transcript omitted speakers.")
+        val segmentsJson = json.optJSONArray("segments")
+            ?: throw GhifProtocolException("Ghif transcript omitted segments.")
+        val speakers = (0 until speakersJson.length()).map { index ->
+            val item = speakersJson.getJSONObject(index)
+            GhifTranscriptSpeaker(requiredString(item, "label"), optionalDouble(item, "confidence"))
+        }
+        val segments = (0 until segmentsJson.length()).map { index ->
+            val item = segmentsJson.getJSONObject(index)
+            val wordsJson = item.optJSONArray("words")
+                ?: throw GhifProtocolException("Ghif transcript segment omitted words.")
+            val words = (0 until wordsJson.length()).map { wordIndex ->
+                val word = wordsJson.getJSONObject(wordIndex)
+                val start = word.optLong("start_ms", -1)
+                val end = word.optLong("end_ms", -1)
+                if (start < 0 || end <= start) throw GhifProtocolException("Ghif transcript word timing is invalid.")
+                GhifTranscriptWord(start, end, requiredString(word, "text"), optionalDouble(word, "confidence"))
+            }
+            val start = item.optLong("start_ms", -1)
+            val end = item.optLong("end_ms", -1)
+            if (start < 0 || end <= start) throw GhifProtocolException("Ghif transcript segment timing is invalid.")
+            GhifTranscriptSegment(
+                start,
+                end,
+                requiredString(item, "text"),
+                optionalDouble(item, "confidence"),
+                optionalString(item, "speaker_label"),
+                words,
+            )
+        }
+        val totalSegments = json.optInt("total_segments", -1)
+        if (totalSegments != segments.size) throw GhifProtocolException("Ghif transcript segment count is invalid.")
+        return GhifTranscriptResult(
+            requiredString(json, "language"),
+            requiredString(json, "text"),
+            speakers,
+            segments,
+            totalSegments,
+        )
+    }
+
+    private fun optionalDouble(json: JSONObject, key: String): Double? {
+        if (!json.has(key) || json.isNull(key)) return null
+        val value = json.optDouble(key, Double.NaN)
+        if (value.isNaN() || value !in 0.0..1.0) {
+            throw GhifProtocolException("Ghif returned an invalid " + key + ".")
+        }
+        return value
+    }
+
+    private fun requireSha256(value: String) {
+        require(value.matches(Regex("^[a-f0-9]{64}$"))) { "SHA-256 must be lowercase hexadecimal." }
+    }
+
     private fun request(
         method: String,
         path: String,
         body: JSONObject?,
         accessToken: String?,
         acceptedStatuses: Set<Int>,
+        headers: Map<String, String> = emptyMap(),
+        maxResponseBytes: Int = MAX_RESPONSE_BYTES,
     ): HttpResponse {
         val url = URI(baseUri.toString().trimEnd('/') + path).toURL()
         val connection = connectionFactory.open(url)
@@ -192,6 +566,7 @@ internal class GhifApiClient(
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Cache-Control", "no-store")
             if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer " + accessToken)
+            headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -200,8 +575,52 @@ internal class GhifApiClient(
 
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val bytes = stream?.use { readBounded(it, MAX_RESPONSE_BYTES) } ?: ByteArray(0)
+            val bytes = stream?.use { readBounded(it, maxResponseBytes) } ?: ByteArray(0)
             val text = String(bytes, StandardCharsets.UTF_8)
+            if (status !in acceptedStatuses) {
+                val rawCode = runCatching { JSONObject(text).optString("error", "http_error") }
+                    .getOrDefault("http_error")
+                    .lowercase(Locale.ROOT)
+                val errorCode = rawCode.takeIf { it.matches(Regex("^[a-z0-9_]{1,64}$")) } ?: "http_error"
+                val retryAfter = connection.getHeaderField("Retry-After")?.toIntOrNull()
+                throw GhifApiException(status, errorCode, retryAfter)
+            }
+            return HttpResponse(status, text)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+
+    private fun requestBinary(
+        method: String,
+        path: String,
+        bytes: ByteArray,
+        accessToken: String,
+        headers: Map<String, String>,
+        acceptedStatuses: Set<Int>,
+    ): HttpResponse {
+        val url = URI(baseUri.toString().trimEnd('/') + path).toURL()
+        val connection = connectionFactory.open(url)
+        try {
+            connection.connectTimeout = CONNECT_TIMEOUT_MS
+            connection.readTimeout = UPLOAD_READ_TIMEOUT_MS
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
+            connection.requestMethod = method
+            connection.doOutput = true
+            connection.setFixedLengthStreamingMode(bytes.size)
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Content-Type", "application/octet-stream")
+            connection.setRequestProperty("Cache-Control", "no-store")
+            connection.setRequestProperty("Authorization", "Bearer " + accessToken)
+            headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+            connection.outputStream.use { it.write(bytes) }
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.use { readBounded(it, MAX_RESPONSE_BYTES) } ?: ByteArray(0)
+            val text = String(body, StandardCharsets.UTF_8)
             if (status !in acceptedStatuses) {
                 val rawCode = runCatching { JSONObject(text).optString("error", "http_error") }
                     .getOrDefault("http_error")
@@ -315,5 +734,9 @@ internal class GhifApiClient(
         const val MAX_RESPONSE_BYTES = 64 * 1024
         const val MAX_REQUEST_BYTES = 64 * 1024
         const val MAX_TELEMETRY_EVENTS = 50
+        const val MAX_TRANSCRIPT_RESPONSE_BYTES = 4 * 1024 * 1024
+        const val UPLOAD_READ_TIMEOUT_MS = 60_000
+        val UPLOAD_STATES = setOf("created", "open", "uploading", "finalizing", "completed", "cancelled", "expired", "failed")
+        val PROCESSING_STATES = setOf("not_enqueued", "pending", "completed", "failed", "cancelled")
     }
 }
