@@ -52,9 +52,13 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     }
 
     fun signOut() {
-        if (telemetryEnabled()) telemetryRepository(enabled = true).onLogout()
-        requireAuth().logout()
-        preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()
+        try {
+            if (telemetryEnabled()) telemetryRepository(enabled = true).onLogout()
+            requireAuth().logout()
+        } finally {
+            preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()
+            queue.discardPending()
+        }
     }
 
     override fun onForeground() {
