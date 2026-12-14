@@ -141,9 +141,12 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
                             challenge = null
                             status = "Signed out. Local recordings are unchanged."
                         } catch (_: Exception) {
-                            session = null
-                            telemetryOptIn = false
-                            status = "Local credentials were cleared; server-side logout could not be confirmed."
+                            session = runCatching {
+                                withContext(Dispatchers.IO) { integration.inspectSession() }
+                            }.getOrNull()
+                            telemetryOptIn = integration.telemetryEnabled()
+                            challenge = null
+                            status = "Sign-out could not be fully verified. Check the account state; local recordings are unchanged."
                         } finally {
                             busy = false
                         }
