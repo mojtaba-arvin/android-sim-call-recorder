@@ -8,6 +8,7 @@ import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.time.Instant
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -205,6 +206,17 @@ internal class GhifAuthRepository(
         val current = tokenStore.read() ?: throw IllegalStateException("No Ghif session is stored.")
         api.revokeDevice(current.accessToken, deviceId)
     }
+
+    fun currentAccessToken(): String {
+        val current = tokenStore.read() ?: throw IllegalStateException("No Ghif session is stored.")
+        val expiry = runCatching { Instant.parse(current.expiresAt) }.getOrNull()
+        if (expiry == null || !expiry.isAfter(Instant.now().plusSeconds(30))) {
+            return refresh().accessToken
+        }
+        return current.accessToken
+    }
+
+    fun refreshAccessToken(): String = refresh().accessToken
 
     fun logout() {
         val current = tokenStore.read() ?: run {
