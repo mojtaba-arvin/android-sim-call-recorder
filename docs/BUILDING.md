@@ -129,16 +129,16 @@ Example with illustrative values (replace these with owner-approved identity and
 The Ghif variant fails closed when any required identity, palette or adaptive/legacy launcher asset is missing or invalid. Its palette is applied by the app theme; its adaptive icon and density fallback override the standalone launcher asset. Public API configuration is optional and is emitted only as manifest metadata; no credential or signing input is accepted by the variant contract. CI uses temporary synthetic identity and icon inputs only to test this validation/build path; those values are not product branding and are never committed. Production signing remains a separate owner-controlled operation and is not supplied through these properties.
 
 
-## Ghif authentication and device adapter (draft contract)
+## Ghif authentication and device adapter (stable v1 contract)
 
-The optional `ghif` host flavor contains a draft-only HTTP adapter for Ghif Mobile Client API `1.0.0-draft.1`:
+The optional `ghif` host flavor contains an HTTP adapter for stable Ghif Mobile Client API `1.0.0`, pinned to immutable Ghif source commit `bd7773158754db477eca896da1f47b0eb8ffbf02` (`docs/contracts/MOBILE_CLIENT_API_V1.yaml`, source blob `d0977ef383bbe64ef1f05dffcda037e000472637`). The shared fixture is mirrored from the same Ghif commit (`tests/fixtures/mobile-client-api-v1.json`, source blob `9868f0ac54e618cd061631be006cf63d4c6deb99`):
 - OTP challenge/verification, refresh-token rotation, session inspection/logout, and owner-scoped device register/list/revoke.
 - The API client requires HTTPS, disables redirects, bounds response sizes, does not automatically retry OTP/refresh requests, and never logs phone numbers or tokens.
 - Refresh/access tokens are encrypted with an Android Keystore AES-GCM key before SharedPreferences persistence. A random app-installation UUID is used as `client_device_id`; hardware identifiers are never read.
 - Only the Ghif flavor declares `INTERNET`; standalone remains offline and the recording SDK remains network/provider neutral.
-- The auth/device adapter is intentionally not wired into product UI or enabled by default. Keep it disabled until Ghif promotes the contract to a stable version and a real API deployment passes conformance.
+- The auth/device adapter is intentionally not wired into product UI or enabled by default. The contract is stable, but runtime use remains disabled until a qualified API deployment passes conformance and the owner explicitly approves product UI activation.
 - The same Ghif host flavor contains a draft-only telemetry adapter for Ghif #175 contract `1.0.0-draft.1`. It provides a fixed event allowlist, a durable 500-event/1 MiB/7-day queue, batches of at most 50 events/64 KiB, account-session binding, and bounded retry capped at 15 minutes. Its explicit opt-in defaults to disabled; no UI or background scheduler activates it.
 - Telemetry queue overflow may discard only the oldest telemetry events and increments a local drop count. Logout attempts a final flush and then discards anything remaining; account changes never reattribute queued events. Telemetry never blocks recording or local media workflows.
 - Push-token registration/delivery remains unimplemented because Ghif has not published a client API contract. `push_permission_changed` reports OS permission state only.
-- CI uses fake HTTP responses, a Robolectric-backed local queue and pinned shared Ghif contract fixtures. This proves local adapter/schema behavior only, not live Ghif interoperability, production telemetry activation or SMS delivery.
+- CI uses fake HTTP responses, a Robolectric-backed local queue and the stable shared auth/device fixture pinned above. This proves local adapter/schema behavior only, not live Ghif interoperability, production telemetry activation or SMS delivery.
 - CI compiles `app/src/ghif/java` and `app/src/testGhif` only as additional sources of the `testStandalone` unit-test compilation, then asserts the `GhifTelemetryTest` XML report exists. These sources are not included in the standalone APK; no Ghif product variant is built and no owner-only brand/archive validation is bypassed.
