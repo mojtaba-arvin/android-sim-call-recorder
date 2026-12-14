@@ -163,6 +163,17 @@ class GhifSharedContractFixtureTest {
     }
 
 
+
+    @Test
+    fun debugBuildAllowsHttpOnlyForAndroidEmulatorLoopback() {
+        val response = fixture("recording-upload-create-response")
+        assertNotNull(GhifApiClient("http://10.0.2.2:8080", RecordingFactory(reply(response))))
+        val invalid = runCatching {
+            GhifApiClient("http://api.example.test", RecordingFactory(reply(response)))
+        }.exceptionOrNull()
+        assertTrue(invalid is IllegalArgumentException)
+    }
+
     @Test
     fun recordingUploadCreateUsesTheSharedContractAndIdempotencyKey() {
         val request = fixture("recording-upload-create-request")
