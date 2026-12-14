@@ -91,6 +91,38 @@ class GhifAuthRepositoryTest {
         assertEquals(0, queue.pendingCount())
     }
 
+    @Test
+    fun logoutDiscardsTelemetryWhenLocalTokenClearFails() {
+        val context = RuntimeEnvironment.getApplication()
+        val api = FakeApi()
+        val store = MemoryTokenStore().apply {
+            value = api.tokens
+            clearFailure = IllegalStateException("local token storage unavailable")
+        }
+        val queue = telemetryQueue(context).apply(::enqueuePendingEvent)
+        val repository = GhifAuthRepository(api, store, GhifInstallationIdentity(context), queue)
+
+        assertThrows(IllegalStateException::class.java) { repository.logout() }
+        assertEquals(api.tokens, store.value)
+        assertEquals(0, queue.pendingCount())
+    }
+
+    @Test
+    fun rejectedRefreshDiscardsTelemetryWhenLocalTokenClearFails() {
+        val context = RuntimeEnvironment.getApplication()
+        val api = FakeApi().apply { refreshFailure = GhifApiException(401, "invalid_refresh", null) }
+        val store = MemoryTokenStore().apply {
+            value = api.tokens
+            clearFailure = IllegalStateException("local token storage unavailable")
+        }
+        val queue = telemetryQueue(context).apply(::enqueuePendingEvent)
+        val repository = GhifAuthRepository(api, store, GhifInstallationIdentity(context), queue)
+
+        assertThrows(IllegalStateException::class.java) { repository.refresh() }
+        assertEquals(api.tokens, store.value)
+        assertEquals(0, queue.pendingCount())
+    }
+
     private fun telemetryQueue(context: Context): GhifTelemetryQueue {
         val preferences = context.getSharedPreferences("ghif-auth-telemetry-${UUID.randomUUID()}", Context.MODE_PRIVATE)
         return GhifTelemetryQueue(context, preferences)
@@ -114,9 +146,13 @@ class GhifAuthRepositoryTest {
 
     private class MemoryTokenStore : GhifTokenStore {
         var value: GhifTokens? = null
+        var clearFailure: IllegalStateException? = null
         override fun read(): GhifTokens? = value
         override fun save(tokens: GhifTokens) { value = tokens }
-        override fun clear() { value = null }
+        override fun clear() {
+            clearFailure?.let { throw it }
+            value = null
+        }
     }
 
     private class FakeApi : GhifApi {
