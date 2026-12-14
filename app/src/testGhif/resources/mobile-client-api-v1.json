@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.0.0-draft.1",
+  "contract_version": "1.0.0",
   "fixtures": [
     {"name":"otp-challenge-request","path":"/v1/auth/otp/challenges","method":"post","direction":"request","body":{"phone":"+12025550123"}},
     {"name":"otp-challenge-response","path":"/v1/auth/otp/challenges","method":"post","direction":"response","status":"202","body":{"challenge_id":"00000000-0000-4000-8000-000000000001","expires_at":"2026-12-12T12:05:00Z"}},

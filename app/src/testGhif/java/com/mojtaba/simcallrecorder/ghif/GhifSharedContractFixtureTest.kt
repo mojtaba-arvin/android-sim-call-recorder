@@ -20,8 +20,9 @@ import java.util.Locale
  * Exercises the Android adapter against the shared Ghif contract examples.
  *
  * Source: mojtaba-arvin/ghif tests/fixtures/mobile-client-api-v1.json
- * Commit: 533544ac25d0518c2c2aa5d80c9118463e4473ea
- * Blob: 6803a4603492510b28242611c8edc43fae2a7c1d
+ * Commit: bd7773158754db477eca896da1f47b0eb8ffbf02
+ * Source blob: 9868f0ac54e618cd061631be006cf63d4c6deb99
+ * Local mirror blob: 6f1646444de304fbea81786499c0562d7f388634
  *
  * All credentials and identifiers in this fixture are synthetic test values.
  */
@@ -35,7 +36,7 @@ class GhifSharedContractFixtureTest {
 
     @Test
     fun otpChallengeAndRateLimitMatchSharedFixtures() {
-        assertEquals("1.0.0-draft.1", contract.getString("contract_version"))
+        assertEquals("1.0.0", contract.getString("contract_version"))
         val request = fixture("otp-challenge-request")
         val response = fixture("otp-challenge-response")
         val factory = RecordingFactory(reply(response), reply(fixture("otp-challenge-rate-limited")))
