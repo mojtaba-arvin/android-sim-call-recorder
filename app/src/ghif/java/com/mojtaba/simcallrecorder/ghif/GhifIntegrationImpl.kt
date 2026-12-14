@@ -59,13 +59,23 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     }
 
     fun signOut() {
+        var failure: Exception? = null
         try {
             if (telemetryEnabled()) telemetryRepository(enabled = true).onLogout()
             requireAuth().logout()
-        } finally {
-            preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()
-            queue.discardPending()
+        } catch (caught: Exception) {
+            failure = caught
         }
+        val preferenceCleared = preferences.edit().putBoolean(TELEMETRY_OPT_IN, false).commit()
+        try {
+            queue.discardPending()
+        } catch (caught: Exception) {
+            if (failure == null) failure = caught
+        }
+        if (!preferenceCleared && failure == null) {
+            failure = IllegalStateException("Unable to clear the local telemetry preference.")
+        }
+        failure?.let { throw it }
     }
 
     override fun onForeground() {
