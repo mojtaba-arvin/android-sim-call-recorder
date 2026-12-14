@@ -162,6 +162,85 @@ class GhifSharedContractFixtureTest {
         assertRequest(factory.connections.single(), notFound, deviceId)
     }
 
+
+    @Test
+    fun recordingUploadCreateUsesTheSharedContractAndIdempotencyKey() {
+        val request = fixture("recording-upload-create-request")
+        val response = fixture("recording-upload-create-response")
+        val body = request.getJSONObject("body")
+        val factory = RecordingFactory(reply(response))
+        val api = GhifApiClient("https://api.example.test", factory)
+
+        val session = api.createRecordingUpload(
+            "fixture-access-token",
+            body.getString("content_type"),
+            body.getLong("expected_size"),
+            body.getString("expected_sha256"),
+            body.getLong("duration_ms"),
+            "upload-fixture-001",
+        )
+
+        val expected = response.getJSONObject("body")
+        assertEquals(expected.getString("id"), session.id)
+        assertEquals(expected.getString("recording_id"), session.recordingId)
+        assertEquals(expected.getInt("part_size"), session.partSize)
+        assertEquals(expected.getInt("expected_parts"), session.expectedParts)
+        val connection = factory.connections.single()
+        assertEquals(request.getString("path"), connection.url.path)
+        assertEquals("POST", connection.requestMethod)
+        assertEquals("Bearer fixture-access-token", connection.getRequestProperty("Authorization"))
+        assertEquals("upload-fixture-001", connection.getRequestProperty("Idempotency-Key"))
+        val actualBody = JSONObject(connection.writtenBody())
+        assertEquals(body.getString("content_type"), actualBody.getString("content_type"))
+        assertEquals(body.getLong("expected_size"), actualBody.getLong("expected_size"))
+        assertEquals(body.getString("expected_sha256"), actualBody.getString("expected_sha256"))
+        assertEquals(body.getLong("duration_ms"), actualBody.getLong("duration_ms"))
+    }
+
+    @Test
+    fun recordingPartUploadSendsBinaryBytesAndChecksumHeader() {
+        val request = fixture("recording-upload-part-request")
+        val response = fixture("recording-upload-part-response")
+        val bytes = request.getString("body").toByteArray(StandardCharsets.UTF_8)
+        val checksum = "a".repeat(64)
+        val factory = RecordingFactory(reply(response))
+        val api = GhifApiClient("https://api.example.test", factory)
+        val sessionId = "00000000-0000-4000-8000-000000000010"
+
+        val receipt = api.uploadRecordingPart("fixture-access-token", sessionId, 1, bytes, checksum)
+
+        assertEquals(1, receipt.partNumber)
+        assertEquals(bytes.size.toLong(), receipt.size)
+        val connection = factory.connections.single()
+        assertEquals("PUT", connection.requestMethod)
+        assertEquals("/v1/recordings/uploads/" + sessionId + "/parts/1", connection.url.path)
+        assertEquals("application/octet-stream", connection.getRequestProperty("Content-Type"))
+        assertEquals(checksum, connection.getRequestProperty("X-Part-SHA256"))
+        assertEquals("Bearer fixture-access-token", connection.getRequestProperty("Authorization"))
+        assertTrue(bytes.contentEquals(connection.writtenBytes()))
+    }
+
+    @Test
+    fun completedRecordingResultParsesTranscriptAndPendingResultStaysPending() {
+        val recordingId = "00000000-0000-4000-8000-000000000011"
+        val completed = fixture("recording-processing-result-completed-response")
+        val pending = fixture("recording-processing-result-pending-response")
+        val factory = RecordingFactory(reply(completed), reply(pending))
+        val api = GhifApiClient("https://api.example.test", factory)
+
+        val result = api.getRecordingProcessingResult("fixture-access-token", recordingId)
+        assertEquals("completed", result.state)
+        assertEquals("en", result.result?.language)
+        assertTrue(result.result?.text?.contains("hello") == true)
+        assertTrue(result.result?.segments?.isNotEmpty() == true)
+
+        val waiting = api.getRecordingProcessingResult("fixture-access-token", recordingId)
+        assertEquals("pending", waiting.state)
+        assertEquals(null, waiting.result)
+        assertEquals("/v1/recordings/" + recordingId + "/processing/result", factory.connections[0].url.path)
+        assertEquals("Bearer fixture-access-token", factory.connections[0].getRequestProperty("Authorization"))
+    }
+
     private fun fixture(name: String): JSONObject {
         val fixtures = contract.getJSONArray("fixtures")
         for (index in 0 until fixtures.length()) {
@@ -236,5 +315,6 @@ class GhifSharedContractFixtureTest {
         }
         override fun getRequestProperty(key: String): String? = requestHeaders[key]
         fun writtenBody(): String = output.toString(StandardCharsets.UTF_8.name())
+        fun writtenBytes(): ByteArray = output.toByteArray()
     }
 }
