@@ -45,6 +45,7 @@ import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.sdk.shizuku.ShizukuProviderControl
+import com.mojtaba.simcallrecorder.ghif.GhifTelemetryConsentSettings
 import com.mojtaba.simcallrecorder.ui.RecorderRootScreen
 import com.mojtaba.simcallrecorder.library.ImportedAudioItem
 import com.mojtaba.simcallrecorder.library.ImportedAudioStore
