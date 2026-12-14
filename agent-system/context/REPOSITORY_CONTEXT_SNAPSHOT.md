@@ -1,9 +1,9 @@
-# Exact context refresh — 2026-12-14T10:50:53Z
+# Exact context refresh — 2026-12-14T11:08:54Z
 
-**Captured at:** `2026-12-14T10:50:53Z`  
+**Captured at:** `2026-12-14T11:08:54Z`  
 **Source branch:** `main`  
-**Source HEAD:** `29267c6ad67d54509a8307844a7d74c2059f4f71`  
-**Integrated main HEAD:** `29267c6ad67d54509a8307844a7d74c2059f4f71`
+**Source HEAD:** `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8`  
+**Integrated main HEAD:** `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8`
 
 ## Current repository and delivery state
 
@@ -18,7 +18,7 @@
 - PR #290 merged at `0c9efb01484438e93ab2a742b02f21752290b2b2`. It adds tests proving empty-session inspection returns locally without a network call and repeated device registration reuses the stable installation UUID. Exact-head Android CI run [#49261997204](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49261997204) passed, including SDK/app tests, lint, AAR/APK and emulator API 24/26/35. These are deterministic client-side tests; they do not prove upstream idempotency or live Ghif conformance. Post-merge Android CI run #49263069574 passed on the then-current main SHA.
 - PR #291 merged into protected `main` at `8a1d9b13916d38dec7e6beddb5458130f8f614d5`. It records the #289/#290 client regression coverage in `docs/ROADMAP.md` and refreshes the agent-system snapshot/benchmark to the pre-merge main SHA `0c9efb01484438e93ab2a742b02f21752290b2b2`. Exact-head Agent System Contracts run #49264006078 and Android CI required-check run #49264141664 passed. Post-merge Android CI run [#49264255803](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49264255803) passed. Post-merge Agent System Contracts run #49264255856 correctly detected that `docs/ROADMAP.md` changed outside the snapshot/benchmark paths; this follow-up advances the source pin to the new exact main SHA rather than weakening the validator.
 - PR #293 merged into protected `main` at `29267c6ad67d54509a8307844a7d74c2059f4f71`. It adds a deterministic regression proving device registration without a stored authenticated session fails locally and makes zero registration network calls. Exact-head Android CI run [#49265299975](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49265299975) passed SDK/app tests, lint, artifacts and emulator API 24/26/35; the Android 16 Shell probe was skipped by its existing path condition, not passed.
-- PR #294 is the active stable Ghif auth/device fixture-pin update. It pins the shared fixture to API `1.0.0` from Ghif commit `bd7773158754db477eca896da1f47b0eb8ffbf02` and refreshes build/roadmap docs. Android CI run #49268311838 passed on its exact head; Agent System Contracts run #49268311867 initially failed only because the snapshot still pointed at `8a1d9b...` and PR #293 changed `GhifAuthRepositoryTest.kt`. This refresh advances the context/benchmark source pin to the current main SHA without changing the validator.
+- PR #294 merged into protected `main` at `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8` (exact PR head `8d1d2a71b3e03d36c644bafbc0d750995352caad`). It pins the shared Ghif auth/device fixture and assertion to stable API `1.0.0` from immutable Ghif commit `bd7773158754db477eca896da1f47b0eb8ffbf02`, and updates the build/roadmap docs. Exact-head Android CI passed on the PR head; post-merge Agent System Contracts run #49271958310 correctly rejected the stale snapshot because four foundation paths changed in PR #294. This refresh advances the snapshot and benchmark source pin to the exact integrated main SHA without changing validators.
 - Agent System Contracts did not trigger on PR #283 or its merge because `.github/workflows/agent-system-validation.yml` has an explicit path filter that excludes Gateway lock/capability files. The current refresh changes only `agent-system/**` and reruns the validator against the exact integrated main tree without changing the workflow trigger policy.
 - Gateway consumer config and Skill lock now both pin public `mojtaba-arvin/github-agent-gateway` commit `f0449ac02c74de7bf2c195b63e70a8198f842d97`, `VERSION=0.1.0-rc.2`. The exact Skill, executable registry, capability catalog, and CHANGELOG were inspected. GH-005 now requires Contents:write, Administration:read, Pull requests:read, Issues:read and Actions:read; it requires exact branch/default SHAs, explicit `DELETE` or `DISCARD`, linked-Issue and active-workflow checks, and states GitHub delete-ref is non-atomic.
 - The target App/Installation remains `6081322/189590100` on repository ID `1461659929`. The latest available GH-022 attestation for the target (Gateway dev19, Issue #4127) recorded Metadata:read, Contents:write, Administration:read and Pull requests:read, but not `issues:read` or `actions:read`. Do not treat that old dev19 attestation as qualification of rc.2; current GH-022 rc.2 qualification is still outstanding. Do not broaden App permissions without explicit owner approval.
@@ -31,30 +31,29 @@
 ## Open product work and dependencies
 
 - **#242 — Ghif white-label packaging:** reusable standalone/Ghif flavors, profile ingestion, canonical profile validation and immutable archive verification are integrated. Remaining work is owner-approved real profile and brand archive publication in Ghif #208, followed by a build against those exact immutable values. Do not invent placeholder branding.
-- **#243 — optional Ghif adapters:** auth/device contract `1.0.0` is stable in Ghif #291. Android adapter/fixtures (#264/#271) and iOS adapter (#278) are merged; Android stable fixture pin update is active in PR #294 and iOS pin update in iOS PR #285. Android telemetry queue/sender (#289) and iOS sender (#281) are merged against draft telemetry `1.0.0-draft.1`; iOS PR #284 reviews opt-in app-lifecycle sync. Remaining gates include stable telemetry promotion, qualified deployment/live conformance, product consent UI, product-level logout integration and background scheduling. Push APIs remain unspecified. Keep all Ghif code outside the recording SDK.
+- **#243 — optional Ghif adapters:** auth/device contract `1.0.0` is stable in Ghif #291. Android adapter/fixtures (#264/#271) and iOS adapter (#278) are merged; Android stable fixture pin update is merged in PR #294 and iOS pin update remains tracked in iOS PR #285. Android telemetry queue/sender (#289) and iOS sender (#281) are merged against draft telemetry `1.0.0-draft.1`; iOS PR #284 reviews opt-in app-lifecycle sync. Remaining gates include stable telemetry promotion, qualified deployment/live conformance, product consent UI, product-level logout integration and background scheduling. Push APIs remain unspecified. Keep all Ghif code outside the recording SDK.
 - **#251 — AI Studio native import experiment:** preserve Draft PR #252 and its owner-session branch until the owner reports the authenticated Native Android GitHub Import result. No agent may fabricate that session result or close the experiment as passed.
-- **Agent context refresh:** this follow-up refreshes the snapshot and benchmark source pin to the exact integrated main SHA `29267c6ad67d54509a8307844a7d74c2059f4f71`, including PR #293's no-session device-registration regression. The context refresh itself is isolated to the context snapshot and benchmark source pin; historical snapshot archives and benchmark task definitions remain unchanged.
+- **Agent context refresh:** this follow-up refreshes the snapshot and benchmark source pin to the exact integrated main SHA `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8`, including PR #294's stable Ghif auth/device fixture pin and related documentation. The context refresh itself is isolated to the context snapshot and benchmark source pin; historical snapshot archives and benchmark task definitions remain unchanged.
 
 ## Live GitHub inventory at capture
 
-- **Default branch:** protected `main` at `29267c6ad67d54509a8307844a7d74c2059f4f71`.
-- **Complete branch inventory:** three refs, one page:
-  - `main` — `29267c6ad67d54509a8307844a7d74c2059f4f71` (protected).
+- **Default branch:** protected `main` at `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8`.
+- **Complete branch inventory:** two refs, one page:
+  - `main` — `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8` (protected).
   - `chore/issue-251-ai-studio-import-readiness` — `ab96e531f4e4c07b07fd27423e6cc048243dce5a`.
-  - `docs/issue-243-pin-ghif-stable-api-v1` — active stable-contract fixture pin PR #294 at `c1dae0af4838596a5ffdb19d0703d467bf34a6c7`.
-- **Open PR inventory at capture:** Draft PR #252: head `ab96e531f4e4c07b07fd27423e6cc048243dce5a`, base `main` (recorded base SHA `a0d157deae06314c54f56d6dec0d8852827bdb61`). It is an owner-session import experiment, not a production integration candidate. Its base is stale; preserve it unchanged until the owner reports the import result. PR #294: head `c1dae0af4838596a5ffdb19d0703d467bf34a6c7`, base `main` at `29267c6ad67d54509a8307844a7d74c2059f4f71`; it pins the stable Ghif auth/device fixture and refreshes build/roadmap docs.
-- **Open Issues at capture:** #242, #243 and #251. No other open product Issues were returned.
-- **Active workflow inventory:** PR #294 Android CI run #49268311838 passed on its exact head. Agent System Contracts run #49268311867 failed only because the snapshot/benchmark source pin was stale after PR #293 changed `GhifAuthRepositoryTest.kt`; this refresh corrects the source pin without relaxing the path guard.
+- **Open PR inventory at capture:** Draft PR #252: head `ab96e531f4e4c07b07fd27423e6cc048243dce5a`, base `main` (recorded base SHA `a0d157deae06314c54f56d6dec0d8852827bdb61`). It is an owner-session import experiment, not a production integration candidate. Its base is stale; preserve it unchanged until the owner reports the import result. PR #294 is merged and closed; its task branch was automatically deleted.
+- **Open Issues at capture:** #242, #243 and #251. PR #252 also appears in the Issues endpoint but is a pull request, not an Issue.
+- **Active workflow inventory:** post-merge Android CI run #49271958322 is running on exact main SHA `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8`. Post-merge Agent System Contracts run #49271958310 failed at `validate_agent_system.py`: four files changed outside the allowed snapshot/benchmark paths (`app/src/testGhif/java/com/mojtaba/simcallrecorder/ghif/GhifSharedContractFixtureTest.kt`, `app/src/testGhif/resources/mobile-client-api-v1.json`, `docs/BUILDING.md`, `docs/ROADMAP.md`). This refresh records those merged changes and advances the source pin; it does not weaken the validator.
 - **Branch lifecycle dispositions:**
   - `chore/issue-251-ai-studio-import-readiness` — PRESERVE_ACTIVE; open Draft PR #252 and owner-authenticated AI Studio import observation pending. Its direct ref remains `ab96e531f4e4c07b07fd27423e6cc048243dce5a`.
-  - `docs/issue-243-pin-ghif-stable-api-v1` — PRESERVE_ACTIVE; open PR #294 pins the stable auth/device contract and refreshes documentation.
+  - PR #294 task branch `docs/issue-243-pin-ghif-stable-api-v1` — MERGED; GitHub automatically deleted the ref.
   - PR #293 task branch was automatically deleted by GitHub after merge; no open PR references that ref.
 - No default branch was rewritten, no force-push was used, and no required check was bypassed. No branch deletion, archive tag, release or permission change was performed.
 
 ## Agent-system snapshot and evidence rules
 
-- The current source SHA in this snapshot and `agent-system/benchmarks/v1/tasks.json` must both equal `29267c6ad67d54509a8307844a7d74c2059f4f71`.
-- The context refresh itself changes only `agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md` and `agent-system/benchmarks/v1/tasks.json`; PR #294 also updates the stable Ghif fixture mirror, test assertion and directly related build/roadmap documentation. The historical snapshot archive below is preserved byte-for-byte; benchmark task definitions, rubric, validators, evaluation policy and governance are unchanged.
+- The current source SHA in this snapshot and `agent-system/benchmarks/v1/tasks.json` must both equal `3b60f5284833ebbd8ae66c1f95f80a0c8fe969b8`.
+- The context refresh itself changes only `agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md` and `agent-system/benchmarks/v1/tasks.json`; PR #294's four foundation paths are already integrated on main. The historical snapshot archive below is preserved byte-for-byte; benchmark task definitions, rubric, validators, evaluation policy and governance are unchanged.
 - Re-capture live repository state before any later mutation. This snapshot expires after 30 minutes or immediately when the main SHA, open PRs/issues, branches, workflows, or relevant repository state changes.
 
 ---
