@@ -21,7 +21,8 @@ import java.util.Locale
  *
  * Source: mojtaba-arvin/ghif tests/fixtures/mobile-client-api-v1.json
  * Commit: bd7773158754db477eca896da1f47b0eb8ffbf02
- * Blob: 6f1646444de304fbea81786499c0562d7f388634
+ * Source blob: 9868f0ac54e618cd061631be006cf63d4c6deb99
+ * Local mirror blob: 6f1646444de304fbea81786499c0562d7f388634
  *
  * All credentials and identifiers in this fixture are synthetic test values.
  */
