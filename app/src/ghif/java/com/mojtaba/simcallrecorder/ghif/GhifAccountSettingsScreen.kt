@@ -44,6 +44,42 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
+    suspend fun refreshProcessing(recordingId: String, waitForCompletion: Boolean) {
+        val attempts = if (waitForCompletion) 45 else 1
+        repeat(attempts) {
+            val currentStatus = withContext(Dispatchers.IO) {
+                integration.recordingProcessingStatus(recordingId)
+            }
+            val currentResult = withContext(Dispatchers.IO) {
+                integration.recordingProcessingResult(recordingId)
+            }
+            processingState = currentStatus
+            processingResult = currentResult
+            if (currentResult.state in setOf("completed", "failed", "cancelled")) return
+            if (!waitForCompletion) return
+            delay(2_000)
+        }
+    }
+
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                busy = true
+                status = "Copying and verifying the WAV recording before upload."
+                try {
+                    val recording = withContext(Dispatchers.IO) { integration.uploadRecording(uri) }
+                    uploadedRecordingId = recording.id
+                    status = "Recording uploaded. Waiting for the local speech result from Ghif."
+                    refreshProcessing(recording.id, waitForCompletion = true)
+                } catch (_: Exception) {
+                    status = "Recording upload or processing could not be completed. The local recording remains available; retry with the same file."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
     LaunchedEffect(integration) {
         if (!integration.isConfigured) {
             status = "Ghif account services are not configured. Local recording remains available."
@@ -58,6 +94,8 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
                 .onFailure { status = "Could not verify the Ghif session. Local features remain available." }
         }
     }
+
+
 
     val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
