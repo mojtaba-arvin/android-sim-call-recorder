@@ -142,3 +142,10 @@ The optional `ghif` host flavor contains an HTTP adapter for stable Ghif Mobile 
 - Push-token registration/delivery remains unimplemented because Ghif has not published a client API contract. `push_permission_changed` reports OS permission state only.
 - CI uses fake HTTP responses, a Robolectric-backed local queue and the stable shared auth/device fixture pinned above. This proves local adapter/schema behavior only, not live Ghif interoperability, production telemetry activation or SMS delivery.
 - CI compiles `app/src/ghif/java` and `app/src/testGhif` only as additional sources of the `testStandalone` unit-test compilation, then asserts the `GhifTelemetryTest` XML report exists. These sources are not included in the standalone APK; no Ghif product variant is built and no owner-only brand/archive validation is bypassed.
+
+
+## Local GHif simulator endpoint
+
+The local product Compose stack publishes GHif on `127.0.0.1:8080`. Android Emulator reaches the host through `10.0.2.2`; build the native Ghif flavor with `./gradlew assembleGhifDebug -PghifApiBaseUrl=http://10.0.2.2:8080`.
+
+Debug cleartext networking is restricted to emulator/loopback hosts by the debug-only network security configuration. Release builds still require HTTPS. The app uploads WAV recordings only through GHif's versioned API and reads processing results from GHif; it does not connect to VoxPipe.
