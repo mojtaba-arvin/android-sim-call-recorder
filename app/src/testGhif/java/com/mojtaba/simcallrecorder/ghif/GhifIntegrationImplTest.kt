@@ -19,7 +19,7 @@ class GhifIntegrationImplTest {
             .edit()
             .clear()
             .commit()
-        context.getSharedPreferences("ghif_telemetry_queue_v1", Context.MODE_PRIVATE)
+        context.getSharedPreferences("ghif_telemetry_v1", Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
