@@ -332,7 +332,7 @@ internal class GhifApiClient(
         require(accessToken.isNotBlank()) { "Access token is required." }
         requireUuid(sessionId, "session_id")
         require(partNumber >= 1) { "Part number must be positive." }
-        require(bytes.size >= 16) { "Recording part is too small." }
+        require(bytes.isNotEmpty() && bytes.size <= MAX_UPLOAD_PART_BYTES) { "Recording part size is outside the supported range." }
         requireSha256(sha256)
         val response = requestBinary(
             "PUT",
@@ -736,6 +736,7 @@ internal class GhifApiClient(
         const val MAX_TELEMETRY_EVENTS = 50
         const val MAX_TRANSCRIPT_RESPONSE_BYTES = 4 * 1024 * 1024
         const val UPLOAD_READ_TIMEOUT_MS = 60_000
+        const val MAX_UPLOAD_PART_BYTES = 16 * 1024 * 1024
         val UPLOAD_STATES = setOf("created", "open", "uploading", "finalizing", "completed", "cancelled", "expired", "failed")
         val PROCESSING_STATES = setOf("not_enqueued", "pending", "completed", "failed", "cancelled")
     }
