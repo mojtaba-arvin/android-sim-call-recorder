@@ -1,5 +1,7 @@
 package com.mojtaba.simcallrecorder.ghif
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -34,6 +37,9 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
     var challenge by remember { mutableStateOf<GhifOtpChallenge?>(null) }
     var session by remember { mutableStateOf<GhifSessionProjection?>(null) }
     var telemetryOptIn by remember { mutableStateOf(integration.telemetryEnabled()) }
+    var uploadedRecordingId by remember { mutableStateOf(integration.lastRecordingId()) }
+    var processingState by remember { mutableStateOf<GhifRecordingProcessingStatus?>(null) }
+    var processingResult by remember { mutableStateOf<GhifRecordingProcessingResult?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -43,8 +49,49 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
             status = "Ghif account services are not configured. Local recording remains available."
         } else {
             runCatching { withContext(Dispatchers.IO) { integration.inspectSession() } }
-                .onSuccess { session = it }
+                .onSuccess {
+                    session = it
+                    if (it != null && uploadedRecordingId != null) {
+                        runCatching { refreshProcessing(uploadedRecordingId!!, waitForCompletion = false) }
+                    }
+                }
                 .onFailure { status = "Could not verify the Ghif session. Local features remain available." }
+        }
+    }
+
+    val audioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                busy = true
+                status = "Copying and verifying the WAV recording before upload."
+                try {
+                    val recording = withContext(Dispatchers.IO) { integration.uploadRecording(uri) }
+                    uploadedRecordingId = recording.id
+                    status = "Recording uploaded. Waiting for the local speech result from Ghif."
+                    refreshProcessing(recording.id, waitForCompletion = true)
+                } catch (_: Exception) {
+                    status = "Recording upload or processing could not be completed. The local recording remains available; retry with the same file."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
+    suspend fun refreshProcessing(recordingId: String, waitForCompletion: Boolean) {
+        val attempts = if (waitForCompletion) 45 else 1
+        repeat(attempts) {
+            val currentStatus = withContext(Dispatchers.IO) {
+                integration.recordingProcessingStatus(recordingId)
+            }
+            val currentResult = withContext(Dispatchers.IO) {
+                integration.recordingProcessingResult(recordingId)
+            }
+            processingState = currentStatus
+            processingResult = currentResult
+            if (currentResult.state in setOf("completed", "failed", "cancelled")) return
+            if (!waitForCompletion) return
+            delay(2_000)
         }
     }
 
@@ -140,6 +187,9 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
                             session = null
                             telemetryOptIn = false
                             challenge = null
+                            uploadedRecordingId = null
+                            processingState = null
+                            processingResult = null
                             status = "Signed out. Local recordings are unchanged."
                         } catch (_: Exception) {
                             session = runCatching {
@@ -155,6 +205,52 @@ internal fun GhifAccountSettingsScreen(integration: GhifIntegrationImpl) {
                 },
                 enabled = !busy,
             ) { Text("Sign out") }
+        }
+
+
+        if (session != null) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Recordings in Ghif", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Select a WAV recording to upload through the versioned Ghif API. The mobile app does not connect to VoxPipe directly.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Button(
+                        onClick = { audioPicker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/wave")) },
+                        enabled = !busy,
+                    ) { Text("Upload WAV recording") }
+                    if (uploadedRecordingId != null) {
+                        Text("Recording: " + uploadedRecordingId, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "Processing state: " + (processingResult?.state ?: processingState?.state ?: "not checked"),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    try {
+                                        refreshProcessing(uploadedRecordingId!!, waitForCompletion = false)
+                                        status = "Ghif processing state refreshed."
+                                    } catch (_: Exception) {
+                                        status = "The processing result is not available yet. Try again."
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                            enabled = !busy,
+                        ) { Text("Refresh processing result") }
+                        if (processingResult?.state == "completed" && processingResult?.result != null) {
+                            Text("Transcript (" + processingResult!!.result!!.language + ")", style = MaterialTheme.typography.titleSmall)
+                            Text(processingResult!!.result!!.text, style = MaterialTheme.typography.bodyMedium)
+                        } else if (processingResult?.state == "failed") {
+                            Text("Processing failed: " + (processingResult?.errorCode ?: "unknown"), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
         }
 
         if (session != null || telemetryOptIn) {
