@@ -23,6 +23,7 @@ class GhifRecordingUploaderTest {
         "WAVE".toByteArray().copyInto(bytes, 8)
         bytes.indices.drop(12).forEach { bytes[it] = it.toByte() }
         file.writeBytes(bytes)
+        val fileHash = sha256(bytes)
 
         try {
             val api = FakeRecordingApi()
@@ -31,7 +32,7 @@ class GhifRecordingUploaderTest {
                 first.upload(file, 1_200)
             }
 
-            val saved = stateStore.read(api.expectedSha256)
+            val saved = stateStore.read(fileHash)
             assertNotNull(saved?.sessionId)
             assertEquals(1, api.partCalls[1])
             assertEquals(1, api.partCalls[2])
@@ -48,7 +49,7 @@ class GhifRecordingUploaderTest {
             assertEquals(api.recordingId, stateStore.read(api.expectedSha256)?.recordingId)
         } finally {
             file.delete()
-            stateStore.remove(sha256(bytes))
+            stateStore.remove(fileHash)
         }
     }
 
@@ -61,7 +62,6 @@ class GhifRecordingUploaderTest {
         var createCount = 0
         var finalizeCount = 0
         val partCalls = mutableMapOf<Int, Int>()
-        val expectedSha256 = ""
         private var sessionSha256 = ""
         private val parts = linkedMapOf<Int, GhifUploadPartReceipt>()
         private var interrupted = false
