@@ -88,6 +88,7 @@ fun RecorderRootScreen(
     onOpenImportedAudio: (ImportedAudioItem) -> Unit,
     onDeleteImportedAudio: (ImportedAudioItem) -> Unit,
     onExportImportedAudio: (ImportedAudioItem) -> Unit = {},
+    additionalSettingsContent: @Composable () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf(RecorderDestination.RECORDINGS) }
     BackHandler(enabled = destination == RecorderDestination.IMPORTED_PLAYER) {
@@ -183,6 +184,7 @@ fun RecorderRootScreen(
                     onStorageLimitChanged = onStorageLimitChanged,
                     onRecordingModeChanged = onRecordingModeChanged,
                     onRequestMicrophonePermission = onRequestMicrophonePermission,
+                    additionalContent = additionalSettingsContent,
                 )
                 RecorderDestination.PLAYER -> {
                     val record = selectedRecord
@@ -563,6 +565,7 @@ fun RecorderSettingsScreen(
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
     onRequestMicrophonePermission: () -> Unit,
+    additionalContent: @Composable () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
@@ -681,6 +684,7 @@ fun RecorderSettingsScreen(
             "Recordings remain in app-private storage. Phone numbers are not collected because supported call-state callbacks do not consistently expose them. Obtain all legally required participant consent.",
             style = MaterialTheme.typography.bodySmall,
         )
+        additionalContent()
     }
 }
 
