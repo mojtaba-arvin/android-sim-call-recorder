@@ -25,7 +25,11 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     val isConfigured: Boolean
         get() = api != null && auth != null
 
-    fun telemetryEnabled(): Boolean = preferences.getBoolean(TELEMETRY_OPT_IN, false)
+    val telemetryAvailable: Boolean
+        get() = TELEMETRY_CONTRACT_STABLE && isConfigured
+
+    fun telemetryEnabled(): Boolean =
+        telemetryAvailable && preferences.getBoolean(TELEMETRY_OPT_IN, false)
 
     fun inspectSession(): GhifSessionProjection? = requireAuth().inspectSession()
 
@@ -37,6 +41,9 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     }
 
     fun setTelemetryOptIn(enabled: Boolean) {
+        if (enabled && !telemetryAvailable) {
+            throw IllegalStateException("Telemetry requires a stable Ghif event contract and qualified deployment.")
+        }
         if (enabled) {
             requireAuth().inspectSession()
                 ?: throw IllegalStateException("Sign in before enabling product telemetry.")
@@ -95,5 +102,6 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         const val PREFERENCES = "ghif_product_preferences"
         const val TELEMETRY_OPT_IN = "telemetry_opt_in"
         const val GHIF_API_METADATA = "com.mojtaba.simcallrecorder.GHIF_API_BASE_URL"
+        const val TELEMETRY_CONTRACT_STABLE = false
     }
 }
