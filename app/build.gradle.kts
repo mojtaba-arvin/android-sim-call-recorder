@@ -268,6 +268,7 @@ android {
             ghifBrandSecondary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
             manifestPlaceholders["ghifApiBaseUrl"] = ghifApiBaseUrl?.trim().orEmpty()
             manifestPlaceholders["ghifClientId"] = ghifClientId?.trim().orEmpty()
+            manifestPlaceholders["ghifUsesCleartextTraffic"] = (ghifApiBaseUrl?.trim()?.startsWith("http://") == true).toString()
         }
     }
 
