@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ghif-local-product-e2e-\${{ github.ref }}
+  group: ghif-local-product-e2e-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -71,7 +71,11 @@ jobs:
         run: |
           docker compose --env-file .env.product.local -f compose.product.yaml run --rm --no-deps --entrypoint espeak-ng voxpipe-workflow-worker --stdout "This is a native Android GHif and VoxPipe integration test. The transcript must be returned by GHif." > "$RUNNER_TEMP/ghif-local-sample.wav"
           test -s "$RUNNER_TEMP/ghif-local-sample.wav"
-          echo "GHIF_LOCAL_WAV_PATH=$RUNNER_TEMP/ghif-local-sample.wav" >> "$GITHUB_ENV"
+
+      - name: Stage WAV as an instrumentation-only asset
+        run: |
+          mkdir -p app/src/androidTest/assets
+          cp "$RUNNER_TEMP/ghif-local-sample.wav" app/src/androidTest/assets/ghif-local-sample.wav
 
       - name: Run native Android Emulator upload and transcript UI E2E
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
