@@ -1,9 +1,9 @@
-# Exact context refresh — 2026-12-14T12:03:56Z
+# Exact context refresh — 2026-12-15T13:11:00+04:00
 
 **Captured at:** `2026-12-14T12:03:56Z`  
 **Source branch:** `main`  
 **Source HEAD:** `7080fb89fe74520769d7a02a4819a07c86837c46`  
-**Integrated main HEAD:** `7080fb89fe74520769d7a02a4819a07c86837c46`
+**Integrated main HEAD:** `16d86c3079ee74e172f22faccb0c342bf450020a`
 
 ## Current repository and delivery state
 
@@ -320,7 +320,7 @@ Production signing workflow hardening is based on the implementation commit abov
 
 **Captured at:** `2026-11-30T13:14:00Z`  
 **Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
-**Source HEAD:** `48cfc6b5a23cb6fbbae5ff450e9d4cffa79ef6df`
+**Source HEAD:** `16d86c3079ee74e172f22faccb0c342bf450020a`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
@@ -1157,3 +1157,12 @@ A3.1 benchmark cases, A3.2 task evaluator, A3.3 evidence validator, and A3.4 adv
 ## #80 final mainline synchronization — 2026-11-30T13:14:00Z
 
 Main now includes A3.1–A3.4, A3.6 and the A3.5 regression runner PR work as of `eb5e6c593ce508771e8924bcf0e1b400443cbfa5`. The commit identity validator, attribution policy and required Android CI enforcement remain in this branch's implementation commit `48cfc6b5a23cb6fbbae5ff450e9d4cffa79ef6df`. This snapshot and benchmark refresh are the only changes after the source commit. The physical-device evidence validator remains present in the Android CI workflow.
+
+
+## GHif recording upload integration refresh — 2026-12-15T13:11:00+04:00
+
+- The Android app-layer recording uploader and transcript result UI are being delivered in the current #243 implementation PR. The adapter remains outside the provider-neutral recording SDK; standalone/offline operation remains supported.
+- The first implementation PR #304 demonstrated passing Android unit and emulator UI suites on API 24, 26, and 35, but its aggregate required checks failed because its history contained an unsupported `merge(test):` commit subject and its benchmark context snapshot was stale. The implementation is being carried to a clean single-commit branch with the benchmark source pin and context snapshot refreshed against the current protected main SHA.
+- No live GHif deployment, real-user account, or cross-repository E2E acceptance is claimed by Android unit/emulator tests. Real backend acceptance remains GHif #310; Android must call only the stable versioned GHif API.
+
+More than 30 minutes have elapsed since capture; refresh this snapshot and benchmark source pin before any subsequent foundation changes are accepted.
