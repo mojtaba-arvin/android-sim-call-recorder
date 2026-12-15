@@ -46,7 +46,7 @@ class GhifRecordingUploaderTest {
             assertEquals(2, api.partCalls[2])
             assertEquals(1, api.partCalls[3])
             assertEquals(1, api.finalizeCount)
-            assertEquals(api.recordingId, stateStore.read(api.expectedSha256)?.recordingId)
+            assertEquals(api.recordingId, stateStore.read(fileHash)?.recordingId)
         } finally {
             file.delete()
             stateStore.remove(fileHash)
