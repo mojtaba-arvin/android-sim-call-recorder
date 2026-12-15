@@ -2,9 +2,9 @@ package com.mojtaba.simcallrecorder.ghif
 
 import android.net.Uri
 import android.os.SystemClock
-import androidx.compose.ui.test.fetchSemanticsNodes
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -95,9 +95,9 @@ class GhifLocalProductE2ETest {
             composeRule.onAllNodesWithText("Transcript (", substring = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        assertTrue(composeRule.onNodeWithText("Signed in to Ghif").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onNodeWithText("Upload WAV recording").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onNodeWithText("Processing state: completed").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onNodeWithText(requireNotNull(transcript), substring = true).fetchSemanticsNodes().isNotEmpty())
+        composeRule.onNodeWithText("Signed in to Ghif").assertIsDisplayed()
+        composeRule.onNodeWithText("Upload WAV recording").assertIsDisplayed()
+        composeRule.onNodeWithText("Processing state: completed").assertIsDisplayed()
+        composeRule.onNodeWithText(requireNotNull(transcript), substring = true).assertIsDisplayed()
     }
 }
