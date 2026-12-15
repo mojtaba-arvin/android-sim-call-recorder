@@ -38,7 +38,13 @@ class GhifLocalProductE2ETest {
             requireNotNull(context.getExternalFilesDir(null)),
             "ghif-local-sample.wav",
         )
-        assertTrue("The real WAV fixture must be staged in app-specific external storage", recordingFile.isFile)
+        if (!recordingFile.isFile) {
+            val testContext = InstrumentationRegistry.getInstrumentation().context
+            testContext.assets.open("ghif-local-sample.wav").use { input ->
+                recordingFile.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        assertTrue("The real WAV fixture must be copied into app-specific external storage", recordingFile.isFile)
         assertTrue("The WAV fixture must contain audio bytes", recordingFile.length() > 16)
 
         val integration = GhifIntegrationImpl(context)
