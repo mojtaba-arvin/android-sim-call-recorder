@@ -8,7 +8,7 @@ on:
     paths:
       - "app/src/ghif/**"
       - "app/src/ghifLocal/**"
-      - "app/src/androidTest/**"
+      - "app/src/androidTestGhifLocal/**"
       - "app/build.gradle.kts"
       - "scripts/ci/run-ghif-product-e2e.sh"
       - ".github/workflows/ghif-product-e2e.yml"
@@ -75,7 +75,7 @@ jobs:
       - name: Stage WAV as an instrumentation-only asset
         run: |
           mkdir -p app/src/androidTest/assets
-          cp "$RUNNER_TEMP/ghif-local-sample.wav" app/src/androidTest/assets/ghif-local-sample.wav
+          cp "$RUNNER_TEMP/ghif-local-sample.wav" app/src/androidTestGhifLocal/assets/ghif-local-sample.wav
 
       - name: Run native Android Emulator upload and transcript UI E2E
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
