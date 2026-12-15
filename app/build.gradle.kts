@@ -270,6 +270,19 @@ android {
             manifestPlaceholders["ghifClientId"] = ghifClientId?.trim().orEmpty()
             manifestPlaceholders["ghifUsesCleartextTraffic"] = (ghifApiBaseUrl?.trim()?.startsWith("http://") == true).toString()
         }
+        create("ghifLocal") {
+            dimension = "distribution"
+            applicationIdSuffix = ".ghiflocal"
+            versionNameSuffix = "-ghif-local"
+            manifestPlaceholders["appLabel"] = "Ghif Local"
+            manifestPlaceholders["appIcon"] = "@drawable/ic_launcher"
+            manifestPlaceholders["ghifApiBaseUrl"] = "http://10.0.2.2:8080"
+            manifestPlaceholders["ghifClientId"] = "ghif-android-local"
+            manifestPlaceholders["ghifUsesCleartextTraffic"] = "true"
+            resValue("color", "brand_primary", "#374151")
+            resValue("color", "brand_on_primary", "#FFFFFF")
+            resValue("color", "brand_secondary", "#0F766E")
+        }
     }
 
     if (ghifBrandResDir != null) {
@@ -330,13 +343,17 @@ android {
             kotlin.directories += "src/testGhif/java"
             resources.srcDir("src/testGhif/resources")
         }
+        getByName("ghifLocal") {
+            manifest.srcFile("src/ghif/AndroidManifest.xml")
+            kotlin.directories += "src/ghif/java"
+        }
     }
 }
 
-// Any Ghif variant must prove that its real, owner-supplied identity and assets exist.
-// The standalone variant remains buildable without any Ghif properties.
+// Production Ghif variants require owner-supplied identity and assets.
+// Ghif Local is a separate, non-distributable debug flavor with an explicit local API endpoint.
 tasks.configureEach {
-    if (name.startsWith("preGhif")) {
+    if (name.startsWith("preGhif") && !name.startsWith("preGhifLocal")) {
         dependsOn(verifyGhifBrandInputs)
     }
     if (
