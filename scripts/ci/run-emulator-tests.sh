@@ -120,14 +120,15 @@ if [[ "$test_exit_code" -eq 0 ]]; then
     echo "Unable to reinstall the debug APK before process-death tests." >> "$test_log"
     test_exit_code=1
   else
-    printf '%s\n' "$install_output" >> "$test_log"
-  elif ! timeout 10 adb shell pm path com.mojtaba.simcallrecorder >/dev/null 2>&1; then
-    echo "Debug APK installation did not produce the expected application package." >> "$test_log"
-    test_exit_code=1
-  elif bash -x scripts/run-process-death-emulator-tests.sh >> "$test_log" 2>&1; then
-    test_exit_code=0
-  else
-    test_exit_code=$?
+    printf '%s\\n' "$install_output" >> "$test_log"
+    if ! timeout 10 adb shell pm path com.mojtaba.simcallrecorder >/dev/null 2>&1; then
+      echo "Debug APK installation did not produce the expected application package." >> "$test_log"
+      test_exit_code=1
+    elif bash -x scripts/run-process-death-emulator-tests.sh >> "$test_log" 2>&1; then
+      test_exit_code=0
+    else
+      test_exit_code=$?
+    fi
   fi
 fi
 
