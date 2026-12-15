@@ -33,6 +33,7 @@ dependencyResolutionManagement {
                 includeGroupByRegex("org\\.junit(\\..*)?")
                 includeGroup("org.apiguardian")
                 includeGroup("org.opentest4j")
+                includeModule("org.jetbrains.kotlin", "kotlin-metadata-jvm")
             }
         }
         mavenCentral()
