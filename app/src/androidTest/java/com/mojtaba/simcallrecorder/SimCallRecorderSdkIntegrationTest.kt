@@ -55,8 +55,8 @@ class SimCallRecorderSdkIntegrationTest {
             .getInstrumentation().targetContext
         val activity = context.packageManager.getActivityInfo(
             android.content.ComponentName(
-                context.packageName,
-                "${context.packageName}.ProcessDeathHarnessActivity",
+                context,
+                ProcessDeathHarnessActivity::class.java,
             ),
             0,
         )
