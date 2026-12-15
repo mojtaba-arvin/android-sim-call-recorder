@@ -23,7 +23,7 @@ class GhifLocalProductE2ETest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    @Test(timeout = 360_000)
+    @Test(timeout = 360_000L)
     fun uploadsRealSpeechThroughGhifAndRendersTranscriptAfterClientRecreation() {
         val arguments = InstrumentationRegistry.getArguments()
         val challengeId = arguments.getString("ghifLocalChallengeId")
