@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           repository: mojtaba-arvin/voxpipe
-          ref: main
+          ref: fix/issue-474-local-faster-whisper-invalid-audio
           path: voxpipe
           persist-credentials: false
 
@@ -87,6 +87,13 @@ jobs:
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
           script: bash scripts/ci/run-ghif-product-e2e.sh
+
+      - name: Capture local worker diagnostics on failure
+        if: failure()
+        working-directory: ghif
+        run: |
+          docker compose --env-file .env.product.local -f compose.product.yaml ps -a
+          docker compose --env-file .env.product.local -f compose.product.yaml logs --no-color --tail=120 ghif-worker voxpipe-api voxpipe-worker voxpipe-workflow-worker || true
 
       - name: Upload Android instrumentation evidence
         if: always()
