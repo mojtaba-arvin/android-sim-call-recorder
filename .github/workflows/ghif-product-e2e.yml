@@ -1,0 +1,101 @@
+name: GHif local product E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/src/ghif/**"
+      - "app/src/ghifLocal/**"
+      - "app/src/androidTest/**"
+      - "app/build.gradle.kts"
+      - "scripts/ci/run-ghif-product-e2e.sh"
+      - ".github/workflows/ghif-product-e2e.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghif-local-product-e2e-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-android-product-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Android application
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+
+      - name: Checkout GHif product backend
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          repository: mojtaba-arvin/ghif
+          ref: main
+          path: ghif
+          persist-credentials: false
+
+      - name: Checkout VoxPipe processing engine
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          repository: mojtaba-arvin/voxpipe
+          ref: main
+          path: voxpipe
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.11"
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+
+      - name: Start integrated GHif and VoxPipe backend
+        working-directory: ghif
+        run: python3 scripts/product_dev.py up
+
+      - name: Generate real speech WAV with the VoxPipe image
+        working-directory: ghif
+        run: |
+          docker compose --env-file .env.product.local -f compose.product.yaml run --rm --no-deps --entrypoint espeak-ng voxpipe-workflow-worker --stdout "This is a native Android GHif and VoxPipe integration test. The transcript must be returned by GHif." > "$RUNNER_TEMP/ghif-local-sample.wav"
+          test -s "$RUNNER_TEMP/ghif-local-sample.wav"
+          echo "GHIF_LOCAL_WAV_PATH=$RUNNER_TEMP/ghif-local-sample.wav" >> "$GITHUB_ENV"
+
+      - name: Run native Android Emulator upload and transcript UI E2E
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          disable-animations: true
+          script: bash scripts/ci/run-ghif-product-e2e.sh
+
+      - name: Upload Android instrumentation evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ghif-local-product-android-e2e
+          path: |
+            app/build/reports/androidTests/connected/
+            app/build/outputs/androidTest-results/connected/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Destroy disposable local product stack
+        if: always()
+        working-directory: ghif
+        run: python3 scripts/product_dev.py reset || true
