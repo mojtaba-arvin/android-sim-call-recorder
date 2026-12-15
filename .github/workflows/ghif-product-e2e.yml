@@ -86,7 +86,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
-          disable-linux-hw-accel: false
+          disable-linux-hw-accel: true
           emulator-boot-timeout: 900
           script: bash scripts/ci/run-ghif-product-e2e.sh
 
