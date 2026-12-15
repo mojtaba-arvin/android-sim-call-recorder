@@ -4,6 +4,14 @@ set -uo pipefail
 mkdir -p app/build/reports/emulator
 test_log="app/build/reports/emulator/connected-tests.log"
 adb_timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
+run_marker=""
+if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
+  run_marker="app/build/reports/emulator/connected-suite-complete-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
+  if [[ -f "$run_marker" ]]; then
+    echo "Connected emulator suite already completed for this workflow attempt; skipping duplicate runner invocation."
+    exit 0
+  fi
+fi
 
 if [[ ! "$adb_timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
   echo "Invalid ADB preflight timeout; expected a positive integer number of seconds." >&2
@@ -121,6 +129,9 @@ if [[ "$test_exit_code" -eq 0 ]]; then
 fi
 
 cat "$test_log"
+if [[ "$test_exit_code" -eq 0 && -n "$run_marker" ]]; then
+  touch "$run_marker"
+fi
 timeout 10 adb logcat -d -t 5000 > app/build/reports/emulator/logcat.txt || true
 timeout 10 adb shell dumpsys activity services > app/build/reports/emulator/services.txt || true
 timeout 10 adb shell dumpsys audio > app/build/reports/emulator/audio.txt || true
