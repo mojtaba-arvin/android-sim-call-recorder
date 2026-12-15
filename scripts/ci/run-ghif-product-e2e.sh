@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "\${GHIF_LOCAL_WAV_PATH:?GHIF_LOCAL_WAV_PATH must point to the generated real speech WAV}"
-
 APP_ID="com.mojtaba.simcallrecorder.ghiflocal"
 LOCAL_PHONE="+12025550126"
 
 adb wait-for-device
-adb shell mkdir -p "/sdcard/Android/data/\${APP_ID}/files"
-adb push "$GHIF_LOCAL_WAV_PATH" "/sdcard/Android/data/\${APP_ID}/files/ghif-local-sample.wav" >/dev/null
 
 ROOT="$PWD"
 AUTH_PAYLOAD="$(
@@ -32,5 +28,5 @@ unset AUTH_PAYLOAD
 echo "::add-mask::$OTP"
 
 ./gradlew --no-daemon :app:connectedGhifLocalDebugAndroidTest \
-  "-Pandroid.testInstrumentationRunnerArguments.ghifLocalChallengeId=\${CHALLENGE_ID}" \
-  "-Pandroid.testInstrumentationRunnerArguments.ghifLocalOtp=\${OTP}"
+  "-Pandroid.testInstrumentationRunnerArguments.ghifLocalChallengeId=${CHALLENGE_ID}" \
+  "-Pandroid.testInstrumentationRunnerArguments.ghifLocalOtp=${OTP}"
