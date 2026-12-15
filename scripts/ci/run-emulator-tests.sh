@@ -3,6 +3,7 @@ set -uo pipefail
 
 mkdir -p app/build/reports/emulator
 test_log="app/build/reports/emulator/connected-tests.log"
+ghif_test_log="app/build/reports/emulator/ghif-local-connected-tests.log"
 adb_timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
 run_marker=""
 if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
@@ -111,6 +112,28 @@ if [[ "$test_exit_code" -eq 0 ]]; then
 fi
 
 if [[ "$test_exit_code" -eq 0 ]]; then
+  echo "==> Starting Ghif Local connected instrumentation"
+  if run_gradle_with_maven_rate_limit_retry "$ghif_test_log" :app:connectedGhifLocalDebugAndroidTest; then
+    test_exit_code=0
+  else
+    test_exit_code=$?
+  fi
+fi
+
+if [[ "$test_exit_code" -eq 0 ]]; then
+  echo "==> Re-establishing ADB after Ghif Local instrumentation tests"
+  if ! timeout 30 adb start-server; then
+    echo "ADB server could not be restarted after Ghif Local instrumentation tests." >> "$test_log"
+    adb_diagnostics >> "$test_log" 2>&1
+    test_exit_code=1
+  elif ! timeout 120 adb wait-for-device; then
+    echo "Emulator did not reconnect through ADB after Ghif Local instrumentation tests." >> "$test_log"
+    adb_diagnostics >> "$test_log" 2>&1
+    test_exit_code=1
+  fi
+fi
+
+if [[ "$test_exit_code" -eq 0 ]]; then
   apk="app/build/outputs/apk/standalone/debug/app-standalone-debug.apk"
   if [[ ! -s "$apk" ]]; then
     echo "Debug APK is missing after connected instrumentation tests." >> "$test_log"
@@ -133,6 +156,7 @@ if [[ "$test_exit_code" -eq 0 ]]; then
 fi
 
 cat "$test_log"
+if [[ -f "$ghif_test_log" ]]; then cat "$ghif_test_log"; fi
 if [[ "$test_exit_code" -eq 0 && -n "$run_marker" ]]; then
   touch "$run_marker"
 fi
