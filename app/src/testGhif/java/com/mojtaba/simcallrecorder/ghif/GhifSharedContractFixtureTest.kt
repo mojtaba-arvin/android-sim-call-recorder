@@ -237,6 +237,8 @@ class GhifSharedContractFixtureTest {
         val recordingId = "00000000-0000-4000-8000-000000000011"
         val completed = fixture("recording-processing-result-completed-response")
         val pending = fixture("recording-processing-result-pending-response")
+        completed.getJSONObject("body").put("recording_id", recordingId)
+        pending.getJSONObject("body").put("recording_id", recordingId)
         val factory = RecordingFactory(reply(completed), reply(pending))
         val api = GhifApiClient("https://api.example.test", factory)
 
