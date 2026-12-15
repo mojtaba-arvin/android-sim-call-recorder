@@ -2,7 +2,7 @@ name: GHif local product E2E
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches:
       - main
     paths:
@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           repository: mojtaba-arvin/ghif
-          ref: main
+          ref: fix/issue-310-product-stack
           path: ghif
           persist-credentials: false
 
@@ -74,7 +74,7 @@ jobs:
 
       - name: Stage WAV as an instrumentation-only asset
         run: |
-          mkdir -p app/src/androidTest/assets
+          mkdir -p app/src/androidTestGhifLocal/assets
           cp "$RUNNER_TEMP/ghif-local-sample.wav" app/src/androidTestGhifLocal/assets/ghif-local-sample.wav
 
       - name: Run native Android Emulator upload and transcript UI E2E
