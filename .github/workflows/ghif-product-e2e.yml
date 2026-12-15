@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           repository: mojtaba-arvin/voxpipe
-          ref: fix/issue-474-faster-whisper-stage-diagnostics
+          ref: main
           path: voxpipe
           persist-credentials: false
 
