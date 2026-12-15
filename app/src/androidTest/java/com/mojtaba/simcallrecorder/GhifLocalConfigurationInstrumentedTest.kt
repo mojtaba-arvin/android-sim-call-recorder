@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -13,6 +14,7 @@ import org.junit.runner.RunWith
 class GhifLocalConfigurationInstrumentedTest {
     @Test
     fun localFlavorUsesOnlyTheEmulatorGatewayAndLocalIdentity() {
+        assumeTrue("This configuration probe belongs to the Ghif Local flavor.", BuildConfig.FLAVOR == "ghifLocal")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val applicationInfo = context.packageManager.getApplicationInfo(
             context.packageName,
