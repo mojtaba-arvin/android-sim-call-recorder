@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_ID="com.mojtaba.simcallrecorder.ghiflocal"
 LOCAL_PHONE="+12025550126"
 
 adb wait-for-device
