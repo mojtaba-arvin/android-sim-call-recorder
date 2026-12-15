@@ -56,7 +56,7 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         return requireAuth().inspectSession()
     }
 
-    fun uploadRecording(uri: Uri): GhifRecording {
+    internal fun uploadRecording(uri: Uri): GhifRecording {
         val file = copyRecordingToPrivateQueue(uri)
         val durationMs = recordingDurationMs(file)
         return try {
@@ -78,10 +78,10 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
 
     fun lastRecordingId(): String? = preferences.getString(LAST_RECORDING_ID, null)
 
-    fun recordingProcessingStatus(recordingId: String): GhifRecordingProcessingStatus =
+    internal fun recordingProcessingStatus(recordingId: String): GhifRecordingProcessingStatus =
         withRecordingAccess { requireApi().getRecordingProcessingStatus(it, recordingId) }
 
-    fun recordingProcessingResult(recordingId: String): GhifRecordingProcessingResult =
+    internal fun recordingProcessingResult(recordingId: String): GhifRecordingProcessingResult =
         withRecordingAccess { requireApi().getRecordingProcessingResult(it, recordingId) }
 
     private fun <T> withRecordingAccess(action: (String) -> T): T {
