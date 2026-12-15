@@ -211,8 +211,9 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         if (apiBaseUrl.isNotBlank()) {
             val httpsUrlPattern =
                 Regex("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?(?:/[^?#]*)?$")
-            if (!apiBaseUrl.matches(httpsUrlPattern)) {
-                errors += "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment."
+            val localEmulatorHttpPattern = Regex("^http://10\\.0\\.2\\.2:8080(?:/[^?#]*)?$")
+            if (!apiBaseUrl.matches(httpsUrlPattern) && !apiBaseUrl.matches(localEmulatorHttpPattern)) {
+                errors += "ghifApiBaseUrl must be HTTPS, except for the Android emulator host gateway http://10.0.2.2:8080 in debug builds."
             }
             if (!clientId.matches(Regex("^[A-Za-z0-9._:-]{1,128}$"))) {
                 errors += "ghifClientId must be a public identifier of 1–128 safe characters."
@@ -383,4 +384,15 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
+}
+
+
+if (ghifApiBaseUrl?.trim()?.startsWith("http://") == true) {
+    tasks.configureEach {
+        if (name.contains("release", ignoreCase = true)) {
+            doFirst {
+                throw GradleException("Local HTTP GHif API endpoints are permitted only for debug builds.")
+            }
+        }
+    }
 }
