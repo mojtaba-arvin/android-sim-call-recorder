@@ -103,7 +103,7 @@ class GhifLocalProductE2ETest {
             for (word in listOf("hello", "world", "local", "speech", "test")) {
                 composeRule.onNodeWithText(word, substring = true).assertExists()
             }
-            composeRule.onNodeWithText("Processing: completed", substring = true).assertExists()
+            composeRule.onNodeWithText("Processing state: completed", substring = true).assertExists()
             assertTrue(transcript.isNotBlank())
             println("GHIF_ANDROID_PRODUCT_E2E_PASSED")
         } finally {
