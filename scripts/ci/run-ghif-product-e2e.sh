@@ -29,6 +29,8 @@ CHALLENGE_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["chal
 OTP="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["otp"])' "$AUTH_PAYLOAD")"
 unset AUTH_PAYLOAD
 echo "::add-mask::$OTP"
+echo "::add-mask::$CHALLENGE_ID"
+echo "::add-mask::$LOCAL_PHONE"
 
 (
   cd "$GHIF_ROOT"
