@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LOCAL_PHONE="+12025550126"
+LOCAL_PHONE="+12025550123"
 SPOKEN_TEXT="Hello world. This is a local speech test. Please transcribe this audio. Hello world."
 ROOT="$PWD"
 GHIF_ROOT="$ROOT/ghif"
