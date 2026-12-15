@@ -2,12 +2,16 @@
 set -euo pipefail
 
 LOCAL_PHONE="+12025550126"
+SPOKEN_TEXT="Hello world. This is a local speech test. Please transcribe this audio. Hello world."
+ROOT="$PWD"
+GHIF_ROOT="$ROOT/ghif"
+AUDIO_PATH="${RUNNER_TEMP:-/tmp}/ghif-android-local-sample.wav"
+DEVICE_AUDIO_PATH="/sdcard/Android/data/com.mojtaba.simcallrecorder.ghiflocal/files/ghif-local-sample.wav"
 
 adb wait-for-device
 
-ROOT="$PWD"
 AUTH_PAYLOAD="$(
-  cd "$ROOT/ghif"
+  cd "$GHIF_ROOT"
   GHIF_LOCAL_PHONE="$LOCAL_PHONE" python3 - <<'PY'
 import json
 import os
@@ -25,6 +29,20 @@ CHALLENGE_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["chal
 OTP="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["otp"])' "$AUTH_PAYLOAD")"
 unset AUTH_PAYLOAD
 echo "::add-mask::$OTP"
+
+(
+  cd "$GHIF_ROOT"
+  docker compose --env-file .env.product.local -f compose.product.yaml exec -T voxpipe-workflow-worker \
+    sh -ec 'espeak-ng --stdout "$1" | ffmpeg -hide_banner -loglevel error -y -i pipe:0 -ar 16000 -ac 1 -c:a pcm_s16le /tmp/ghif-android-local-sample.wav' \
+    sh "$SPOKEN_TEXT"
+  docker compose --env-file .env.product.local -f compose.product.yaml cp \
+    voxpipe-workflow-worker:/tmp/ghif-android-local-sample.wav "$AUDIO_PATH"
+)
+
+test -s "$AUDIO_PATH"
+./gradlew --no-daemon :app:installGhifLocalDebug
+adb shell mkdir -p "$(dirname "$DEVICE_AUDIO_PATH")"
+adb push "$AUDIO_PATH" "$DEVICE_AUDIO_PATH"
 
 ./gradlew --no-daemon :app:connectedGhifLocalDebugAndroidTest \
   "-Pandroid.testInstrumentationRunnerArguments.ghifLocalChallengeId=${CHALLENGE_ID}" \
