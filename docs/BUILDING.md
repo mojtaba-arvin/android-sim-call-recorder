@@ -106,7 +106,7 @@ Pass the required, non-secret inputs as Gradle properties:
 - `ghifBrandSha256`: the profile's lowercase SHA-256 digest over the exact ZIP file bytes before extraction.
 - `ghifBrandResourceDirectory`: the profile's `assets.android.resourceDirectory` path inside the ZIP.
 - `ghifBrandResDir`: the extracted resource directory. The build verifies its complete file set and contents against the verified archive before packaging; it must contain `mipmap-anydpi-v26/ic_launcher.xml` plus a density-specific `mipmap-*/ic_launcher` fallback and all referenced resources.
-- Optional public runtime configuration: supply `ghifApiBaseUrl` and `ghifClientId` together or omit both. The URL must be HTTPS without embedded credentials, query or fragment; the client ID is public and limited to 128 safe characters. These values are packaged as app manifest metadata, never as secrets.
+- Optional public runtime configuration for the production `ghif` flavor: supply `ghifApiBaseUrl` and `ghifClientId` together or omit both. Non-local endpoints must use HTTPS without embedded credentials, query or fragment. The separate `ghifLocal` flavor is the supported emulator path; it uses the host gateway `http://10.0.2.2:8080`, a clearly local app ID suffix and label, and no production branding assets. It is debug-only and its release variant is disabled. Public client IDs are limited to 128 safe characters; none of these values is a secret.
 
 Example with illustrative values (replace these with owner-approved identity and assets):
 
@@ -131,14 +131,21 @@ The Ghif variant fails closed when any required identity, palette or adaptive/le
 
 ## Ghif authentication and device adapter (stable v1 contract)
 
-The optional `ghif` host flavor contains an HTTP adapter for stable Ghif Mobile Client API `1.0.0`, pinned to immutable Ghif source commit `bd7773158754db477eca896da1f47b0eb8ffbf02` (`docs/contracts/MOBILE_CLIENT_API_V1.yaml`, source blob `d0977ef383bbe64ef1f05dffcda037e000472637`). The shared fixture is mirrored from the same Ghif commit (`tests/fixtures/mobile-client-api-v1.json`, source blob `9868f0ac54e618cd061631be006cf63d4c6deb99`):
-- OTP challenge/verification, refresh-token rotation, session inspection/logout, and owner-scoped device register/list/revoke.
-- The API client requires HTTPS, disables redirects, bounds response sizes, does not automatically retry OTP/refresh requests, and never logs phone numbers or tokens.
+The optional `ghif` host flavor contains an HTTP adapter for stable Ghif Mobile Client API `1.0.0`, pinned to immutable Ghif source commit `615e84122ec9cdcd788097c3677f2c48e50204a5` (`docs/contracts/MOBILE_CLIENT_API_V1.yaml`, source blob `982aafce8cfd4b8566c0c32f4d439de5adb6f66f`). The shared fixture is mirrored from the same Ghif commit (`tests/fixtures/mobile-client-api-v1.json`, source blob `b01dc58902f86d703d39277defa3ec79b204323b`):
+- OTP challenge/verification, refresh-token rotation, session inspection/logout, owner-scoped device register/list/revoke, resumable checksummed recording uploads, processing status, and transcript result retrieval.
+- The API client requires HTTPS except for the Android Emulator host gateway in debug builds, disables redirects, bounds response sizes, does not automatically retry OTP/refresh requests, and never logs phone numbers or tokens.
 - Refresh/access tokens are encrypted with an Android Keystore AES-GCM key before SharedPreferences persistence. A random app-installation UUID is used as `client_device_id`; hardware identifiers are never read.
 - Only the Ghif flavor declares `INTERNET`; standalone remains offline and the recording SDK remains network/provider neutral.
-- The auth/device adapter is intentionally not wired into product UI or enabled by default. The contract is stable, but runtime use remains disabled until a qualified API deployment passes conformance and the owner explicitly approves product UI activation.
+- The `ghif` and `ghifLocal` flavors share the same Ghif sign-in, device/session, recording upload, processing status and transcript result UI. `ghifLocal` is a non-distributable debug flavor that uses a local-only application ID suffix, the `Ghif Local` label, neutral local colors, and `http://10.0.2.2:8080`; it requires no production brand archive or production identifier. Install it with `./gradlew --no-daemon :app:installGhifLocalDebug`. The standalone flavor remains offline.
 - The same Ghif host flavor contains a draft-only telemetry adapter for Ghif #175 contract `1.0.0-draft.1`. It provides a fixed event allowlist, a durable 500-event/1 MiB/7-day queue, batches of at most 50 events/64 KiB, account-session binding, and bounded retry capped at 15 minutes. Its explicit opt-in defaults to disabled; no UI or background scheduler activates it.
 - Telemetry queue overflow may discard only the oldest telemetry events and increments a local drop count. Logout attempts a final flush and then discards anything remaining; account changes never reattribute queued events. Telemetry never blocks recording or local media workflows.
 - Push-token registration/delivery remains unimplemented because Ghif has not published a client API contract. `push_permission_changed` reports OS permission state only.
 - CI uses fake HTTP responses, a Robolectric-backed local queue and the stable shared auth/device fixture pinned above. This proves local adapter/schema behavior only, not live Ghif interoperability, production telemetry activation or SMS delivery.
 - CI compiles `app/src/ghif/java` and `app/src/testGhif` only as additional sources of the `testStandalone` unit-test compilation, then asserts the `GhifTelemetryTest` XML report exists. These sources are not included in the standalone APK; no Ghif product variant is built and no owner-only brand/archive validation is bypassed.
+
+
+## Local GHif simulator endpoint
+
+The local product Compose stack publishes GHif on `127.0.0.1:8080`. Android Emulator reaches the host through `10.0.2.2`; build the native Ghif flavor with `./gradlew assembleGhifDebug -PghifApiBaseUrl=http://10.0.2.2:8080`.
+
+Debug cleartext networking is restricted to emulator/loopback hosts by the debug-only network security configuration. Release builds still require HTTPS. The app uploads WAV recordings only through GHif's versioned API and reads processing results from GHif; it does not connect to VoxPipe.

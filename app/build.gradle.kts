@@ -211,8 +211,9 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         if (apiBaseUrl.isNotBlank()) {
             val httpsUrlPattern =
                 Regex("^https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?(?:/[^?#]*)?$")
-            if (!apiBaseUrl.matches(httpsUrlPattern)) {
-                errors += "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment."
+            val localEmulatorHttpPattern = Regex("^http://10\\.0\\.2\\.2:8080(?:/[^?#]*)?$")
+            if (!apiBaseUrl.matches(httpsUrlPattern) && !apiBaseUrl.matches(localEmulatorHttpPattern)) {
+                errors += "ghifApiBaseUrl must be HTTPS, except for the Android emulator host gateway http://10.0.2.2:8080 in debug builds."
             }
             if (!clientId.matches(Regex("^[A-Za-z0-9._:-]{1,128}$"))) {
                 errors += "ghifClientId must be a public identifier of 1–128 safe characters."
@@ -267,6 +268,20 @@ android {
             ghifBrandSecondary?.trim()?.takeIf(String::isNotBlank)?.let { resValue("color", "brand_secondary", it) }
             manifestPlaceholders["ghifApiBaseUrl"] = ghifApiBaseUrl?.trim().orEmpty()
             manifestPlaceholders["ghifClientId"] = ghifClientId?.trim().orEmpty()
+            manifestPlaceholders["ghifUsesCleartextTraffic"] = (ghifApiBaseUrl?.trim()?.startsWith("http://") == true).toString()
+        }
+        create("ghifLocal") {
+            dimension = "distribution"
+            applicationIdSuffix = ".ghiflocal"
+            versionNameSuffix = "-ghif-local"
+            manifestPlaceholders["appLabel"] = "Ghif Local"
+            manifestPlaceholders["appIcon"] = "@drawable/ic_launcher"
+            manifestPlaceholders["ghifApiBaseUrl"] = "http://10.0.2.2:8080"
+            manifestPlaceholders["ghifClientId"] = "ghif-android-local"
+            manifestPlaceholders["ghifUsesCleartextTraffic"] = "true"
+            resValue("color", "brand_primary", "#374151")
+            resValue("color", "brand_on_primary", "#FFFFFF")
+            resValue("color", "brand_secondary", "#0F766E")
         }
     }
 
@@ -293,6 +308,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
         resValues = true
     }
@@ -327,13 +343,23 @@ android {
             kotlin.directories += "src/testGhif/java"
             resources.srcDir("src/testGhif/resources")
         }
+        getByName("ghifLocal") {
+            manifest.srcFile("src/ghif/AndroidManifest.xml")
+            kotlin.directories += "src/ghif/java"
+        }
     }
 }
 
-// Any Ghif variant must prove that its real, owner-supplied identity and assets exist.
-// The standalone variant remains buildable without any Ghif properties.
+androidComponents.beforeVariants { variantBuilder ->
+    if (variantBuilder.name == "ghifLocalRelease") {
+        variantBuilder.enable = false
+    }
+}
+
+// Production Ghif variants require owner-supplied identity and assets.
+// Ghif Local is a separate, non-distributable debug flavor with an explicit local API endpoint.
 tasks.configureEach {
-    if (name.startsWith("preGhif")) {
+    if (name.startsWith("preGhif") && !name.startsWith("preGhifLocal")) {
         dependsOn(verifyGhifBrandInputs)
     }
     if (
@@ -382,4 +408,15 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
+}
+
+
+if (ghifApiBaseUrl?.trim()?.startsWith("http://") == true) {
+    tasks.configureEach {
+        if (name.contains("release", ignoreCase = true)) {
+            doFirst {
+                throw GradleException("Local HTTP GHif API endpoints are permitted only for debug builds.")
+            }
+        }
+    }
 }
