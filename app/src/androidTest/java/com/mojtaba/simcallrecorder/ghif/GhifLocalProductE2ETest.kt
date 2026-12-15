@@ -79,7 +79,7 @@ class GhifLocalProductE2ETest {
                 }
                 if (result.state == "failed" || result.state == "cancelled") {
                     throw AssertionError(
-                        "GHif reported terminal state \${result.state} for the real local VoxPipe job",
+                        "GHif reported terminal state ${result.state} for the real local VoxPipe job",
                     )
                 }
             }
