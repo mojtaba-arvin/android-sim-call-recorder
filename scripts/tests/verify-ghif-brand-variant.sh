@@ -113,7 +113,7 @@ grep -F "GHIF_BRAND_INPUTS_INVALID" "$invalid_inputs_log"
 grep -F "ghifApplicationId must be a valid Android application ID." "$invalid_inputs_log"
 grep -F "ghifAppName must be a non-empty display name of at most 30 printable characters without surrounding whitespace." "$invalid_inputs_log"
 grep -F "ghifBrandPrimary must be an #RRGGBB color." "$invalid_inputs_log"
-grep -F "ghifApiBaseUrl must be an HTTPS URL without embedded credentials, query or fragment." "$invalid_inputs_log"
+grep -F "ghifApiBaseUrl must be HTTPS, except for the Android emulator host gateway http://10.0.2.2:8080 in debug builds." "$invalid_inputs_log"
 
 archive_digest_log="$temporary_directory/archive-digest.log"
 if ./gradlew --no-daemon --console=plain \
