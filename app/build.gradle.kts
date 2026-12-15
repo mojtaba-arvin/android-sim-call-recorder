@@ -350,6 +350,12 @@ android {
     }
 }
 
+androidComponents.beforeVariants { variantBuilder ->
+    if (variantBuilder.name == "ghifLocalRelease") {
+        variantBuilder.enable = false
+    }
+}
+
 // Production Ghif variants require owner-supplied identity and assets.
 // Ghif Local is a separate, non-distributable debug flavor with an explicit local API endpoint.
 tasks.configureEach {
