@@ -1,9 +1,9 @@
-# Exact context refresh — 2026-12-14T12:03:56Z
+# Exact context refresh — 2026-12-15T13:21:00+04:00
 
-**Captured at:** `2026-12-14T12:03:56Z`  
+**Captured at:** `2026-12-15T13:21:00+04:00`  
 **Source branch:** `main`  
-**Source HEAD:** `7080fb89fe74520769d7a02a4819a07c86837c46`  
-**Integrated main HEAD:** `7080fb89fe74520769d7a02a4819a07c86837c46`
+**Source HEAD:** `16d86c3079ee74e172f22faccb0c342bf450020a`  
+**Integrated main HEAD:** `16d86c3079ee74e172f22faccb0c342bf450020a`
 
 ## Current repository and delivery state
 
@@ -1157,3 +1157,13 @@ A3.1 benchmark cases, A3.2 task evaluator, A3.3 evidence validator, and A3.4 adv
 ## #80 final mainline synchronization — 2026-11-30T13:14:00Z
 
 Main now includes A3.1–A3.4, A3.6 and the A3.5 regression runner PR work as of `eb5e6c593ce508771e8924bcf0e1b400443cbfa5`. The commit identity validator, attribution policy and required Android CI enforcement remain in this branch's implementation commit `48cfc6b5a23cb6fbbae5ff450e9d4cffa79ef6df`. This snapshot and benchmark refresh are the only changes after the source commit. The physical-device evidence validator remains present in the Android CI workflow.
+
+
+## GHif native recording integration refresh — 2026-12-15T13:21:00+04:00
+
+- Android PR [#303](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/303) merged the native WAV upload and transcript-result UI into protected `main` at `16d86c3079ee74e172f22faccb0c342bf450020a`. The app uses the versioned Ghif Mobile Client API, durable idempotency keys, server part receipts, and restart-resumable uploads. VoxPipe remains an internal backend dependency and is not referenced by the Android client.
+- Exact-head Android CI and Agent System Contracts passed on PR head `15407d8e8d24c37d029957862dd053a74dfe6ab1` (runs [#49473186807](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49473186807) and [#49473186695](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49473186695)). Main Android CI run [#49474860336](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49474860336) passed after merge; Agent System Contracts run [#49474860316](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49474860316) correctly rejected the stale context/benchmark source pin and is the reason for this snapshot-only refresh.
+- A later duplicate PR #304 contains the same implementation tree as merged PR #303 and must not be merged or treated as additional functionality. Its failed required gate is not a failure of the already-merged implementation.
+- Android emulator tests and contract fixtures do not establish live interoperability with a running GHif + VoxPipe stack. Cross-product mobile acceptance remains open until the GHif #310 real local VoxPipe E2E passes and a native Android run uploads audio to that stack and displays the resulting GHif transcript.
+
+More than 30 minutes have elapsed since capture; refresh this snapshot and benchmark source pin before any subsequent foundation changes are accepted.
