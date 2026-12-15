@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mojtaba.simcallrecorder.OptionalGhifIntegrationFactory
 import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -48,7 +49,8 @@ class GhifLocalProductE2ETest {
         assertTrue("The real local VoxPipe WAV fixture was not staged on the emulator.", audioFile.isFile)
         assertTrue("The staged WAV fixture is empty.", audioFile.length() > 16L)
 
-        val integration = GhifIntegrationImpl(context)
+        val integration = OptionalGhifIntegrationFactory.create(context) as? GhifIntegrationImpl
+            ?: throw AssertionError("The ghifLocal application flavor did not load its native GHif integration.")
         assertTrue("The ghifLocal app flavor is not configured with the GHif API.", integration.isConfigured)
 
         try {
