@@ -105,6 +105,8 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Keep Hilt's metadata reader aligned with the Kotlin compiler (google/dagger#5190).
+    ksp(libs.kotlin.metadata.jvm)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
