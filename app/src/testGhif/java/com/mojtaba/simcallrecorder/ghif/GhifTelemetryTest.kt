@@ -17,17 +17,19 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 /**
  * The positive batch is copied byte-for-byte from
- * mojtaba-arvin/ghif@930abed3b3a17a2878c1146c93fa97fa28e0d9cd:
+ * mojtaba-arvin/ghif@80f78050beb83106b81dbf93b3643e326742db3c:
  * tests/fixtures/mobile-telemetry-v1/valid-batch.json
  * (blob c28fce5b3cb474f5422d3036f2114df41a52bd94).
- * Its schema is MOBILE_TELEMETRY_EVENT_V1.schema.json
- * (blob 5477be0fd50f87e1498964d9ffa493d2994fbd2a).
+ * Stable contract version: 1.0.0. Exact OpenAPI/schema/fixture pins are
+ * recorded in mobile-telemetry-v1-contract-pin.json and checked below.
+ * Event schema blob: 5477be0fd50f87e1498964d9ffa493d2994fbd2a.
  */
 class GhifTelemetryTest {
     @Test
@@ -48,6 +50,102 @@ class GhifTelemetryTest {
         assertFalse(fixture.toString().contains("phone_number"))
         assertFalse(fixture.toString().contains("user_id"))
         assertFalse(fixture.toString().contains("device_id"))
+    }
+
+
+    @Test
+    fun stableV1PinAndSchemaMatchCanonicalGhifContract() {
+        val pin = resourceJson("/mobile-telemetry-v1-contract-pin.json")
+        assertEquals("1.0.0", pin.getString("contract_version"))
+        assertEquals("mojtaba-arvin/ghif", pin.getString("source_repository"))
+        assertEquals("80f78050beb83106b81dbf93b3643e326742db3c", pin.getString("source_commit"))
+        assertEquals("docs/contracts/MOBILE_TELEMETRY_V1.yaml", pin.getString("openapi_path"))
+        assertEquals("6dd91e023518b7799c9d2bc12e7f94a73290188e", pin.getString("openapi_blob_sha"))
+        assertEquals("docs/contracts/MOBILE_TELEMETRY_EVENT_V1.schema.json", pin.getString("event_schema_path"))
+        assertEquals("5477be0fd50f87e1498964d9ffa493d2994fbd2a", pin.getString("event_schema_blob_sha"))
+        assertEquals("tests/fixtures/mobile-telemetry-v1/valid-batch.json", pin.getString("valid_batch_fixture_path"))
+        assertEquals("c28fce5b3cb474f5422d3036f2114df41a52bd94", pin.getString("valid_batch_fixture_blob_sha"))
+        assertEquals("/v1/telemetry/events", pin.getString("endpoint_path"))
+        assertEquals(50, pin.getInt("max_events_per_batch"))
+        assertEquals(65_536, pin.getInt("max_body_bytes"))
+        assertFalse(pin.getBoolean("enabled_by_default"))
+
+        val schemaBytes = resourceBytes("/mobile-telemetry-v1-event-schema.json")
+        assertEquals(pin.getString("event_schema_blob_sha"), gitBlobSha(schemaBytes))
+        val fixtureBytes = resourceBytes("/mobile-telemetry-v1-valid-batch.json")
+        assertEquals(pin.getString("valid_batch_fixture_blob_sha"), gitBlobSha(fixtureBytes))
+
+        val definitions = JSONObject(String(schemaBytes, StandardCharsets.UTF_8)).getJSONObject("\$defs")
+        val expected = mapOf(
+            "AppOpenedEvent" to "app_opened",
+            "RecordingStartedEvent" to "recording_started",
+            "RecordingSavedEvent" to "recording_saved",
+            "RecordingFailedEvent" to "recording_failed",
+            "PushPermissionChangedEvent" to "push_permission_changed",
+        )
+        val eventDefinitions = definitions.keys().asSequence().filter { it.endsWith("Event") }.toSet()
+        assertEquals(expected.keys, eventDefinitions)
+
+        val batchProperties = definitions.getJSONObject("EventBatchRequest").getJSONObject("properties")
+        assertEquals(1, batchProperties.getJSONObject("schema_version").getInt("const"))
+        assertEquals(pin.getInt("max_events_per_batch"), batchProperties.getJSONObject("events").getInt("maxItems"))
+        assertEquals(
+            GhifTelemetryEvent.MAX_SEQUENCE,
+            definitions.getJSONObject("AppOpenedEvent")
+                .getJSONObject("properties").getJSONObject("sequence").getLong("maximum"),
+        )
+
+        expected.forEach { (definitionName, eventType) ->
+            val definition = definitions.getJSONObject(definitionName)
+            assertFalse(definition.getBoolean("additionalProperties"))
+            val requiredFields = definition.getJSONArray("required").stringValues().toSet()
+            val eventSchemaProperties = definition.getJSONObject("properties")
+            assertEquals(eventType, eventSchemaProperties.getJSONObject("event_type").getString("const"))
+            val propertiesSchema = eventSchemaProperties.getJSONObject("properties")
+            assertFalse(propertiesSchema.getBoolean("additionalProperties"))
+            val propertySchemas = propertiesSchema.getJSONObject("properties")
+            val propertyNames = propertySchemas.keys().asSequence().toSet()
+            val requiredProperties = propertiesSchema.getJSONArray("required").stringValues().toSet()
+            assertEquals(requiredProperties, propertyNames)
+            assertEquals(1, propertyNames.size)
+
+            val propertyName = propertyNames.single()
+            val allowedValues = propertySchemas.getJSONObject(propertyName).getJSONArray("enum").stringValues()
+            assertTrue(allowedValues.isNotEmpty())
+            allowedValues.forEach { allowedValue ->
+                val sample = eventForContract(eventType, propertyName, allowedValue)
+                val json = sample.toJson()
+                assertEquals(requiredFields, json.keys().asSequence().toSet())
+                assertEquals(requiredProperties, json.getJSONObject("properties").keys().asSequence().toSet())
+                assertEquals("android", json.getString("platform"))
+            }
+
+            val invalidValue = eventForContract(eventType, propertyName, "__invalid__")
+            assertThrows(IllegalArgumentException::class.java) { invalidValue.toJson() }
+            val valid = eventForContract(eventType, propertyName, allowedValues.first())
+            val extraProperty = valid.copy(
+                properties = JSONObject(valid.properties.toString()).put("unexpected", "value"),
+            )
+            assertThrows(IllegalArgumentException::class.java) { extraProperty.toJson() }
+            if ("operation_id" in requiredFields) {
+                assertThrows(IllegalArgumentException::class.java) { valid.copy(operationId = null).toJson() }
+            } else {
+                assertEquals(null, valid.operationId)
+            }
+        }
+    }
+
+    @Test
+    fun apiRejectsTelemetryBodyOverStableV1LimitBeforeNetwork() {
+        val factory = RecordingFactory()
+        val api = GhifApiClient("https://api.example.test", factory)
+        val longVersion = "1.2.3+" + "a".repeat(2_000)
+        val events = (1..50).map { event(it.toLong()).copy(appVersion = longVersion) }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            api.ingestTelemetry("access-token", events)
+        }
+        assertTrue(factory.connections.isEmpty())
     }
 
     @Test
@@ -248,6 +346,41 @@ class GhifTelemetryTest {
         )
         assertThrows(IllegalArgumentException::class.java) { unsafe.validate() }
     }
+
+
+    private fun resourceBytes(path: String): ByteArray =
+        checkNotNull(javaClass.getResourceAsStream(path)) { "Missing contract resource: $path" }
+            .use { it.readBytes() }
+
+    private fun resourceJson(path: String): JSONObject =
+        JSONObject(String(resourceBytes(path), StandardCharsets.UTF_8))
+
+    private fun gitBlobSha(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+        digest.update("blob ${bytes.size}\u0000".toByteArray(StandardCharsets.UTF_8))
+        return digest.digest(bytes).joinToString("") { byte ->
+            "%02x".format(byte.toInt() and 0xff)
+        }
+    }
+
+    private fun JSONArray.stringValues(): List<String> =
+        (0 until length()).map { getString(it) }
+
+    private fun eventForContract(eventType: String, propertyName: String, value: String): GhifTelemetryEvent =
+        GhifTelemetryEvent(
+            eventId = "7d64e8b0-2b44-4c8f-a5e1-4f4a0f2c1001",
+            sequence = 1,
+            eventType = eventType,
+            occurredAt = "2026-12-12T12:00:00Z",
+            appVersion = "1.2.3",
+            properties = JSONObject().put(propertyName, value),
+            operationId = if (eventType in setOf("recording_started", "recording_saved", "recording_failed")) {
+                "11111111-1111-4111-8111-111111111111"
+            } else {
+                null
+            },
+            queuedAtMs = NOW,
+        )
 
     private fun queue(): GhifTelemetryQueue {
         val context = RuntimeEnvironment.getApplication()

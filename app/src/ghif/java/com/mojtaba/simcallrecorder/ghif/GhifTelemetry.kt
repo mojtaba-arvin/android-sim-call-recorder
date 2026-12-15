@@ -33,7 +33,7 @@ internal interface GhifTelemetryApi {
 
 /**
  * This internal event type deliberately exposes no arbitrary property map. Every payload is
- * constructed from the finite Ghif draft taxonomy and is validated again when read from disk.
+ * constructed from the finite Ghif stable v1 taxonomy and is validated again when read from disk.
  */
 internal data class GhifTelemetryEvent(
     val eventId: String,
