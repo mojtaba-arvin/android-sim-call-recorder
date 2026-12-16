@@ -234,6 +234,8 @@ def validate_profile(profile: object) -> dict:
 
     if features["identityDevice"] and not runtime_keys:
         raise ProfileError("Enabled identityDevice requires runtime.ghifApiBaseUrl and runtime.ghifClientId.")
+    if not features["identityDevice"] and runtime_keys:
+        raise ProfileError("Disabled identityDevice must not include Ghif runtime configuration.")
 
     unsupported = []
     if features["telemetry"]:
