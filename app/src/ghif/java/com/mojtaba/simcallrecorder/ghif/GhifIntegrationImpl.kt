@@ -208,12 +208,24 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
 
     fun signOut() {
         var failure: Exception? = null
+        if (telemetryEnabled()) {
+            try {
+                telemetryRepository(enabled = true).onLogout()
+            } catch (caught: Exception) {
+                failure = caught
+            }
+        }
+        if (api != null && auth != null) {
+            try {
+                revokeFcmPushToken()
+            } catch (caught: Exception) {
+                if (failure == null) failure = caught
+            }
+        }
         try {
-            if (telemetryEnabled()) telemetryRepository(enabled = true).onLogout()
-            if (api != null && auth != null) revokeFcmPushToken()
             requireAuth().logout()
         } catch (caught: Exception) {
-            failure = caught
+            if (failure == null) failure = caught
         }
         val preferenceCleared = preferences.edit()
             .putBoolean(TELEMETRY_OPT_IN, false)
