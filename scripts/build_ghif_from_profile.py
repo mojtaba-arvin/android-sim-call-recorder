@@ -241,7 +241,7 @@ def validate_profile(profile: object) -> dict:
     if features["telemetry"]:
         unsupported.append("telemetry (wait for Ghif #175 deployment qualification)")
     if features["push"]:
-        unsupported.append("push notification delivery (token lifecycle only; notification submission and provider delivery are not implemented)")
+        unsupported.append("push (the host app has no FCM token acquisition/refresh integration or notification handling; the stable API client only exposes token lifecycle methods)")
     if remote_vault["enabled"]:
         unsupported.append("remoteVault (the Android client remains deferred)")
     if unsupported:
