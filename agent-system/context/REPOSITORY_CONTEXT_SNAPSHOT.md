@@ -2,22 +2,25 @@
 
 **Captured at:** `2026-12-16`  
 **Source branch:** `main`  
-**Source HEAD:** `471fff63137a82c299f3d28eb9f4fac654e128d0`  
-**Integrated main HEAD:** `471fff63137a82c299f3d28eb9f4fac654e128d0`
+**Source HEAD:** `b47a7e91985066758cfa36bb6ba62d22befbf3d3`  
+**Integrated main HEAD:** `b47a7e91985066758cfa36bb6ba62d22befbf3d3`
 
-## Live reconciliation — 2026-12-16 (post Android PR #319)
+## Live reconciliation — 2026-12-16 (post PR #320)
 
-This snapshot is captured from the protected default branch at the exact source SHA above. Historical entries below remain audit history; this section is authoritative for the current state.
+This snapshot is captured from protected `main` at the exact source SHA above. Historical entries below remain audit history; this section is authoritative for the current state.
 
 - Android PR [#319](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/319) merged at `471fff63137a82c299f3d28eb9f4fac654e128d0`. It adds the Ghif FCM token lifecycle client for registration/rotation, metadata-only listing, provider/platform validation before network access, and best-effort revocation during sign-out. It pins Ghif Mobile Client API v1.0.0 at immutable commit `921f02006ec1e5730683227733542734528f793c`; matching backend contract/implementation merged in Ghif PR #356. This does not claim notification submission, APNs, provider delivery, or authoritative delivery receipts.
+- Android PR [#320](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/320) merged at `b47a7e91985066758cfa36bb6ba62d22befbf3d3`. It corrected the roadmap's push lifecycle and external acceptance status and refreshed the benchmark/context provenance after PR #319.
 - Android PR #313's stable telemetry contract integration remains merged; telemetry deployment qualification is still false and the consent/foreground sender remains disabled pending Ghif #175. No background scheduler or production telemetry activation is enabled.
 - Android #242 is closed as completed: standalone/Ghif variants, profile ingestion, archive digest verification, and fail-closed profile validation are merged. Ghif #208 still owns the unpublished production-approved identifiers, palette, and immutable brand assets; no values are invented.
 - Android Issue [#243](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/243) remains open only for two upstream acceptance gates: Ghif #175 telemetry deployment qualification and Ghif #208 owner-approved production profile/assets. Push registration client/API code is merged but remains optional until owner-managed deployment/configuration is enabled.
 - Remote Vault remains deferred and must not gate local recording or upload/transcript functionality. No production release or APK/AAR publication is authorized or claimed.
-- AI Studio experiment Issue #251 is closed as `not_planned`; Draft PR #252 is closed unmerged after the documented Android-specific AI Studio constraints showed that the five-module project cannot use the proposed GitHub-import workflow. The unique experiment docs are obsolete and the branch `chore/issue-251-ai-studio-import-readiness` at `a1aeae910a1044a4d53a616970b40d5a1aad9b03` is pending guarded GH-005 retirement. It is not a merge candidate.
-- Current task PR [#320](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/320) is a documentation-only reconciliation branch, `docs/issue-243-refresh-ghif-roadmap-status`. It corrects the roadmap's stale push-token and external-gate statements and refreshes this context/benchmark provenance after PR #319.
-- Current branch inventory at capture: `main` at `471fff63137a82c299f3d28eb9f4fac654e128d0`; obsolete `chore/issue-251-ai-studio-import-readiness` at `a1aeae910a1044a4d53a616970b40d5a1aad9b03`; and `docs/issue-243-refresh-ghif-roadmap-status` for PR #320. No other non-default refs were present in the complete one-page branch inventory.
-- Current open product Issue: #243. Current open PR: #320. PR #252 is closed unmerged; Issue #251 is closed as `not_planned`.
+- AI Studio experiment Issue #251 is closed as `not_planned`; Draft PR #252 is closed unmerged after the documented Android-specific AI Studio constraints showed that the five-module project cannot use the proposed GitHub-import workflow. The obsolete unique experiment docs were discarded and branch `chore/issue-251-ai-studio-import-readiness` at `a1aeae910a1044a4d53a616970b40d5a1aad9b03` was deleted through Gateway GH-005 request [#7080](https://github.com/mojtaba-arvin/github-agent-gateway/issues/7080), Apply run [#49738791410](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/49738791410). Gateway reported complete branch/open-Issue/active-workflow inventories, expected-SHA preconditions passed, and discarded exactly `docs/AI_STUDIO_IMPORT_EXPERIMENT.md`, `docs/BUILDING.md`, and `docs/architecture/AI_STUDIO_INTEGRATION.md`; direct ref read-back returned 404.
+- GH-005 request [#7076](https://github.com/mojtaba-arvin/github-agent-gateway/issues/7076) did not mutate the target: its Apply attempt rejected the stale expected default-branch SHA after PR #320 advanced `main`. Request #7080 used the refreshed exact default SHA `b47a7e91985066758cfa36bb6ba62d22befbf3d3`. GitHub's delete-ref endpoint is not atomic compare-and-delete; Gateway reports `expected_sha_guard=true` and `atomic_sha_guard=false`.
+- Post-merge Agent System Contracts run [#49738637362](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49738637362) correctly detected the single `docs/ROADMAP.md` change outside the snapshot paths and failed pending this post-merge provenance refresh. Post-merge Android CI [#49738637204](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49738637204) passed the required-check aggregator; implementation jobs were skipped because the merge was documentation-only.
+- Current PR [#321](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/321), branch `chore/issue-243-refresh-context-after-roadmap`, refreshes the snapshot and benchmark source SHA to the exact current `main`. It is context/benchmark-only; it does not change product source, build configuration, CI policy, feature activation, signing, or release behavior.
+- Current branch inventory at capture: protected `main` at `b47a7e91985066758cfa36bb6ba62d22befbf3d3` and `chore/issue-243-refresh-context-after-roadmap` for active PR #321 (exact head is read from live PR metadata). The obsolete AI Studio branch is absent; the complete branch inventory contains exactly these two refs.
+- Current open product Issue: #243. Current open PR: #321. PRs #320 and #252 are closed; Issues #251 is closed as `not_planned`.
 - Software foundation, local media integrity, SDK provider lifecycle, Shizuku artifact separation, API 24/26/35 CI lanes, and the Ghif local upload/transcript E2E are integrated. Emulator/CI evidence does not establish physical two-way cellular audio; accepted physical cellular evidence remains zero and device/OEM/carrier support is not claimed.
 - No direct write to `main`, force-push, protection bypass, release/tag, production signing, or physical-device support claim occurred in this task.
 
@@ -32,11 +35,10 @@ This snapshot is captured from the protected default branch at the exact source 
 
 ## Live GitHub inventory at capture
 
-- **Default branch:** protected `main` at `471fff63137a82c299f3d28eb9f4fac654e128d0`.
-- **Branches:** `main`; `chore/issue-251-ai-studio-import-readiness` (obsolete experiment, pending GH-005 retirement); `docs/issue-243-refresh-ghif-roadmap-status` (PR #320).
-- **Open Issues:** #243. **Open PRs:** #320. Closed experiment: Issue #251 / PR #252.
-- **PR #320:** documentation-only roadmap/context reconciliation; current head before snapshot refresh was `929e0a3aae8dcb0724fd611dea45e0a60f3040c3`. Its first Agent System Contracts run correctly failed because this snapshot/benchmark still referenced the prior source SHA and five foundation files changed in PR #319. Refresh both canonical provenance paths to the exact current main SHA before rerunning.
-- **Branch lifecycle:** PR #252 is closed unmerged and the associated issue is `not_planned`; its dedicated branch is obsolete and may be discarded only through the guarded Gateway GH-005 preflight. PR #320 is active documentation work and must be preserved through its exact-head checks and merge.
+- **Default branch:** protected `main` at `b47a7e91985066758cfa36bb6ba62d22befbf3d3`.
+- **Branches:** `main`; `chore/issue-243-refresh-context-after-roadmap` (PR #321 context refresh). The AI Studio experiment branch was deleted and its exact ref absence was verified.
+- **Open Issues:** #243. **Open PRs:** #321.
+- **Branch lifecycle:** PR #252 is closed unmerged and Issue #251 is `not_planned`; its dedicated branch was discarded through the guarded Gateway GH-005 preflight. Preserve the context-refresh branch through exact-head checks and merge.
 - Re-capture live repository state before any later mutation. This snapshot expires after 30 minutes or immediately when the main SHA, open PRs/issues, branches, workflows, or relevant repository state changes. More than 30 minutes have elapsed since capture invalidates this snapshot.
 
 ## Historical snapshot archive (superseded)
