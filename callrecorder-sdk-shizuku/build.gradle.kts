@@ -43,6 +43,8 @@ dependencies {
     implementation(libs.shizuku.provider)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Keep Hilt's metadata reader aligned with the Kotlin compiler (google/dagger#5190).
+    ksp(libs.kotlin.metadata.jvm)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

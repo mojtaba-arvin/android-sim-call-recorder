@@ -125,9 +125,11 @@ class MainActivity : ComponentActivity() {
     private var recorderSettings by mutableStateOf(RecorderSettings())
     private var captureStrategySnapshot by mutableStateOf(CaptureStrategySnapshot())
     private var recordsJob: Job? = null
+    private var ghifIntegration: OptionalGhifIntegration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ghifIntegration = OptionalGhifIntegrationFactory.create(this)
 
         val restoredExportSource = savedInstanceState?.getString(STATE_EXPORT_SOURCE)
         if (!restoredExportSource.isNullOrBlank()) {
@@ -308,7 +310,7 @@ class MainActivity : ComponentActivity() {
         refreshRecords(CallRecordFilter())
 
         setContent {
-            MaterialTheme {
+            RecorderAppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     RecorderRootScreen(
                         records = callRecords,
@@ -381,6 +383,7 @@ class MainActivity : ComponentActivity() {
                                 recorderSdk.updateRecordingMode(mode.name)
                             }
                         },
+                        ghifAccountContent = ghifIntegration?.let { integration -> { integration.Content() } },
                         onRequestMicrophonePermission = {
                             permissionLauncher.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO))
                         },
@@ -446,6 +449,9 @@ class MainActivity : ComponentActivity() {
             refreshPermissionState()
             refreshDiagnostics()
             shizukuProviderControl.refreshConnectionStatus()
+        }
+        ghifIntegration?.let { integration ->
+            lifecycleScope.launch(Dispatchers.IO) { integration.onForeground() }
         }
     }
 

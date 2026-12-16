@@ -10,6 +10,8 @@ The repository is a native Kotlin Android application plus a reusable Android li
 
 The SDK provides Hilt bindings and manifest contributions; the host app owns the Hilt application component and the user-facing runtime permission/consent flow.
 
+The host app is packaged through explicit `standalone` and `ghif` distribution flavors. The standalone flavor retains the existing application identity and default Material 3 palette. The Ghif flavor consumes only owner-supplied application identity, palette and launcher resources through validated Gradle properties; it cannot package with missing or placeholder brand inputs. This distribution boundary does not change SDK modules or their provider-neutral contracts.
+
 ## Dependency direction
 
 ~~~text

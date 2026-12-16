@@ -40,7 +40,7 @@ The existing Compose UI belongs to `:app`. `MainActivity` also coordinates app l
 2. Inspect the file tree and verify every item in the preservation list above.
 3. Confirm the five modules are still included in `settings.gradle.kts` and their Gradle build files are present.
 4. Inspect the imported Gradle configuration for unexpected rewrites. Do not accept generated replacement build files.
-5. If the environment supports running the repository's actual Gradle Wrapper, request a read-only sync/build of `:app:assembleDebug` using `./gradlew`. Report the exact command and result. Do not substitute a generated sample app or preview.
+5. If the environment supports running the repository's actual Gradle Wrapper, request a read-only sync/build of `:app:assembleStandaloneDebug` using `./gradlew`. Report the exact command and result. Do not substitute a generated sample app or preview.
 6. Verify that the real application package is the project being built/launched. A generic preview or replacement app is not evidence of compatibility.
 7. Make **no code or UI edits** during this first experiment.
 
@@ -52,7 +52,7 @@ Stop immediately and do not export, sync, or copy anything back if:
 - The workspace is Web/React/Vite or activates a generic rewrite workflow.
 - Any Gradle file, module, manifest, Kotlin source, or Compose source is missing or rewritten.
 - Gradle settings, plugins, dependency versions, repositories, wrapper configuration, manifests, signing configuration, or permissions are unexpectedly changed.
-- The actual `:app:assembleDebug` task cannot be run against the imported project.
+- The actual `:app:assembleStandaloneDebug` task cannot be run against the imported project.
 - The environment offers only a generated replacement project rather than the repository's existing Android project.
 
 Do not attempt Android GitHub Sync: Google's Android-specific support guidance currently says it is unsupported. This is separate from the question of whether initial GitHub Import works.
@@ -77,7 +77,7 @@ Report:
 4. Whether all five modules are present and included: :app, :callrecorder-sdk, :callrecorder-sdk-shizuku, :sdk-consumer-smoke, :sdk-consumer-smoke-shizuku.
 5. Whether app/src/main/AndroidManifest.xml and the existing app/src/main/java/com/mojtaba/simcallrecorder/ui/ Compose sources are present.
 6. Whether any source, module, manifest, Gradle, plugin, dependency, repository, signing, or permission configuration was transformed or omitted.
-7. Whether the real repository Gradle Wrapper can run :app:assembleDebug. If you cannot run that exact task, say so; do not substitute another build.
+7. Whether the real repository Gradle Wrapper can run :app:assembleStandaloneDebug. If you cannot run that exact task, say so; do not substitute another build.
 8. Whether the actual app can be launched, separately from any generated preview.
 
 Do not make any changes even if you find problems. If the workspace is not an intact import of the existing project, stop and report the mismatch. Do not sync, export, publish, or write back to GitHub.

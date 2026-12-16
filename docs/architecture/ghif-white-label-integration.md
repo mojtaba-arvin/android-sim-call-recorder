@@ -6,6 +6,10 @@
 
 ## Context
 
+## Canonical brand profile
+
+Ghif publishes the authoritative cross-platform build profile as [ghif.brand-profile/v1](https://github.com/mojtaba-arvin/ghif/blob/main/docs/white-label/README.md), with its [JSON Schema](https://github.com/mojtaba-arvin/ghif/blob/main/docs/white-label/brand-profile.schema.json). Ghif owns approved display name, platform identifiers, palette, asset digests and public runtime configuration. This repository owns Gradle validation and Android packaging. Map the profile fields to the Gradle properties documented in [BUILDING.md](../BUILDING.md); do not duplicate or invent production values.
+
 The repository provides a standalone Android host app and modular recording SDK. Ghif needs a branded Android application with its own package identity, assets and backend integration. A source fork or per-release edits to shared Android code would couple the projects and make upstream maintenance costly.
 
 ## Decision

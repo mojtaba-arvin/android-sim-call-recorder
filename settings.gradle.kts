@@ -21,18 +21,19 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        // Route Robolectric and Android Test Platform's JUnit artifacts through the
-        // Maven Central mirror. Hosted emulator jobs have hit HTTP 429 responses from
-        // repo.maven.apache.org while resolving junit-platform-engine/launcher.
+        // Route all JUnit, Robolectric and Android Test Platform artifacts through
+        // the Maven Central mirror. Hosted emulator jobs have hit HTTP 429 responses
+        // from repo.maven.apache.org while resolving junit-platform-engine and junit-bom.
         // Keep Maven Central as the fallback for all other groups.
         maven {
             name = "ReliabilityMavenCentralMirror"
             url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
             content {
                 includeGroup("org.robolectric")
-                includeGroup("org.junit.platform")
+                includeGroupByRegex("org\\.junit(\\..*)?")
                 includeGroup("org.apiguardian")
                 includeGroup("org.opentest4j")
+                includeModule("org.jetbrains.kotlin", "kotlin-metadata-jvm")
             }
         }
         mavenCentral()

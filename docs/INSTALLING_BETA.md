@@ -5,13 +5,13 @@
 For internal development only, build a debug APK locally:
 
 ```bash
-gradle --no-daemon :app:assembleDebug
+./gradlew --no-daemon :app:assembleStandaloneDebug
 ```
 
-The output is `app/build/outputs/apk/debug/app-debug.apk`. Install it with:
+The output is `app/build/outputs/apk/standalone/debug/app-standalone-debug.apk`. Install it with:
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/standalone/debug/app-standalone-debug.apk
 ```
 
 This debug build is for development and controlled testing only. It is not a signed public beta, does not establish device compatibility, and must not be redistributed as a production release. CI APK artifacts are likewise test outputs, not published releases.
