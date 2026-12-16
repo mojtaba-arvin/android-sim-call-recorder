@@ -52,7 +52,7 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         try {
             withGhifAccess { requireApi().revokePushToken(it, "fcm") }
         } catch (failure: GhifApiException) {
-            if (failure.statusCode != 404) throw failure
+            if (failure.statusCode != 404 && failure.statusCode != 409) throw failure
         }
     }
 
