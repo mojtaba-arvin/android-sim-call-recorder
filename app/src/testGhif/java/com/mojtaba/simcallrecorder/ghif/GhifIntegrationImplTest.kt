@@ -3,6 +3,7 @@ package com.mojtaba.simcallrecorder.ghif
 import android.content.Context
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -13,7 +14,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28])
 class GhifIntegrationImplTest {
     @Test
-    fun draftTelemetryCannotBeEnabledOrFlushedFromForegroundLifecycle() {
+    fun stableContractWithoutDeploymentQualificationCannotBeEnabledOrFlushedFromForegroundLifecycle() {
         val context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences("ghif_product_preferences", Context.MODE_PRIVATE)
             .edit()
@@ -24,7 +25,7 @@ class GhifIntegrationImplTest {
             .clear()
             .commit()
 
-        assertFalse(GHIF_TELEMETRY_CONTRACT_STABLE)
+        assertTrue(GHIF_TELEMETRY_CONTRACT_STABLE)
         assertFalse(GHIF_TELEMETRY_DEPLOYMENT_QUALIFIED)
         val integration = GhifIntegrationImpl(context)
 

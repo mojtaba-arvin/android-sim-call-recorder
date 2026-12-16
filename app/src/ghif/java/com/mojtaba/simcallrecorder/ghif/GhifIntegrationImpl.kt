@@ -11,7 +11,7 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal const val GHIF_TELEMETRY_CONTRACT_STABLE = false
+internal const val GHIF_TELEMETRY_CONTRACT_STABLE = true
 internal const val GHIF_TELEMETRY_DEPLOYMENT_QUALIFIED = false
 
 class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {

@@ -232,11 +232,16 @@ def validate_profile(profile: object) -> dict:
     if remote_vault["enabled"] and not {"baseUrl", "contractVersion"} <= remote_vault.keys():
         raise ProfileError("Enabled Remote Vault requires baseUrl and contractVersion.")
 
+    if features["identityDevice"] and not runtime_keys:
+        raise ProfileError("Enabled identityDevice requires runtime.ghifApiBaseUrl and runtime.ghifClientId.")
+    if not features["identityDevice"] and runtime_keys:
+        raise ProfileError("Disabled identityDevice must not include Ghif runtime configuration.")
+
     unsupported = []
-    if features["identityDevice"]:
-        unsupported.append("identityDevice (wait for Ghif #174 stable contract/conformance)")
-    if features["telemetry"] or features["push"]:
-        unsupported.append("telemetry/push (wait for Ghif #175 canonical event contract)")
+    if features["telemetry"]:
+        unsupported.append("telemetry (wait for Ghif #175 deployment qualification)")
+    if features["push"]:
+        unsupported.append("push (wait for Ghif #353 stable push-token API contract)")
     if remote_vault["enabled"]:
         unsupported.append("remoteVault (the Android client remains deferred)")
     if unsupported:
