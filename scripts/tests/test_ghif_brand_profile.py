@@ -145,7 +145,7 @@ class GhifBrandProfileTests(unittest.TestCase):
 
     def test_unqualified_telemetry_and_unsupported_push_delivery_fail_closed(self) -> None:
         cases = {
-            "telemetry": "deployment qualification",
+            "telemetry": "deployment-managed operator key/configuration",
             "push": "no FCM token acquisition/refresh integration or notification handling",
         }
         for feature, reason in cases.items():
