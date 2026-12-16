@@ -210,7 +210,7 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         var failure: Exception? = null
         try {
             if (telemetryEnabled()) telemetryRepository(enabled = true).onLogout()
-            revokeFcmPushToken()
+            if (api != null && auth != null) revokeFcmPushToken()
             requireAuth().logout()
         } catch (caught: Exception) {
             failure = caught
