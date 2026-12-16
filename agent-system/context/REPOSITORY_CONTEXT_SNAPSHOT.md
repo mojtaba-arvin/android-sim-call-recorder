@@ -2,6 +2,35 @@
 
 **Captured at:** `2026-12-16`  
 **Source branch:** `main`  
+**Source HEAD:** `d41d273a387592b75b2245910b351e703badcc25`  
+**Integrated main HEAD:** `d41d273a387592b75b2245910b351e703badcc25`
+
+## Live reconciliation — 2026-12-16 (post Ghif brand profile integration)
+
+This section is the authoritative live snapshot captured from protected `main` at the exact source SHA above. Older entries below are retained as historical audit context only.
+
+- Android PR [#324](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/324) merged at `d41d273a387592b75b2245910b351e703badcc25`. It pins the canonical Ghif brand profile in Android CI, runs the profile-driven Ghif debug build, and fixes null-safe handling of optional runtime API/client settings. The standalone application ID and offline behavior are unchanged.
+- Ghif published profile revision `2026.12.1` in immutable commit [`4eb74d58a70a7996153b8bffe8316c5f9430c0a7`](https://github.com/mojtaba-arvin/ghif/commit/4eb74d58a70a7996153b8bffe8316c5f9430c0a7). The profile selects display name `Ghif`, primary `#142B3A`, on-primary `#FFFFFF`, secondary `#27C7A5`, Android application ID `com.mojtabaarvin.ghif`, and the corresponding iOS bundle/App Group/Keychain/background-session namespaces. These are candidate build identifiers; store-account registration and signing are not claimed.
+- Android PR #324 exact-head run [#49771715534](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49771715534) passed the real profile-driven Ghif build. Its log verified profile `2026.12.1` from the exact Ghif commit and Android archive SHA-256 `456b5bb8550ece6eb759cc3996be3983e94d2ce3ff1261b0296d41059b443195`. Android CI required checks and Compose UI tests on API 24, 26 and 35 passed.
+- Native Android local product E2E run [#49771715296](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49771715296) passed the emulator upload/transcript UI test and uploaded instrumentation evidence.
+- Android Issue [#243](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/243) is closed as completed after the production profile was consumed and the real Ghif debug build passed. Automatic FCM token acquisition/refresh and notification handling remain optional, unimplemented host-app scope; the merged push-token API adapter is not a provider-delivery claim.
+- Ghif Issue [#208](https://github.com/mojtaba-arvin/ghif/issues/208) remains open only for the iOS consumer build verification. The iOS follow-up is [PR #294](https://github.com/mojtaba-arvin/ios-sim-call-recorder/pull/294), which pins the same immutable Ghif commit and builds the real Ghif simulator configuration; its simulator checks are still in progress at this capture.
+- Ghif profile generation and exact archive digest validation passed in Ghif workflow [#49770541678](https://github.com/mojtaba-arvin/ghif/actions/runs/49770541678) with no generated-file drift. Ghif local product bootstrap and real local VoxPipe E2E passed in run [#49770541622](https://github.com/mojtaba-arvin/ghif/actions/runs/49770541622).
+- Production telemetry remains disabled until an operator supplies deployment-managed production configuration and key. Push remains optional; automatic token acquisition, notification submission, APNs/FCM delivery and authoritative delivery receipts are not claimed. Remote Vault remains deferred and must not gate offline recording.
+- No production release, signed APK/AAB, store approval, carrier compatibility or system-level Native SIM/two-way cellular audio acceptance is claimed.
+- At capture, the complete branch inventory contains protected `main` at the source SHA above and this context-refresh branch `docs/issue-243-refresh-agent-context-after-brand-profile`. There are no other branches, no open PRs and no open issues in this repository.
+- Mainline Agent System Contracts run [#49773532625](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49773532625) failed solely because the previous snapshot source SHA predated PR #324 foundation changes. Mainline Android CI run [#49773532831](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49773532831) is running at the source SHA above. This PR refreshes only the canonical context/benchmark provenance; it does not weaken validation, ancestry, privacy, rubric or hard-fail constraints.
+
+This snapshot expires after 30 minutes or immediately when the main SHA, open PRs/issues, branches, workflows, or relevant repository state changes. More than 30 minutes have elapsed since capture; refresh live state before any later mutation.
+
+---
+
+## Historical snapshot retained from the pre-brand-profile refresh
+
+# Exact context refresh — 2026-12-16
+
+**Captured at:** `2026-12-16`  
+**Source branch:** `main`  
 **Source HEAD:** `317bc4b32c6c8fefad0bcdf1eb29334e59242aa9`  
 **Integrated main HEAD:** `317bc4b32c6c8fefad0bcdf1eb29334e59242aa9`
 
