@@ -26,7 +26,7 @@ internal data class GhifDevice(
     val revokedAt: String?,
 )
 
-internal data class GhifPushTokenRegistration(
+data class GhifPushTokenRegistration(
     val registrationId: String,
     val provider: String,
     val platform: String,
