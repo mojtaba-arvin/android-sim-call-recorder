@@ -146,15 +146,18 @@ class GhifApiClientTest {
     fun pushTokenInputRejectsIncompatibleProviderAndNonAsciiTokenBeforeNetwork() {
         val factory = RecordingFactory()
         val api = GhifApiClient("https://api.example.test", factory)
-        assertThrows(IllegalArgumentException::class.java) {
+        val providerMismatch = runCatching {
             api.registerPushToken("access-token", "apns", "android", "fixture-only-not-a-real-token")
-        }
-        assertThrows(IllegalArgumentException::class.java) {
+        }.exceptionOrNull()
+        val whitespaceToken = runCatching {
             api.registerPushToken("access-token", "fcm", "android", "fixture token with spaces")
-        }
-        assertThrows(IllegalArgumentException::class.java) {
+        }.exceptionOrNull()
+        val nonAsciiToken = runCatching {
             api.registerPushToken("access-token", "fcm", "android", "fixture-token-contains-é")
-        }
+        }.exceptionOrNull()
+        assertTrue(providerMismatch is IllegalArgumentException)
+        assertTrue(whitespaceToken is IllegalArgumentException)
+        assertTrue(nonAsciiToken is IllegalArgumentException)
         assertTrue(factory.connections.isEmpty())
     }
 
