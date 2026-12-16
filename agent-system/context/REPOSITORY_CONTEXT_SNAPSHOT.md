@@ -1,24 +1,23 @@
-# Exact context refresh — 2026-12-16T05:08:21.534+04:00
+# Exact context refresh — 2026-12-16T06:43:47+04:00
 
-**Captured at:** `2026-12-16T05:08:21.534+04:00`  
+**Captured at:** `2026-12-16T06:43:47+04:00`  
 **Source branch:** `main`  
-**Source HEAD:** `e989b2eb278a9cf653f8542ba14a718a068c3cba`  
-**Integrated main HEAD:** `e989b2eb278a9cf653f8542ba14a718a068c3cba`
+**Source HEAD:** `bdb6fbb5f821eefd9bd38575ccf00672efac98ae`  
+**Integrated main HEAD:** `bdb6fbb5f821eefd9bd38575ccf00672efac98ae`
 
-## Live reconciliation — 2026-12-16
+## Live reconciliation — 2026-12-16 (post PR #313)
 
-This refresh is captured from protected main at `e989b2eb278a9cf653f8542ba14a718a068c3cba`. Historical entries below are retained as audit history; this section supersedes older status statements where they conflict.
+This refresh is captured from protected `main` at `bdb6fbb5f821eefd9bd38575ccf00672efac98ae`. Historical entries below are retained as audit history; this section supersedes older status statements where they conflict.
 
-- Android PR #310 merged the Kotlin 2.5.0 toolchain/dependency update to main at `e989b2eb278a9cf653f8542ba14a718a068c3cba`; its Dependabot branch was automatically removed.
-- Android PR #303 remains the merged native WAV upload and transcript-result implementation at `16d86c3079ee74e172f22faccb0c342bf450020a`. The client uses Ghif's versioned API; VoxPipe is not a mobile dependency.
-- Ghif PR #337 published stable mobile telemetry v1.0.0 at `80f78050beb83106b81dbf93b3643e326742db3c`. Android PR #312 merged the stable OpenAPI/schema/canonical-fixture blob pins and 14 schema-backed telemetry tests into main at `e989b2eb278a9cf653f8542ba14a718a068c3cba`.
-- Main still has `GHIF_TELEMETRY_CONTRACT_STABLE=false` and `GHIF_TELEMETRY_DEPLOYMENT_QUALIFIED=false`. The contract constant is stale relative to the published stable contract; Android PR #313 changes it to true while preserving the false deployment gate, disabled opt-in and no-network foreground behavior. No production telemetry activation is proposed.
-- Android PR #296 already provides the Ghif-only account destination, OTP sign-in/sign-out, local consent preference UI, session/account replacement reset and queue cleanup. No background telemetry scheduler is enabled.
-- Android PR #307 adds the API 35 native local product E2E. Exact-head E2E run [#49611417152](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49611417152) passed and uploaded artifact ID `16913133888`, SHA-256 `4b9383af33e1549dbc400e4d31f263fb2cb56172c6b22a9f36e621d12c7880b9`. Android CI run [#49611434967](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49611434967) passed on the same head. A fresh Android CI run after main advanced through PR #310 is still queued; the required check has not yet been revalidated for merge.
-- Android PR #313 is open from `fix/issue-243-telemetry-gate-and-profile-features`; it corrects the stable telemetry flag, aligns immutable brand-profile feature gates with current API availability, and updates build/roadmap documentation. Its exact-head Android CI and Agent System Contracts runs are queued.
-- Ghif #353 now tracks the missing stable mobile push-token registration/rotation/revocation API. Push remains optional and unsupported until that contract exists. Ghif #175 still owns telemetry deployment qualification; production telemetry remains disabled.
-- Current owner-only gates remain Android #242 / Ghif #208 production brand profile and archive inputs, and Android #251's authenticated AI Studio import session. Preserve their active work.
-- Branch lifecycle: PR #252 remains an active owner-session draft; PR #307 awaits fresh required checks; the old Dependabot branch was auto-deleted after PR #310. The unassociated `feat/issue-243-recording-upload-clean` ref contains only a superseded context snapshot (its benchmark file matches main), has no open PR or active workflow, and is awaiting the qualified Gateway deletion route. Do not archive it or retain it as active work.
+- Android PR [#313](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/313) merged at `bdb6fbb5f821eefd9bd38575ccf00672efac98ae`. It aligns the Android telemetry contract gate with Ghif telemetry v1.0.0, while deployment qualification remains false; the consent switch remains disabled and foreground flush remains inert. No production telemetry activation or background scheduler was introduced.
+- PR #313 also hardens immutable Ghif brand-profile validation: identity/device activation requires both public runtime fields, disabled identity/device rejects runtime fields, and telemetry/push/Remote Vault remain fail-closed under their independent gates. `scripts/tests/test_ghif_brand_profile.py` is now part of Android CI.
+- The post-merge Agent System Contracts run [#49703765433](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49703765433) correctly rejected the stale snapshot: its 113 validator tests passed, then provenance validation identified ten foundation paths changed since the old source SHA. This context/benchmark-only refresh addresses that failure without changing validators, tests, thresholds, or product source.
+- Android PR [#307](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/307) merged the native Ghif/VoxPipe local product E2E workflow at `d9c961dfbdb850318bc4428b5a24723c94a738c1`. Exact product E2E run [#49611417152](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49611417152) passed and uploaded artifact ID `16913133888` (SHA-256 `4b9383af33e1549dbc400e4d31f263fb2cb56172c6b22a9f36e621d12c7880b9`). It proves local Ghif authentication, WAV upload, transcript projection, and app-recreation restoration; it does not prove physical SIM-call capture or production deployment.
+- Remaining independent product gates: Ghif #175 telemetry deployment qualification; Ghif #353 stable push-token registration/rotation/revocation API; Ghif #208 owner-approved production Android identity, palette, icons, and immutable profile/archive. Remote Vault remains deferred. No provider credentials or owner-only production identity/artwork are fabricated.
+- Product Issue [#243](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/243) remains open for those independent gates. Product Issue [#242](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/242) remains open for owner-approved production branding and final profile build.
+- AI Studio import experiment Issue [#251](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/251) and Draft PR [#252](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/252) remain active. The dedicated branch is intentionally preserved until owner-session import verification; it must not be merged or deleted merely because it is behind main.
+- Branch inventory at capture: protected `main` is `bdb6fbb5f821eefd9bd38575ccf00672efac98ae`; `chore/issue-251-ai-studio-import-readiness` is active at `ab96e531f4e4c07b07fd27423e6cc048243dce5a`; `feat/issue-243-recording-upload-clean` at `49e400e163084e552e3e74d26c53a9fe5bfad655` is superseded by merged PR #306 and has a guarded Gateway GH-005 cleanup request [#6838](https://github.com/mojtaba-arvin/github-agent-gateway/issues/6838) pending. This snapshot refresh is tracked by Issue #314 on `chore/issue-314-refresh-agent-context-after-telemetry-gate`.
+- PR #313's branch was automatically deleted after merge. No direct write to `main`, force-push, protection bypass, release, or production activation occurred.
 
 ## Current repository and delivery state
 
