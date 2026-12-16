@@ -1,9 +1,24 @@
-# Exact context refresh — 2026-12-15T13:21:00+04:00
+# Exact context refresh — 2026-12-16T05:08:21.534+04:00
 
-**Captured at:** `2026-12-15T13:21:00+04:00`  
+**Captured at:** `2026-12-16T05:08:21.534+04:00`  
 **Source branch:** `main`  
-**Source HEAD:** `16d86c3079ee74e172f22faccb0c342bf450020a`  
-**Integrated main HEAD:** `16d86c3079ee74e172f22faccb0c342bf450020a`
+**Source HEAD:** `e989b2eb278a9cf653f8542ba14a718a068c3cba`  
+**Integrated main HEAD:** `e989b2eb278a9cf653f8542ba14a718a068c3cba`
+
+## Live reconciliation — 2026-12-16
+
+This refresh is captured from protected main at `e989b2eb278a9cf653f8542ba14a718a068c3cba`. Historical entries below are retained as audit history; this section supersedes older status statements where they conflict.
+
+- Android PR #310 merged the Kotlin 2.5.0 toolchain/dependency update to main at `e989b2eb278a9cf653f8542ba14a718a068c3cba`; its Dependabot branch was automatically removed.
+- Android PR #303 remains the merged native WAV upload and transcript-result implementation at `16d86c3079ee74e172f22faccb0c342bf450020a`. The client uses Ghif's versioned API; VoxPipe is not a mobile dependency.
+- Ghif PR #337 published stable mobile telemetry v1.0.0 at `80f78050beb83106b81dbf93b3643e326742db3c`. Android PR #312 merged the stable OpenAPI/schema/canonical-fixture blob pins and 14 schema-backed telemetry tests into main at `e989b2eb278a9cf653f8542ba14a718a068c3cba`.
+- Main still has `GHIF_TELEMETRY_CONTRACT_STABLE=false` and `GHIF_TELEMETRY_DEPLOYMENT_QUALIFIED=false`. The contract constant is stale relative to the published stable contract; Android PR #313 changes it to true while preserving the false deployment gate, disabled opt-in and no-network foreground behavior. No production telemetry activation is proposed.
+- Android PR #296 already provides the Ghif-only account destination, OTP sign-in/sign-out, local consent preference UI, session/account replacement reset and queue cleanup. No background telemetry scheduler is enabled.
+- Android PR #307 adds the API 35 native local product E2E. Exact-head E2E run [#49611417152](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49611417152) passed and uploaded artifact ID `16913133888`, SHA-256 `4b9383af33e1549dbc400e4d31f263fb2cb56172c6b22a9f36e621d12c7880b9`. Android CI run [#49611434967](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/49611434967) passed on the same head. A fresh Android CI run after main advanced through PR #310 is still queued; the required check has not yet been revalidated for merge.
+- Android PR #313 is open from `fix/issue-243-telemetry-gate-and-profile-features`; it corrects the stable telemetry flag, aligns immutable brand-profile feature gates with current API availability, and updates build/roadmap documentation. Its exact-head Android CI and Agent System Contracts runs are queued.
+- Ghif #353 now tracks the missing stable mobile push-token registration/rotation/revocation API. Push remains optional and unsupported until that contract exists. Ghif #175 still owns telemetry deployment qualification; production telemetry remains disabled.
+- Current owner-only gates remain Android #242 / Ghif #208 production brand profile and archive inputs, and Android #251's authenticated AI Studio import session. Preserve their active work.
+- Branch lifecycle: PR #252 remains an active owner-session draft; PR #307 awaits fresh required checks; the old Dependabot branch was auto-deleted after PR #310. The unassociated `feat/issue-243-recording-upload-clean` ref contains only a superseded context snapshot (its benchmark file matches main), has no open PR or active workflow, and is awaiting the qualified Gateway deletion route. Do not archive it or retain it as active work.
 
 ## Current repository and delivery state
 
