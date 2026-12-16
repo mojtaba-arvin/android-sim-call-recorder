@@ -241,7 +241,7 @@ def validate_profile(profile: object) -> dict:
     if features["telemetry"]:
         unsupported.append("telemetry (wait for Ghif #175 deployment qualification)")
     if features["push"]:
-        unsupported.append("push (wait for Ghif #353 stable push-token API contract)")
+        unsupported.append("push notification delivery (token lifecycle only; notification submission and provider delivery are not implemented)")
     if remote_vault["enabled"]:
         unsupported.append("remoteVault (the Android client remains deferred)")
     if unsupported:
