@@ -95,6 +95,23 @@ class GhifApiClientTest {
     }
 
     @Test
+    fun pushTokenClientPinsMergedGhifContractRevision() {
+        val input = javaClass.classLoader!!.getResourceAsStream("mobile-client-api-v1-contract-pin.json")
+            ?: error("Merged Ghif mobile API contract pin is missing.")
+        val pin = JSONObject(input.bufferedReader().use { it.readText() })
+        val routes = pin.getJSONObject("push_token_routes")
+
+        assertEquals("1.0.0", pin.getString("contract_version"))
+        assertEquals("mojtaba-arvin/ghif", pin.getString("source_repository"))
+        assertEquals("921f02006ec1e5730683227733542734528f793c", pin.getString("source_commit"))
+        assertEquals("POST /v1/push-tokens", routes.getString("register_or_rotate"))
+        assertEquals("GET /v1/push-tokens", routes.getString("list"))
+        assertEquals("DELETE /v1/push-tokens/{provider}", routes.getString("revoke"))
+        assertFalse(pin.getBoolean("raw_token_returned"))
+        assertFalse(pin.getBoolean("enabled_by_default"))
+    }
+
+    @Test
     fun pushTokenLifecycleUsesAuthenticatedDeviceScopedEndpointsWithoutEchoingToken() {
         val token = "fixture-only-not-a-real-provider-token"
         val registration = """{"registration_id":"123e4567-e89b-12d3-a456-426614174001","provider":"fcm","platform":"android","state":"registered","created_at":"2026-12-16T12:00:00Z","updated_at":"2026-12-16T12:00:00Z"}"""
