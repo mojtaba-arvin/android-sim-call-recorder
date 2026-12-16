@@ -124,12 +124,29 @@ class GhifBrandProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(profile.ProfileError, "supplied together"):
             profile.validate_profile(candidate)
 
-    def test_unsupported_feature_activation_fails_closed(self) -> None:
-        for feature in ("identityDevice", "telemetry", "push"):
+    def test_identity_device_can_be_enabled_with_stable_contract_and_runtime(self) -> None:
+        candidate = valid_profile()
+        candidate["features"]["identityDevice"] = True
+        parsed = profile.validate_profile(candidate)
+        self.assertTrue(parsed["features"]["identityDevice"])
+
+    def test_identity_device_requires_runtime_configuration(self) -> None:
+        candidate = valid_profile()
+        candidate["features"]["identityDevice"] = True
+        candidate.pop("runtime")
+        with self.assertRaisesRegex(profile.ProfileError, "requires runtime"):
+            profile.validate_profile(candidate)
+
+    def test_unqualified_telemetry_and_unpublished_push_fail_closed(self) -> None:
+        cases = {
+            "telemetry": "deployment qualification",
+            "push": "push-token API contract",
+        }
+        for feature, reason in cases.items():
             with self.subTest(feature=feature):
                 candidate = valid_profile()
                 candidate["features"][feature] = True
-                with self.assertRaisesRegex(profile.ProfileError, "cannot activate"):
+                with self.assertRaisesRegex(profile.ProfileError, reason):
                     profile.validate_profile(candidate)
 
     def test_remote_vault_activation_fails_closed(self) -> None:
