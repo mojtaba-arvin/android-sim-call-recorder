@@ -95,6 +95,73 @@ class GhifApiClientTest {
     }
 
     @Test
+    fun pushTokenClientPinsMergedGhifContractRevision() {
+        val input = javaClass.classLoader!!.getResourceAsStream("mobile-client-api-v1-contract-pin.json")
+            ?: error("Merged Ghif mobile API contract pin is missing.")
+        val pin = JSONObject(input.bufferedReader().use { it.readText() })
+        val routes = pin.getJSONObject("push_token_routes")
+
+        assertEquals("1.0.0", pin.getString("contract_version"))
+        assertEquals("mojtaba-arvin/ghif", pin.getString("source_repository"))
+        assertEquals("921f02006ec1e5730683227733542734528f793c", pin.getString("source_commit"))
+        assertEquals("POST /v1/push-tokens", routes.getString("register_or_rotate"))
+        assertEquals("GET /v1/push-tokens", routes.getString("list"))
+        assertEquals("DELETE /v1/push-tokens/{provider}", routes.getString("revoke"))
+        assertFalse(pin.getBoolean("raw_token_returned"))
+        assertFalse(pin.getBoolean("enabled_by_default"))
+    }
+
+    @Test
+    fun pushTokenLifecycleUsesAuthenticatedDeviceScopedEndpointsWithoutEchoingToken() {
+        val token = "fixture-only-not-a-real-provider-token"
+        val registration = """{"registration_id":"123e4567-e89b-12d3-a456-426614174001","provider":"fcm","platform":"android","state":"registered","created_at":"2026-12-16T12:00:00Z","updated_at":"2026-12-16T12:00:00Z"}"""
+        val listing = """{"registrations":[$registration]}"""
+        val factory = RecordingFactory(Reply(200, registration), Reply(200, listing), Reply(204, ""))
+        val api = GhifApiClient("https://api.example.test/mobile", factory)
+
+        val created = api.registerPushToken("access-token", "fcm", "android", token)
+        val current = api.listPushTokenRegistrations("access-token")
+        api.revokePushToken("access-token", "fcm")
+
+        assertEquals("fcm", created.provider)
+        assertEquals("android", created.platform)
+        assertEquals("registered", created.state)
+        assertEquals(1, current.size)
+        assertEquals(created.registrationId, current.single().registrationId)
+        assertEquals("POST", factory.connections[0].requestMethod)
+        assertEquals("/mobile/v1/push-tokens", factory.connections[0].url.path)
+        assertEquals(token, JSONObject(factory.connections[0].writtenBody()).getString("token"))
+        assertEquals("GET", factory.connections[1].requestMethod)
+        assertEquals("/mobile/v1/push-tokens", factory.connections[1].url.path)
+        assertEquals("DELETE", factory.connections[2].requestMethod)
+        assertEquals("/mobile/v1/push-tokens/fcm", factory.connections[2].url.path)
+        factory.connections.forEach {
+            assertEquals("Bearer access-token", it.getRequestProperty("Authorization"))
+            assertEquals("no-store", it.getRequestProperty("Cache-Control"))
+            assertFalse(it.instanceFollowRedirects)
+        }
+    }
+
+    @Test
+    fun pushTokenInputRejectsIncompatibleProviderAndNonAsciiTokenBeforeNetwork() {
+        val factory = RecordingFactory()
+        val api = GhifApiClient("https://api.example.test", factory)
+        val providerMismatch = runCatching {
+            api.registerPushToken("access-token", "apns", "android", "fixture-only-not-a-real-token")
+        }.exceptionOrNull()
+        val whitespaceToken = runCatching {
+            api.registerPushToken("access-token", "fcm", "android", "fixture token with spaces")
+        }.exceptionOrNull()
+        val nonAsciiToken = runCatching {
+            api.registerPushToken("access-token", "fcm", "android", "fixture-token-contains-é")
+        }.exceptionOrNull()
+        assertTrue(providerMismatch is IllegalArgumentException)
+        assertTrue(whitespaceToken is IllegalArgumentException)
+        assertTrue(nonAsciiToken is IllegalArgumentException)
+        assertTrue(factory.connections.isEmpty())
+    }
+
+    @Test
     fun rateLimitPreservesRetryAfterWithoutEchoingPhoneOrResponseBody() {
         val factory = RecordingFactory(Reply(429, """{"error":"rate_limited","detail":"private-value"}""", mapOf("Retry-After" to "60")))
         val api = GhifApiClient("https://api.example.test", factory)

@@ -26,6 +26,16 @@ internal data class GhifDevice(
     val revokedAt: String?,
 )
 
+data class GhifPushTokenRegistration(
+    val registrationId: String,
+    val provider: String,
+    val platform: String,
+    val state: String,
+    val createdAt: String,
+    val updatedAt: String,
+)
+
+
 
 internal data class GhifUploadSession(
     val id: String,
@@ -94,6 +104,12 @@ internal data class GhifRecordingProcessingResult(
     val result: GhifTranscriptResult?,
 )
 
+internal interface GhifPushTokenApi {
+    fun registerPushToken(accessToken: String, provider: String, platform: String, token: String): GhifPushTokenRegistration
+    fun listPushTokenRegistrations(accessToken: String): List<GhifPushTokenRegistration>
+    fun revokePushToken(accessToken: String, provider: String)
+}
+
 internal interface GhifRecordingApi {
     fun createRecordingUpload(
         accessToken: String,
@@ -147,7 +163,7 @@ internal class GhifApiClient(
     private val connectionFactory: GhifConnectionFactory = GhifConnectionFactory {
         it.openConnection() as HttpURLConnection
     },
-) : GhifApi, GhifTelemetryApi, GhifRecordingApi {
+) : GhifApi, GhifTelemetryApi, GhifRecordingApi, GhifPushTokenApi {
     private val baseUri: URI = validateBaseUrl(baseUrl)
 
     override fun requestOtp(phone: String, region: String?): GhifOtpChallenge {
@@ -216,6 +232,44 @@ internal class GhifApiClient(
         request("DELETE", "/v1/devices/" + deviceId, null, accessToken, setOf(204))
     }
 
+
+    override fun registerPushToken(
+        accessToken: String,
+        provider: String,
+        platform: String,
+        token: String,
+    ): GhifPushTokenRegistration {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        validatePushToken(provider, platform, token)
+        val body = JSONObject()
+            .put("provider", provider)
+            .put("platform", platform)
+            .put("token", token)
+        val json = parseJson(
+            request("POST", "/v1/push-tokens", body, accessToken, setOf(200)).body,
+            "push token registration response",
+        )
+        return parsePushTokenRegistration(json, setOf("registered"))
+    }
+
+    override fun listPushTokenRegistrations(accessToken: String): List<GhifPushTokenRegistration> {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        val json = parseJson(
+            request("GET", "/v1/push-tokens", null, accessToken, setOf(200)).body,
+            "push token registration list",
+        )
+        val registrations = json.optJSONArray("registrations")
+            ?: throw GhifProtocolException("Ghif push token list omitted registrations.")
+        return (0 until registrations.length()).map { index ->
+            parsePushTokenRegistration(registrations.getJSONObject(index), setOf("registered", "revoked"))
+        }
+    }
+
+    override fun revokePushToken(accessToken: String, provider: String) {
+        require(accessToken.isNotBlank()) { "Access token is required." }
+        require(provider in setOf("apns", "fcm")) { "Push provider is not supported." }
+        request("DELETE", "/v1/push-tokens/" + provider, null, accessToken, setOf(204))
+    }
 
     override fun ingestTelemetry(
         accessToken: String,
@@ -644,6 +698,42 @@ internal class GhifApiClient(
         val refresh = requiredString(json, "refresh_token")
         if (refresh.length < 32) throw GhifProtocolException("Ghif returned an invalid refresh token.")
         return GhifTokens(access, refresh, tokenType, requiredString(json, "expires_at"))
+    }
+
+    private fun parsePushTokenRegistration(
+        json: JSONObject,
+        acceptedStates: Set<String>,
+    ): GhifPushTokenRegistration {
+        val registrationId = requiredString(json, "registration_id")
+        requireUuid(registrationId, "registration_id")
+        val provider = requiredString(json, "provider")
+        val platform = requiredString(json, "platform")
+        val state = requiredString(json, "state")
+        if (provider !in setOf("apns", "fcm") ||
+            platform !in setOf("android", "ios") ||
+            (provider == "apns" && platform != "ios") ||
+            state !in acceptedStates
+        ) {
+            throw GhifProtocolException("Ghif returned an invalid push token registration.")
+        }
+        return GhifPushTokenRegistration(
+            registrationId,
+            provider,
+            platform,
+            state,
+            requiredString(json, "created_at"),
+            requiredString(json, "updated_at"),
+        )
+    }
+
+    private fun validatePushToken(provider: String, platform: String, token: String) {
+        require(
+            (provider == "apns" && platform == "ios") ||
+                (provider == "fcm" && platform in setOf("android", "ios")),
+        ) { "Push provider and platform are incompatible." }
+        require(token.length in 16..4096 && token.all { it.code in 0x21..0x7e }) {
+            "Push token format is invalid."
+        }
     }
 
     private fun parseDevice(json: JSONObject): GhifDevice {
