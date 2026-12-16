@@ -202,7 +202,9 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
 
         val apiBaseUrl = ghifApiBaseUrl?.trim().orEmpty()
         val clientId = ghifClientId?.trim().orEmpty()
-        if (apiBaseUrl != ghifApiBaseUrl || clientId != ghifClientId) {
+        if ((ghifApiBaseUrl != null && apiBaseUrl != ghifApiBaseUrl) ||
+            (ghifClientId != null && clientId != ghifClientId)
+        ) {
             errors += "Ghif public runtime configuration must not contain surrounding whitespace."
         }
         if (apiBaseUrl.isBlank() != clientId.isBlank()) {

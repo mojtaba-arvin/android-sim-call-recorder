@@ -84,16 +84,16 @@ The host app has two product flavors:
 
 ### Preferred immutable profile-driven build
 
-Once Ghif #208 publishes the production profile and Android archive, build from one exact Ghif commit:
+Ghif #208 published profile revision `2026.12.1` and both platform archives in immutable Ghif commit `4eb74d58a70a7996153b8bffe8316c5f9430c0a7`. Build against that exact commit:
 
 ```bash
 python3 scripts/build_ghif_from_profile.py \
   --repository mojtaba-arvin/ghif \
-  --commit <40-character-immutable-git-commit-sha> \
-  --profile-path <repository-relative-profile-json-path>
+  --commit 4eb74d58a70a7996153b8bffe8316c5f9430c0a7 \
+  --profile-path docs/white-label/brand-profile.json
 ```
 
-The helper fetches the profile and Android ZIP from that same immutable commit; it does not accept a branch or tag. It validates the complete v1 profile shape (including both platform identity sections), rejects unknown/duplicate fields, and enforces feature gates: `identityDevice=true` requires both public runtime fields and disabled identity must omit them; telemetry remains rejected until deployment-managed production operator key/configuration is supplied (Ghif #175 local deployment qualification is complete); push remains rejected because the host app has no FCM token acquisition/refresh integration or notification handling; the stable API/client expose token lifecycle methods only and the server contract remains disabled by default pending owner-managed deployment/configuration; Remote Vault remains deferred. It verifies the exact ZIP-byte SHA-256, rejects unsafe/non-canonical ZIP entries, extracts into a temporary build directory, and then runs Ghif unit tests plus debug APK assembly through the checked-in Gradle Wrapper. It uses only Python's standard library, requires no GitHub credentials, and never invokes production signing. The profile path is intentionally supplied by the caller because Ghif #208 has not published the production profile yet.
+The helper fetches the profile and Android ZIP from that same immutable commit; it does not accept a branch or tag. It validates the complete v1 profile shape (including both platform identity sections), rejects unknown/duplicate fields, and enforces feature gates: `identityDevice=true` requires both public runtime fields and disabled identity must omit them; telemetry remains rejected until deployment-managed production operator key/configuration is supplied (Ghif #175 local deployment qualification is complete); push remains rejected because the host app has no FCM token acquisition/refresh integration or notification handling; the stable API/client expose token lifecycle methods only and the server contract remains disabled by default pending owner-managed deployment/configuration; Remote Vault remains deferred. It verifies the exact ZIP-byte SHA-256, rejects unsafe/non-canonical ZIP entries, extracts into a temporary build directory, and then runs Ghif unit tests plus debug APK assembly through the checked-in Gradle Wrapper. It uses only Python's standard library, requires no GitHub credentials, and never invokes production signing. The repository's Android CI runs this exact pinned profile build, including Ghif unit tests and debug APK assembly. The pin is advanced only when Ghif publishes a new immutable profile/archive revision.
 
 The lower-level Gradle properties below remain useful for deterministic CI fixtures and advanced local debugging; use the profile-driven helper for a reproducible build from Ghif's canonical contract.
 

@@ -137,6 +137,19 @@ class GhifBrandProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(profile.ProfileError, "requires runtime"):
             profile.validate_profile(candidate)
 
+    def test_optional_runtime_properties_are_omitted_when_identity_is_disabled(self) -> None:
+        candidate = valid_profile()
+        candidate["features"]["identityDevice"] = False
+        candidate.pop("runtime")
+        parsed = profile.validate_profile(candidate)
+        properties = profile.gradle_properties(
+            parsed,
+            Path("/tmp/ghif-brand-assets.zip"),
+            Path("/tmp/ghif-brand-res"),
+        )
+        self.assertNotIn("ghifApiBaseUrl", properties)
+        self.assertNotIn("ghifClientId", properties)
+
     def test_disabled_identity_device_rejects_runtime_configuration(self) -> None:
         candidate = valid_profile()
         candidate["features"]["identityDevice"] = False
