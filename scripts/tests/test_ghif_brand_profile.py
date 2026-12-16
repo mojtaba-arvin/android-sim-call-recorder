@@ -53,7 +53,7 @@ def valid_profile() -> dict:
             "ghifClientId": "public-ci-client",
         },
         "features": {
-            "identityDevice": False,
+            "identityDevice": True,
             "telemetry": False,
             "push": False,
             "remoteVault": {"enabled": False},
@@ -135,6 +135,12 @@ class GhifBrandProfileTests(unittest.TestCase):
         candidate["features"]["identityDevice"] = True
         candidate.pop("runtime")
         with self.assertRaisesRegex(profile.ProfileError, "requires runtime"):
+            profile.validate_profile(candidate)
+
+    def test_disabled_identity_device_rejects_runtime_configuration(self) -> None:
+        candidate = valid_profile()
+        candidate["features"]["identityDevice"] = False
+        with self.assertRaisesRegex(profile.ProfileError, "must not include Ghif runtime"):
             profile.validate_profile(candidate)
 
     def test_unqualified_telemetry_and_unpublished_push_fail_closed(self) -> None:
@@ -359,6 +365,7 @@ class GhifBrandProfileTests(unittest.TestCase):
 
     def test_profile_without_optional_runtime_omits_manifest_properties(self) -> None:
         candidate = valid_profile()
+        candidate["features"]["identityDevice"] = False
         del candidate["runtime"]
         properties = profile.gradle_properties(
             profile.validate_profile(candidate),
