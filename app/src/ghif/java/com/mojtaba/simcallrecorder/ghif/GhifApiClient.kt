@@ -731,7 +731,7 @@ internal class GhifApiClient(
             (provider == "apns" && platform == "ios") ||
                 (provider == "fcm" && platform in setOf("android", "ios")),
         ) { "Push provider and platform are incompatible." }
-        require(token.length in 16..4096 && token.none(Char::isWhitespace) && token.none(Char::isISOControl)) {
+        require(token.length in 16..4096 && token.all { it.code in 0x21..0x7e }) {
             "Push token format is invalid."
         }
     }
