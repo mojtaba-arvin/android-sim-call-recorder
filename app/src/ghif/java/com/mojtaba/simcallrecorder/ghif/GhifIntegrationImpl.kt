@@ -45,6 +45,17 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
 
     internal fun inspectSession(): GhifSessionProjection? = requireAuth().inspectSession()
 
+    fun registerFcmPushToken(token: String): GhifPushTokenRegistration =
+        withGhifAccess { requireApi().registerPushToken(it, "fcm", "android", token) }
+
+    fun revokeFcmPushToken() {
+        try {
+            withGhifAccess { requireApi().revokePushToken(it, "fcm") }
+        } catch (failure: GhifApiException) {
+            if (failure.statusCode != 404) throw failure
+        }
+    }
+
     internal fun requestOtp(phone: String): GhifOtpChallenge = requireApi().requestOtp(phone)
 
     internal fun verifyOtp(challengeId: String, code: String): GhifSessionProjection? {
@@ -84,7 +95,9 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
     internal fun recordingProcessingResult(recordingId: String): GhifRecordingProcessingResult =
         withRecordingAccess { requireApi().getRecordingProcessingResult(it, recordingId) }
 
-    private fun <T> withRecordingAccess(action: (String) -> T): T {
+    private fun <T> withRecordingAccess(action: (String) -> T): T = withGhifAccess(action)
+
+    private fun <T> withGhifAccess(action: (String) -> T): T {
         val token = requireAuth().currentAccessToken()
         return try {
             action(token)
@@ -197,6 +210,7 @@ class GhifIntegrationImpl(context: Context) : OptionalGhifIntegration {
         var failure: Exception? = null
         try {
             if (telemetryEnabled()) telemetryRepository(enabled = true).onLogout()
+            revokeFcmPushToken()
             requireAuth().logout()
         } catch (caught: Exception) {
             failure = caught
