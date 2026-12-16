@@ -143,10 +143,10 @@ class GhifBrandProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(profile.ProfileError, "must not include Ghif runtime"):
             profile.validate_profile(candidate)
 
-    def test_unqualified_telemetry_and_unpublished_push_fail_closed(self) -> None:
+    def test_unqualified_telemetry_and_unsupported_push_delivery_fail_closed(self) -> None:
         cases = {
             "telemetry": "deployment qualification",
-            "push": "push-token API contract",
+            "push": "notification submission and provider delivery are not implemented",
         }
         for feature, reason in cases.items():
             with self.subTest(feature=feature):
