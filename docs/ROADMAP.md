@@ -16,6 +16,16 @@ A recording is accepted as successful only when the file is finalized, persisted
 - Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
 - The agent workflow is governed by repository-root `AGENTS.md`; detailed process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
+## Android deliverable completion tracks
+
+The accepted boundaries and lifecycle decisions are defined in [Android SDK, Host App and Ghif Build Product Boundaries](architecture/ANDROID_DELIVERABLES.md). The remaining repository-owned work is tracked in three distinct tracks:
+
+- **Reusable SDK:** [#338](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/338) migrates legacy app/device DTOs out of the public facade; [#329](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/329) publishes core and optional Shizuku AAR assets; [#330](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/330) proves external Gradle consumption; [#331](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/331) completes developer integration/migration documentation.
+- **Native host/debug app:** [#332](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/332) makes the standalone debug APK discoverable for tester installation; [#333](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/333) audits and completes missing host-to-SDK lifecycle integration tests.
+- **Ghif profile-driven build:** [#334](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/334) defines the Android capability profile; [#335](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/335) emits APK provenance; [#336](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/336) validates supported profile/variant combinations.
+
+These are software-engineering deliverables. Maven registry publication remains out of scope under #272. Owner-controlled production signing/publication remains separate under #38, and physical-device compatibility feedback remains optional post-completion under #3. Neither may be reintroduced as an implicit software-completion blocker.
+
 ## Current integration tracks
 
 ### Ghif white-label host app (#242)

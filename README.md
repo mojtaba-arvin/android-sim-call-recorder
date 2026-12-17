@@ -6,6 +6,10 @@ A native Android (Kotlin) project investigating reliable SIM-call recording on r
 
 > **Current status:** native diagnostics, a Shizuku `VOICE_CALL` backend with shell-attribution readiness checks, and a user-armed automatic best-eligible strategy selector. It selects Shizuku when its live helper is ready, otherwise Speakerphone + MIC when microphone permission is available. Neither path is proof of two-way call audio; OEM/modem behavior must be validated.
 
+## Product architecture and deliverables
+
+The three product deliverables—reusable SDK, native host/debug app, and Ghif profile-driven build—have separate ownership, artifacts and acceptance boundaries. See the [Android deliverables architecture decision](docs/architecture/ANDROID_DELIVERABLES.md) and its [implementation backlog](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues?q=is%3Aissue+is%3Aopen).
+
 ## Project goals
 
 - Native Kotlin implementation; no cross-platform runtime. Accessibility-priority microphone capture is an isolated, optional experiment and is not a general digital call-audio API.
