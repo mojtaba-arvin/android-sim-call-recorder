@@ -16,6 +16,25 @@ adb install -r app/build/outputs/apk/standalone/debug/app-standalone-debug.apk
 
 This debug build is for development and controlled testing only. It is not a signed public beta, does not establish device compatibility, and must not be redistributed as a production release. CI APK artifacts are likewise test outputs, not published releases.
 
+## Download the latest eligible debug tester artifact
+
+After a successful push to `main`, open the repository's **Actions** tab, select the successful **Android CI** run for the current main commit, and download the artifact named `standalone-debug-apk-<commit-sha>`. The ZIP contains:
+
+- `app-standalone-debug.apk` — the standalone debug build;
+- `provenance.json` — repository, exact source commit, workflow run/attempt, build time, variant, application ID, version and APK SHA-256;
+- `SHA256SUMS.txt` — checksum for the APK.
+
+Verify the checksum before installation:
+
+```bash
+unzip standalone-debug-apk-<commit-sha>.zip -d standalone-debug-apk
+cd standalone-debug-apk
+sha256sum --check SHA256SUMS.txt
+adb install -r app-standalone-debug.apk
+```
+
+The artifact is retained for 30 days and is available according to the repository's GitHub Actions artifact access permissions. It is generated only after the complete main-branch Android CI workflow succeeds. Pull-request builds do not publish tester artifacts. The APK is debug-signed, is not a production or public beta release, and must not be used to claim cellular call-audio compatibility.
+
 The app and SDK currently declare `minSdk 24` (Android 7.0) as an experimental software-installation floor. Shizuku `VOICE_CALL` selection is separately gated to API 26+ and requires an already-running, authorized UserService; Wireless Debugging startup is available on Android 11+, while Android 8–10 require root or computer-based ADB setup. The API 24 floor is not yet a full compatibility sign-off. Shizuku capture remains device/OEM/carrier dependent and is not a universal two-way recording guarantee. Speakerphone + MIC is acoustic capture and requires speakerphone; remote-party audibility is not guaranteed.
 
 ## Shizuku setup for internal testing
