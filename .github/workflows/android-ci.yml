@@ -275,6 +275,15 @@ jobs:
       - name: Verify core-only and optional Shizuku artifact isolation
         run: bash scripts/verify-shizuku-artifact-isolation.sh
 
+      - name: Upload Ghif APK and provenance bundle
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ghif-debug-apk-${{ github.sha }}
+          path: build/ghif-debug-artifact/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload unit test and lint reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
