@@ -26,6 +26,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+import ghif_provenance
+
 
 STANDALONE_APPLICATION_ID = "com.mojtaba.simcallrecorder"
 MAX_PROFILE_BYTES = 1_000_000
@@ -544,6 +546,44 @@ def gradle_command(repository_root: Path, properties: dict[str, str]) -> list[st
     return command
 
 
+def emit_ghif_provenance(
+    repository_root: Path,
+    ghif_repository: str,
+    ghif_commit: str,
+    profile_path: str,
+    profile_bytes: bytes,
+    profile: dict,
+    archive_bytes: bytes,
+) -> Path:
+    source_commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=repository_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    apk_path = repository_root / "app/build/outputs/apk/ghif/debug/app-ghif-debug.apk"
+    output_metadata_path = repository_root / "app/build/outputs/apk/ghif/debug/output-metadata.json"
+    manifest = ghif_provenance.build_manifest(
+        android_source_commit=source_commit,
+        ghif_repository=ghif_repository,
+        ghif_commit=ghif_commit,
+        profile_path=profile_path,
+        profile_bytes=profile_bytes,
+        profile=profile,
+        archive_bytes=archive_bytes,
+        apk_path=apk_path,
+        output_metadata_path=output_metadata_path,
+        toolchain=ghif_provenance.read_toolchain(repository_root),
+    )
+    output = ghif_provenance.write_artifacts(repository_root, apk_path, manifest)
+    print(
+        f"Created Ghif APK provenance for {source_commit}; "
+        f"APK SHA-256 {manifest['apk']['sha256']}; output {output.relative_to(repository_root)}."
+    )
+    return output
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Fetch one immutable Ghif brand profile and its Android ZIP from the same commit, then build Ghif debug.",
@@ -593,7 +633,22 @@ def main(argv: list[str] | None = None) -> int:
                 f"{android_assets['sha256']}."
             )
             print("Running Ghif debug unit tests and APK assembly; production signing is not invoked.")
-            return subprocess.run(command, cwd=repository_root, check=False).returncode
+            result = subprocess.run(command, cwd=repository_root, check=False)
+            if result.returncode != 0:
+                return result.returncode
+            emit_ghif_provenance(
+                repository_root,
+                repository,
+                commit,
+                profile_path,
+                profile_bytes,
+                profile,
+                archive_bytes,
+            )
+            return 0
+    except ghif_provenance.ProvenanceError as exc:
+        print(f"GHIF_PROVENANCE_INVALID: {exc}", file=sys.stderr)
+        return 2
     except ProfileError as exc:
         print(f"GHIF_PROFILE_INVALID: {exc}", file=sys.stderr)
         return 2
