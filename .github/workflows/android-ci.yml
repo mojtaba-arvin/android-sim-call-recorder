@@ -369,10 +369,10 @@ jobs:
           if manifest["variant"] != "standaloneDebug" or not manifest["applicationId"]:
               raise SystemExit("AGP metadata does not describe the standaloneDebug application variant.")
           (output / "provenance.json").write_text(
-              json.dumps(manifest, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+              json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
           )
           (output / "SHA256SUMS.txt").write_text(
-              f"{digest}  app-standalone-debug.apk\\n", encoding="utf-8"
+              f"{digest}  app-standalone-debug.apk\n", encoding="utf-8"
           )
           PY
           (cd standalone-debug-artifact && sha256sum --check SHA256SUMS.txt)
