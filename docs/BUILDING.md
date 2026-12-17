@@ -69,9 +69,6 @@ The production app release variant is intentionally fail-closed and requires the
 GitHub Actions uses `gradle/actions/setup-gradle` in `wrapper` mode. That action validates the Wrapper JAR and configures Gradle caching. CI still installs JDK 21 and the exact Android SDK packages above. A successful unit, lint, or emulator run is software/build evidence only; it is not physical cellular-call acceptance.
 
 
-## Optional AI-assisted UI development
-
-Google AI Studio is an optional developer tool, not a production dependency. Do not rely on GitHub Sync for native Android Build projects: Google's Android-specific support guidance currently says it is unsupported. The candidate workflow is a reviewed ZIP handoff, but compatibility with this repository's five-module Gradle graph has not been verified. Follow the [AI Studio integration architecture decision](architecture/AI_STUDIO_INTEGRATION.md) before uploading or exporting project files. Never use the generic/web import route that converted an earlier workspace to React/Vite, sync a generated replacement app, or overlay an AI Studio ZIP onto this repository wholesale.
 
 ## Distribution variants and Ghif branding
 

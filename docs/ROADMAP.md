@@ -35,9 +35,6 @@ Ghif integrations remain host-app-only. The provider-neutral `:callrecorder-sdk`
 
 The profile-driven build helper accepts `identityDevice=true` only with both public runtime fields, rejects telemetry until operator-managed production configuration/key is supplied (Ghif #175 local qualification is complete), and keeps push optional until its owner-managed API deployment/configuration is enabled; it continues to reject Remote Vault activation. Owner-approved production branding/profile/archive inputs remain tracked by Ghif #208; Android #242 is complete because the repository-owned build/ingestion mechanism is merged. No optional integration may add Ghif dependencies to the recording SDK or block standalone recording, consent, local storage, playback, export or deletion.
 
-### AI Studio native import experiment (#251)
-
-The initial GitHub Import compatibility experiment is isolated from product delivery. Repository preparation is complete, but the result requires the owner's authenticated AI Studio session to verify that the native five-module Gradle project is preserved. Keep the experiment branch isolated; do not assume Android GitHub Sync support, convert the project to a web app, or export generated changes back into the repository. This experiment is not a local SDK/software completion gate.
 
 ## Execution plan and acceptance gates
 
