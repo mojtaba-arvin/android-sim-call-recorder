@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Create verifiable provenance for a Ghif profile-driven Android debug APK."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+
+class ProvenanceError(ValueError):
+    """The built APK or one of its declared inputs does not match provenance."""
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def read_toolchain(repository_root: Path) -> dict[str, str]:
+    wrapper = (repository_root / "gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
+    versions = (repository_root / "gradle/libs.versions.toml").read_text(encoding="utf-8")
+    app_build = (repository_root / "app/build.gradle.kts").read_text(encoding="utf-8")
+    wrapper_match = re.search(r"gradle-([0-9]+(?:\.[0-9]+)+)-bin\.zip", wrapper)
+    agp_match = re.search(r'^agp\s*=\s*"([^"]+)"', versions, re.MULTILINE)
+    kotlin_match = re.search(r'^kotlin\s*=\s*"([^"]+)"', versions, re.MULTILINE)
+    compile_match = re.search(r"version\s*=\s*release\((\d+)\)\s*\{\s*minorApiLevel\s*=\s*(\d+)", app_build)
+    if not all((wrapper_match, agp_match, kotlin_match, compile_match)):
+        raise ProvenanceError("The checked-in Android build toolchain versions could not be resolved.")
+    java = subprocess.run(
+        ["java", "-version"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    java_text = java.stderr + java.stdout
+    java_match = re.search(r'version\s+"(\d+)(?:\.[^"]*)?"', java_text)
+    if java.returncode != 0 or not java_match:
+        raise ProvenanceError("The active Java toolchain version could not be resolved.")
+    return {
+        "gradle": wrapper_match.group(1),
+        "agp": agp_match.group(1),
+        "kotlin": kotlin_match.group(1),
+        "jdkMajor": java_match.group(1),
+        "compileSdk": f"{compile_match.group(1)}.{compile_match.group(2)}",
+    }
+
+
+def build_manifest(
+    *,
+    android_source_commit: str,
+    ghif_repository: str,
+    ghif_commit: str,
+    profile_path: str,
+    profile_bytes: bytes,
+    profile: dict,
+    archive_bytes: bytes,
+    apk_path: Path,
+    output_metadata_path: Path,
+    toolchain: dict[str, str],
+) -> dict:
+    if not re.fullmatch(r"[0-9a-f]{40}", android_source_commit):
+        raise ProvenanceError("Android source commit must be a full immutable Git SHA.")
+    if not re.fullmatch(r"[0-9a-f]{40}", ghif_commit):
+        raise ProvenanceError("Ghif source commit must be a full immutable Git SHA.")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", ghif_repository):
+        raise ProvenanceError("Ghif repository must use owner/name form.")
+    expected_archive_digest = profile["assets"]["android"]["sha256"]
+    if sha256(archive_bytes) != expected_archive_digest:
+        raise ProvenanceError("The Android archive bytes do not match the pinned profile digest.")
+    if not apk_path.is_file() or apk_path.stat().st_size == 0:
+        raise ProvenanceError("The Ghif APK is missing or empty.")
+    try:
+        output_metadata = json.loads(output_metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProvenanceError("The AGP APK output metadata is missing or invalid.") from exc
+    elements = output_metadata.get("elements")
+    if output_metadata.get("variantName") != "ghifDebug" or not isinstance(elements, list) or len(elements) != 1:
+        raise ProvenanceError("AGP metadata must describe exactly one ghifDebug APK output.")
+    element = elements[0]
+    if element.get("outputFile") != apk_path.name:
+        raise ProvenanceError("AGP output metadata does not identify the expected Ghif APK.")
+    application_id = output_metadata.get("applicationId")
+    if application_id != profile["platforms"]["android"]["applicationId"]:
+        raise ProvenanceError("APK application ID does not match the pinned Ghif profile.")
+    features = profile["features"]
+    apk_bytes = apk_path.read_bytes()
+    return {
+        "schemaVersion": "android.ghif-apk-provenance/v1",
+        "androidSource": {
+            "repository": "mojtaba-arvin/android-sim-call-recorder",
+            "commit": android_source_commit,
+        },
+        "ghifSource": {
+            "repository": ghif_repository,
+            "commit": ghif_commit,
+            "profilePath": profile_path,
+            "profileSchemaVersion": profile["schemaVersion"],
+            "profileRevision": profile["profileRevision"],
+            "profileSha256": sha256(profile_bytes),
+            "androidArchivePath": profile["assets"]["android"]["archivePath"],
+            "androidArchiveSha256": expected_archive_digest,
+        },
+        "capabilities": {
+            "coreRecording": {"packaged": True, "runtimeEnabled": True},
+            "shizukuIntegration": {"packaged": True, "runtimeEnabled": "user-authorized"},
+            "ghifIdentityDevice": {"packaged": True, "runtimeEnabled": features["identityDevice"]},
+            "telemetry": {"packaged": False, "runtimeEnabled": False},
+            "push": {"packaged": False, "runtimeEnabled": False},
+            "remoteVault": {"packaged": False, "runtimeEnabled": False},
+        },
+        "variant": output_metadata["variantName"],
+        "applicationId": application_id,
+        "displayName": profile["displayName"],
+        "versionCode": element.get("versionCode"),
+        "versionName": element.get("versionName"),
+        "toolchain": dict(sorted(toolchain.items())),
+        "apk": {
+            "fileName": apk_path.name,
+            "sizeBytes": len(apk_bytes),
+            "sha256": sha256(apk_bytes),
+        },
+    }
+
+
+def write_artifacts(repository_root: Path, apk_path: Path, manifest: dict) -> Path:
+    output = repository_root / "build" / "ghif-debug-artifact"
+    if output.exists():
+        shutil.rmtree(output)
+    output.mkdir(parents=True)
+    shutil.copyfile(apk_path, output / apk_path.name)
+    (output / "provenance.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    (output / "SHA256SUMS.txt").write_text(
+        f"{manifest['apk']['sha256']}  {apk_path.name}\n",
+        encoding="utf-8",
+    )
+    return output
