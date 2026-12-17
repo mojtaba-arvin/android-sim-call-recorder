@@ -375,7 +375,7 @@ jobs:
               f"{digest}  app-standalone-debug.apk\\n", encoding="utf-8"
           )
           PY
-          sha256sum --check standalone-debug-artifact/SHA256SUMS.txt --ignore-missing
+          (cd standalone-debug-artifact && sha256sum --check SHA256SUMS.txt)
 
       - name: Upload standalone debug APK tester artifact
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
