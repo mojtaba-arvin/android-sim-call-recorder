@@ -50,5 +50,12 @@ class HostIntegrationMatrixTests(unittest.TestCase):
         self.assertIn("testBackgroundForegroundServiceDenial", activity)
 
 
+    def test_background_fgs_timeout_is_not_accepted_as_platform_denial(self) -> None:
+        activity = (ROOT / "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessActivity.kt").read_text(encoding="utf-8")
+        timeout_catch = activity.index("catch (timeout: TimeoutCancellationException)")
+        illegal_state_catch = activity.index("catch (denied: IllegalStateException)", timeout_catch)
+        self.assertLess(timeout_catch, illegal_state_catch)
+        self.assertIn("Background FGS denial was not surfaced", activity[timeout_catch:illegal_state_catch])
+        self.assertIn("Automatic monitoring unexpectedly remained armed", activity)
 if __name__ == "__main__":
     unittest.main(verbosity=2)
