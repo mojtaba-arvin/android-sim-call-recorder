@@ -225,8 +225,8 @@
       "layer": "Android instrumentation on supported API levels",
       "evidence": [
         {
-          "file": "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessActivity.kt",
-          "test": "testBackgroundForegroundServiceDenial"
+          "file": "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessReceiver.kt",
+          "test": "onReceive"
         },
         {
           "file": "scripts/run-process-death-emulator-tests.sh",
