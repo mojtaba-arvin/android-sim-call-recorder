@@ -326,7 +326,8 @@ class MainActivity : ComponentActivity() {
                         onImportAudio = { importAudioLauncher.launch(arrayOf("audio/*")) },
                         onExportRecord = { record ->
                             lifecycleScope.launch {
-                                val cached = verifiedRecordingCache.materialize(recorderSdk, record.summary)
+                                val summary = record.summary ?: return@launch
+                                val cached = verifiedRecordingCache.materialize(recorderSdk, summary)
                                 if (cached != null) {
                                     requestCapturedAudioExport(record.copy(cachedFile = cached))
                                 } else {
@@ -390,7 +391,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onDeleteRecord = { record ->
                             lifecycleScope.launch {
-                                recorderSdk.deleteRecording(record.summary.handle)
+                                record.summary?.let { recorderSdk.deleteRecording(it.handle) } ?: false
                                 selectedRecord = null
                                 refreshRecords(SdkRecordingFilter())
                             }
@@ -587,7 +588,7 @@ class MainActivity : ComponentActivity() {
         recordsJob?.cancel()
         recordsJob = lifecycleScope.launch {
             recorderSdk.observeLibraryRecordings(filter).collect { summaries ->
-                callRecords = summaries.map(::HostRecording)
+                callRecords = summaries.map(HostRecording::fromSdk)
             }
         }
     }
