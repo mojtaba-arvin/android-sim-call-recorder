@@ -6,6 +6,8 @@ import com.mojtaba.simcallrecorder.core.permissions.CallPermissionManager
 import com.mojtaba.simcallrecorder.domain.model.AudioRoute
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
+import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
+import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.domain.model.SimSlot
 import com.mojtaba.simcallrecorder.domain.repository.CallRecordRepository
 import com.mojtaba.simcallrecorder.domain.repository.DeviceDiagnosticsRepository
