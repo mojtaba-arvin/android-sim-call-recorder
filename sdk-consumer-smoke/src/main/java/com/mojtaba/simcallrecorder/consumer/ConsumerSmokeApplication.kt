@@ -13,6 +13,7 @@ import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingSummary
 import com.mojtaba.simcallrecorder.sdk.SdkCallEvent
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingHandle
+import com.mojtaba.simcallrecorder.sdk.SdkRecorderSettings
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdkEntryPoint
 import dagger.hilt.android.AndroidEntryPoint
@@ -60,6 +61,7 @@ class ConsumerSmokeActivity : ComponentActivity() {
         val missing: List<String> = sdk.missingPermissions(SdkPermissionPurpose.CALL_STATE)
         val mode: SdkRecordingMode = SdkRecordingMode.PRIVILEGED_CALL_AUDIO
         val strategy = sdk.captureStrategySnapshot()
+        val sdkSettings: StateFlow<SdkRecorderSettings> = sdk.sdkSettings
         val stopIntent = sdk.createStopRecordingIntent()
         val startIntent = sdk.createArmAutomaticRecordingIntent(
             mode = mode,
@@ -74,6 +76,7 @@ class ConsumerSmokeActivity : ComponentActivity() {
                     "callEvents=${callEvents.javaClass.simpleName}, streamApi=${openRecording.javaClass.simpleName}, " +
                     "permissions=${permissionNames.size}, missing=${missing.size}, " +
                     "strategies=${strategy.options.size}, providers=${providerIds.size}, " +
+                    "storageLimitMb=${sdkSettings.value.storageLimitMb}, " +
                     "intents=${stopIntent.action}/${startIntent.action}/${providerStartIntent.action}/${providerCancelIntent.action}"
             },
         )
