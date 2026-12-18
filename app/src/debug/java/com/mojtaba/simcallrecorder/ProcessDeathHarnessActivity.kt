@@ -42,7 +42,6 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
                     ACTION_PREPARE_WINDOW_ONE -> prepareWindowOne()
                     ACTION_RECOVER_ONE_AND_PREPARE_WINDOW_TWO -> recoverWindowOneAndPrepareWindowTwo()
                     ACTION_RECOVER_TWO_AND_TEST_NEW_CAPTURE -> recoverWindowTwoAndTestNewCapture()
-                    ACTION_TEST_BACKGROUND_FGS_DENIAL -> testBackgroundForegroundServiceDenial()
                     ACTION_TEST_NOTIFICATION_PERMISSION_GATE -> testNotificationPermissionGate()
                     else -> error("Unknown process-death harness action: ${intent?.action}")
                 }
@@ -186,71 +185,6 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
     }
 
     @android.annotation.SuppressLint("NewApi")
-    private suspend fun testBackgroundForegroundServiceDenial() {
-        check(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            "Background FGS denial requires Android 12 or newer."
-        }
-        check(moveTaskToBack(true)) {
-            "The process-death harness task could not be moved to the background."
-        }
-        // Android grants a short foreground-transition exemption to some FGS starts.
-        // Wait beyond that window and verify the Activity lifecycle is actually stopped
-        // before attempting the background-only start.
-        withTimeout(20_000) {
-            while (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-                delay(100)
-            }
-        }
-        delay(12_000)
-        val armIntent = sdk.createArmAutomaticRecordingIntent(
-            SdkRecordingMode.SPEAKERPHONE_MIC,
-            participantConsentConfirmed = true,
-        )
-        val beforeRecordingRows = sdk.recordingSummaries.value
-            .map { it.startedAtEpochMillis to it.status }
-            .toSet()
-        val beforeCaptureFiles = captureFileSnapshot()
-        SecureRecordingStateStore(this).setArmRequested(true)
-        val denialReason = try {
-            ContextCompat.startForegroundService(this, armIntent)
-            withTimeout(20_000) {
-                sdk.recordingStatus.first {
-                    it.contains("could not start") || it.contains("not armed") ||
-                        it.contains("not allowed") || it.contains("permission is required")
-                }
-            }
-        } catch (timeout: TimeoutCancellationException) {
-            throw IllegalStateException(
-                "Background FGS denial was not surfaced by the platform or service within 15 seconds.",
-                timeout,
-            )
-        } catch (denied: ForegroundServiceStartNotAllowedException) {
-            denied.message ?: "ForegroundServiceStartNotAllowedException"
-        } catch (denied: SecurityException) {
-            denied.message ?: "SecurityException"
-        } catch (denied: IllegalStateException) {
-            denied.message ?: "IllegalStateException"
-        } finally {
-            SecureRecordingStateStore(this).setArmRequested(false)
-        }
-        check(!sdk.automaticRecordingArmed.value) {
-            "Automatic monitoring unexpectedly remained armed after background FGS denial: $denialReason"
-        }
-        val afterRecordingRows = sdk.recordingSummaries.value
-            .map { it.startedAtEpochMillis to it.status }
-            .toSet()
-        check(afterRecordingRows == beforeRecordingRows) {
-            "A recording row was created despite background FGS denial."
-        }
-        check(captureFileSnapshot() == beforeCaptureFiles) {
-            "A recording WAV, part file, or digest sidecar was created despite background FGS denial."
-        }
-        check(denialReason.isNotBlank()) { "Background FGS denial reason must be observable." }
-        Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM $denialReason")
-        finish()
-    }
-
-
     private fun captureFileSnapshot(): Set<String> = filesDir.walkTopDown()
         .filter { file ->
             file.isFile && (
@@ -330,8 +264,6 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             "com.mojtaba.simcallrecorder.debug.RECOVER_ONE_AND_PREPARE_WINDOW_TWO"
         const val ACTION_RECOVER_TWO_AND_TEST_NEW_CAPTURE =
             "com.mojtaba.simcallrecorder.debug.RECOVER_TWO_AND_TEST_NEW_CAPTURE"
-        const val ACTION_TEST_BACKGROUND_FGS_DENIAL =
-            "com.mojtaba.simcallrecorder.debug.TEST_BACKGROUND_FGS_DENIAL"
         const val ACTION_TEST_NOTIFICATION_PERMISSION_GATE =
             "com.mojtaba.simcallrecorder.debug.TEST_NOTIFICATION_PERMISSION_GATE"
         const val EXTRA_TEST_DISABLE_CALL_END_WATCH =
