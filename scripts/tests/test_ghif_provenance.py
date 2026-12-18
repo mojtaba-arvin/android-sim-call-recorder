@@ -105,16 +105,16 @@ class GhifProvenanceTests(unittest.TestCase):
         root = self.root / "toolchain"
         (root / "gradle/wrapper").mkdir(parents=True)
         (root / "gradle/wrapper/gradle-wrapper.properties").write_text(
-            "distributionUrl=https://services.gradle.org/distributions/gradle-9.9.4-bin.zip\\n",
+            "distributionUrl=https://services.gradle.org/distributions/gradle-9.9.4-bin.zip\n",
             encoding="utf-8",
         )
         (root / "gradle/libs.versions.toml").write_text(
-            '[versions]\\nagp = "9.5.3"\\nkotlin = "2.5.0"\\n',
+            '[versions]\nagp = "9.5.3"\nkotlin = "2.5.0"\n',
             encoding="utf-8",
         )
         (root / "app").mkdir()
         (root / "app/build.gradle.kts").write_text(
-            "compileSdk { version = release(37) { minorApiLevel = 2 } }\\n",
+            "compileSdk { version = release(37) { minorApiLevel = 2 } }\n",
             encoding="utf-8",
         )
         sdk = self.root / "android-sdk"
@@ -123,10 +123,10 @@ class GhifProvenanceTests(unittest.TestCase):
         platform.mkdir(parents=True)
         build_tools.mkdir(parents=True)
         (platform / "source.properties").write_text(
-            "Pkg.Revision = 2\\nAndroidVersion.ApiLevel=37.2\\nAndroidVersion.ExtensionLevel=24\\n",
+            "Pkg.Revision = 2\nAndroidVersion.ApiLevel=37.2\nAndroidVersion.ExtensionLevel=24\n",
             encoding="utf-8",
         )
-        (build_tools / "source.properties").write_text("Pkg.Revision = 37.0.0\\n", encoding="utf-8")
+        (build_tools / "source.properties").write_text("Pkg.Revision = 37.0.0\n", encoding="utf-8")
         with patch.dict(os.environ, {"ANDROID_HOME": str(sdk)}):
             with patch.object(
                 provenance.subprocess,
