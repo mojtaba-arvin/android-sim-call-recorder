@@ -431,7 +431,7 @@ class MainActivity : ComponentActivity() {
                                 onSpeakerphoneConsentChanged = { confirmed ->
                                     speakerphoneConsentConfirmed = confirmed
                                     secureRecordingStateStore.setConsent(
-                                        com.mojtaba.simcallrecorder.domain.model.RecordingMode.SPEAKERPHONE_MIC,
+                                        SdkRecordingMode.SPEAKERPHONE_MIC,
                                         confirmed,
                                     )
                                     if (!confirmed && consentProtectedCaptureActive()) stopForConsentWithdrawal()
@@ -439,7 +439,7 @@ class MainActivity : ComponentActivity() {
                                 onShizukuConsentChanged = { confirmed ->
                                     shizukuConsentConfirmed = confirmed
                                     secureRecordingStateStore.setConsent(
-                                        com.mojtaba.simcallrecorder.domain.model.RecordingMode.SHIZUKU_VOICE_CALL,
+                                        SdkRecordingMode.PRIVILEGED_CALL_AUDIO,
                                         confirmed,
                                     )
                                     if (!confirmed && consentProtectedCaptureActive()) stopForConsentWithdrawal()
