@@ -24,6 +24,25 @@ class RecordingServiceStateMachineTest {
     }
 
     @Test
+    fun manualAcousticCaptureStartsWithoutInventingAnActiveSim() {
+        val machine = RecordingServiceStateMachine()
+        val manual = RecordingStartRequest(
+            mode = com.mojtaba.simcallrecorder.domain.model.RecordingMode.SPEAKERPHONE_MIC,
+            callState = CallState.IDLE,
+            simSlotIndex = -1,
+            participantConsentConfirmed = true,
+        )
+
+        assertTrue(machine.beginStart(manual))
+        assertEquals(null, machine.activeSimSlotIndex)
+        assertTrue(machine.recordingStarted())
+        assertFalse(machine.shouldStopFor(event(slot = 0, state = CallState.IDLE)))
+        assertTrue(machine.beginStop())
+        machine.stopCompleted()
+        assertEquals(RecordingServiceStateMachine.State.IDLE, machine.state)
+    }
+
+    @Test
     fun onlyTheSelectedSimReturningToIdleStopsTheSession() {
         val machine = RecordingServiceStateMachine()
         assertTrue(machine.beginStart(request(slot = 1)))

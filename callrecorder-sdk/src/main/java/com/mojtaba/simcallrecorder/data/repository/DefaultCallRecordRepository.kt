@@ -1,6 +1,7 @@
 package com.mojtaba.simcallrecorder.data.repository
 
 import android.content.Context
+import android.util.Log
 import com.mojtaba.simcallrecorder.data.local.dao.CallRecordDao
 import com.mojtaba.simcallrecorder.data.local.entity.CallRecordEntity
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,8 +39,11 @@ internal class DefaultCallRecordRepository @Inject constructor(
     override suspend fun createActiveRecording(record: CallRecord): Long = withContext(Dispatchers.IO) {
         require(record.status == STATUS_RECORDING) { "A new record must start in RECORDING state." }
         require(record.durationMillis == null) { "An active recording must not have a finalized duration." }
-        require(record.simSlotIndex >= 0 || (record.simSlotIndex == -1 && record.recordingMode == "EXTERNAL_PROVIDER")) {
-            "A valid SIM slot is required for SIM recordings; provider recordings use the explicit -1 sentinel."
+        require(
+            record.simSlotIndex >= 0 ||
+                (record.simSlotIndex == -1 && record.recordingMode in setOf("EXTERNAL_PROVIDER", "SPEAKERPHONE_MIC")),
+        ) {
+            "A valid SIM slot is required for call-associated recordings; manual acoustic and external-provider recordings use the explicit -1 sentinel."
         }
         requirePrivateRecordingPath(record.filePath)
         dao.insert(record.toEntity())
@@ -109,6 +114,21 @@ internal class DefaultCallRecordRepository @Inject constructor(
         dao.deleteById(recordId) == 1
     }
 
+    override suspend fun openVerifiedRecording(recordId: Long): InputStream? = withContext(Dispatchers.IO) {
+        val record = dao.findById(recordId) ?: return@withContext null
+        if (record.status !in setOf("COMPLETED", "RECOVERED")) return@withContext null
+        val expectedDigest = record.fileSha256
+            ?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }
+            ?: return@withContext null
+        val file = resolvePrivateRecordingPath(record.filePath)
+            ?.takeIf { it.isFile && it.extension.equals("wav", ignoreCase = true) }
+            ?: return@withContext null
+        val metadata = runCatching { FinalizedWavInspector.inspect(file, expectedDigest) }.getOrNull()
+            ?: return@withContext null
+        if (metadata.sha256 != expectedDigest) return@withContext null
+        file.inputStream()
+    }
+
     override suspend fun enforceStorageLimit(maxBytes: Long): Int = withContext(Dispatchers.IO) {
         require(maxBytes > 0L) { "Storage limit must be positive." }
         val completed = dao.getOldestCompleted()
@@ -135,14 +155,18 @@ internal class DefaultCallRecordRepository @Inject constructor(
     }
 
     override suspend fun prepareForCapture() = withContext(Dispatchers.IO) {
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE begin")
         // The Room open callback recovers stale rows and abandoned .part files. A process can
         // still die after WAV promotion but before its Room insert commits; reconcile that gap.
         val referencedPaths = dao.getAllFilePaths()
             .mapNotNull(::resolvePrivateRecordingPath)
             .map { it.absolutePath }
             .toSet()
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE database_paths_loaded count=${referencedPaths.size}")
         val directory = recordingDirectory().canonicalFile
-        directory.listFiles().orEmpty().forEach { candidate ->
+        val candidates = directory.listFiles().orEmpty()
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE directory_scanned count=${candidates.size}")
+        candidates.forEach { candidate ->
             // Do not follow symlinks: recovery may only remove direct, app-owned WAV entries.
             if (candidate.absoluteFile != candidate.canonicalFile) return@forEach
             val file = resolvePrivateRecordingPath(candidate.absolutePath) ?: return@forEach
@@ -154,6 +178,8 @@ internal class DefaultCallRecordRepository @Inject constructor(
                 }
             }
         }
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE complete")
+        Unit
     }
 
     private fun requirePrivateRecordingPath(path: String) {

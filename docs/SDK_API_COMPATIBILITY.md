@@ -1,46 +1,48 @@
-# SDK API and ABI compatibility policy
+# SDK API and ABI compatibility
 
-The core Android library publishes two related but distinct surfaces:
+## Public ABI ownership
 
-- `com.mojtaba.simcallrecorder.sdk` is the provider-neutral host integration API. New provider implementations and host integrations must use this package.
-- `com.mojtaba.simcallrecorder.domain.model` contains legacy DTOs still exposed by the current `SimCallRecorderSdk` facade. These types are included in the ABI baseline so changes cannot slip through unnoticed, but they are not the target provider SPI and must not be added to new provider contracts.
+The core Release ABI is tracked at `callrecorder-sdk/api/callrecorder-sdk.api`. It contains only
+the SDK-owned `com.mojtaba.simcallrecorder.sdk` public contract. App-domain models, Room entities,
+telephony implementation DTOs, Hilt bindings, services and recording internals are excluded.
 
-## Generated ABI boundary
+The optional Shizuku Release ABI is independently tracked at
+`callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api`. It contains only
+`com.mojtaba.simcallrecorder.sdk.shizuku` controls. No Shizuku control type or implementation
+dependency is exported by the core ABI.
 
-`callrecorder-sdk/api/callrecorder-sdk.api` is generated from the Release variant's compiled classes. The Gradle bridge generates the full module dump, then the project filters the generated BCV output before either checking or committing it. The allowed packages are:
-
-- `com/mojtaba/simcallrecorder/sdk/**`
-- `com/mojtaba/simcallrecorder/domain/model/**`
-
-Generated Hilt factories, members injectors, wrapper modules, `BuildConfig`, and the internal `CaptureProviderBindings` module are excluded. Implementation packages such as `core`, `data`, `di`, `recording`, and `domain/usecase` are not part of the compatibility baseline. Do not expose types from those packages in public SDK signatures.
-
-The optional `:callrecorder-sdk-shizuku` artifact is independently packaged. Its Shizuku implementation types are not part of the core SDK ABI. A separate ABI baseline is required before that optional artifact is published as a stable library.
-
-## Privacy and migration boundary
-
-The current legacy facade still exposes domain types such as `CallRecord`, `CallStateEvent`, `SimSlot`, and `RecordingMode`, and retains deprecated Shizuku compatibility methods. They remain tracked only to make compatibility changes explicit during the pre-1.0 migration. They are not a precedent for new APIs.
-
-New stable provider APIs must not expose phone numbers, subscriber identifiers, SIM-slot identifiers, absolute filesystem paths, provider credentials, Shizuku implementation types, or raw provider payloads. Prefer opaque recording handles, typed status/error values, provider-neutral capability descriptors, and app-private output abstractions. The legacy DTO/facade migration remains an open follow-up under issue #171.
+The [public API inventory](SDK_PUBLIC_API_INVENTORY.md) maps every exported type to its owner and
+privacy boundary. The [migration guide](SDK_PUBLIC_API_MIGRATION.md) maps the former app-domain
+surface to the current SDK-owned contracts.
 
 ## Compatibility policy
 
-- Before 1.0, binary compatibility is not promised, but every intentional breaking change must include a migration note and an explicit reviewed ABI baseline update.
-- After 1.0, public SDK changes follow semantic versioning. Breaking ABI changes require a major version.
-- Additive public API changes still require privacy, lifecycle, and provider-neutrality review.
-- Internal implementation packages may change without an ABI baseline update, provided they remain absent from public signatures.
+- The SDK is pre-1.0. No binary compatibility promise is made between 0.x releases.
+- Public API changes must update the owning module's generated Release ABI baseline in the same PR.
+- Core and optional Shizuku artifacts have independent ABI baselines even when released together.
+- A core-only consumer must not resolve Shizuku runtime dependencies or declare its manifest provider.
+- The optional Shizuku contract is available only when the host explicitly adds the optional artifact.
+- New public types must be added to the API inventory with an owner and privacy classification.
+- Do not expose app-layer models, phone numbers, subscription IDs, SIM-slot indexes, absolute paths,
+  raw platform audio-route objects, Shizuku implementation types or provider payloads.
 
-## Updating and verifying the baseline
+## Baseline update procedure
 
-Generate the Release ABI dump from a clean checkout:
+The Android CI workflow generates candidate ABI dumps only on the dedicated public-contract migration
+PR. It uploads both generated files and emits their contents for review. After reviewing the diff:
 
-```sh
-./gradlew --no-build-cache --rerun-tasks :callrecorder-sdk:releaseApiDump
-```
+1. Commit the generated core and optional Shizuku `.api` files.
+2. Run both `releaseApiCheck` tasks on the exact candidate SHA.
+3. Verify that the negative-drift probes fail when an unapproved public symbol is appended.
+4. Run `scripts/verify_sdk_public_api.py` to enforce package ownership and inventory completeness.
+5. Keep API changes, migration notes and consumer-fixture changes in the same reviewed PR.
 
-Review the complete diff, then run:
+For an intentional public API change after this migration, regenerate only the affected module baseline
+with its `releaseApiDump` task, inspect the diff, and commit it with the code change. Never update a
+baseline merely to silence a check.
 
-```sh
-./gradlew --no-build-cache :callrecorder-sdk:releaseApiCheck
-```
+## Verification boundary
 
-CI runs the strict check and a negative-drift test that injects an unapproved public signature and proves the check rejects it. Do not hand-author or copy signatures into the generated file. The generated dump and exact-head CI result are the source of truth.
+The ABI baseline proves the exported Kotlin/JVM surface, not runtime compatibility, device audio
+capability or two-way call intelligibility. The independent consumer fixture and AAR package checks
+prove binary integration and dependency isolation only.

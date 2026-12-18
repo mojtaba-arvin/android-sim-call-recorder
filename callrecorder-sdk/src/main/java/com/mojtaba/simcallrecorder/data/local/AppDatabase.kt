@@ -195,7 +195,9 @@ internal class StaleRecordingRecoveryCallback(
         synchronized(recoveryLock) {
             Log.i(RECOVERY_TAG, "RECOVERY_ON_OPEN alreadyCompleted=$recoveryCompleted")
             if (!recoveryCompleted) {
+                Log.i(RECOVERY_TAG, "RECOVERY_STAGE cleanupStalePartialFiles begin")
                 cleanupStalePartialFiles(db)
+                Log.i(RECOVERY_TAG, "RECOVERY_STAGE cleanupStalePartialFiles complete")
                 db.execSQL(
                     """
                     UPDATE call_records
@@ -204,8 +206,11 @@ internal class StaleRecordingRecoveryCallback(
                     WHERE status = 'RECORDING'
                     """.trimIndent(),
                 )
+                Log.i(RECOVERY_TAG, "RECOVERY_STAGE recoverPromotedWavs begin")
                 recoverPromotedWavs(db)
+                Log.i(RECOVERY_TAG, "RECOVERY_STAGE recoverPromotedWavs complete")
                 cleanupCommittedDigestSidecars(db)
+                Log.i(RECOVERY_TAG, "RECOVERY_STAGE cleanupCommittedDigestSidecars complete")
                 recoveryCompleted = true
             }
         }

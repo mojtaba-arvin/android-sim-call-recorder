@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -103,9 +104,44 @@ class DefaultCallRecordRepositoryRobolectricTest {
         assertEquals("[1000] session=7; clientSilenced=false\n[2000] session=7; clientSilenced=true", results.single().captureDiagnostics)
         assertFalse(results.single().isSilent ?: true)
 
+        val verifiedStream = repository.openVerifiedRecording(id)
+        assertNotNull(verifiedStream)
+        val verifiedBytes = verifiedStream!!.use { it.readBytes() }
+        assertEquals("RIFF", String(verifiedBytes, 0, 4, Charsets.US_ASCII))
+        assertEquals(results.single().fileSha256, java.security.MessageDigest.getInstance("SHA-256")
+            .digest(verifiedBytes).joinToString("") { "%02x".format(it) })
+        assertEquals(null, repository.openVerifiedRecording(id + 99_999L))
+
         assertTrue(repository.deleteRecording(id))
         assertFalse(audio.exists())
         assertEquals(0, repository.countRecordings())
+    }
+
+    @Test
+    fun manualAcousticRecordingCanPersistWithoutInventingASimSlot() = runBlocking {
+        val folder = File(context.filesDir, "recordings").apply { mkdirs() }
+        val audio = File(folder, "manual-acoustic-recording.wav")
+        val id = repository.createActiveRecording(
+            CallRecord(
+                startedAtEpochMillis = 100_000L,
+                durationMillis = null,
+                phoneNumber = null,
+                simSlotIndex = -1,
+                filePath = audio.absolutePath,
+                recordingMode = "SPEAKERPHONE_MIC",
+                audioSource = "MIC",
+                sampleRate = 16_000,
+                channelCount = 1,
+                dataBytes = 0L,
+                peakSample = 0,
+                rmsSample = 0,
+                isSilent = null,
+                status = "RECORDING",
+                failureReason = null,
+            ),
+        )
+
+        assertEquals(-1, database.callRecordDao().findById(id)?.simSlotIndex)
     }
 
     @Test

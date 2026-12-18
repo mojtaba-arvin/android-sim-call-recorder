@@ -92,11 +92,15 @@ internal class RecordingCoordinator(
         require(request.participantConsentConfirmed) {
             "Confirm that you are authorized to record and have obtained all required participant consent."
         }
-        require(request.callState == CallState.OFFHOOK) {
-            "Recording can only be started while the selected SIM is in an active call (OFFHOOK)."
+        val manualAcousticCapture =
+            request.mode == RecordingMode.SPEAKERPHONE_MIC &&
+                request.callState == CallState.IDLE &&
+                request.simSlotIndex == -1
+        require(request.callState == CallState.OFFHOOK || manualAcousticCapture) {
+            "Call-associated recording requires an active SIM call (OFFHOOK); manual acoustic microphone capture does not."
         }
-        require(request.simSlotIndex >= 0) {
-            "The active call could not be associated with a SIM slot."
+        require(request.simSlotIndex >= 0 || manualAcousticCapture) {
+            "The active call could not be associated with a SIM slot. Only manual acoustic microphone capture may omit a call handle."
         }
         if (request.mode == RecordingMode.SHIZUKU_VOICE_CALL && !shizukuCaptureEnabled) {
             throw UnsupportedOperationException("The Shizuku call-capture feature is disabled in this build.")

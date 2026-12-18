@@ -150,7 +150,13 @@ private class MicrophoneCaptureSession(
     @SuppressLint("MissingPermission")
     suspend fun start(request: RecordingStartRequest): File = withContext(Dispatchers.IO) {
         require(request.mode == mode) { "Recording mode does not match this capture strategy." }
-        require(request.callState.name == "OFFHOOK") { "An active call is required." }
+        val manualAcousticCapture =
+            mode == RecordingMode.SPEAKERPHONE_MIC &&
+                request.callState.name == "IDLE" &&
+                request.simSlotIndex == -1
+        require(request.callState.name == "OFFHOOK" || manualAcousticCapture) {
+            "An active call is required for call-associated capture; manual acoustic microphone capture does not require one."
+        }
         require(context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) { "Microphone permission is required for this experimental strategy." }

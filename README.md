@@ -40,7 +40,7 @@ See [the beta installation and capture guide](docs/INSTALLING_BETA.md) for sidel
 
 ## SDK module and integration
 
-The recording engine is extracted into `:callrecorder-sdk`; `:app` consumes it with `implementation(project(":callrecorder-sdk"))`. The core SDK has no Shizuku runtime dependency or Shizuku manifest provider. The app opts into `:callrecorder-sdk-shizuku` separately for the Shizuku UserService, provider, and connection controls. The core owns capture strategies, telephony listeners, foreground services, Room persistence, and storage repositories. The app owns Compose screens, playback, permission UX, and diagnostics presentation. See [the SDK integration guide](docs/SDK_INTEGRATION.md) for Hilt setup and the `SimCallRecorderSdk` facade.
+The recording engine is extracted into `:callrecorder-sdk`; `:app` consumes it with `implementation(project(":callrecorder-sdk"))`. The core SDK has no Shizuku runtime dependency or Shizuku manifest provider. The app opts into `:callrecorder-sdk-shizuku` separately for the Shizuku UserService, provider, and connection controls. The core owns capture strategies, telephony listeners, foreground services, Room persistence, and storage repositories. The app owns Compose screens, playback, permission UX, and diagnostics presentation. See [the SDK integration guide](docs/SDK_INTEGRATION.md), [public API inventory](docs/SDK_PUBLIC_API_INVENTORY.md), and [API migration guide](docs/SDK_PUBLIC_API_MIGRATION.md) for Hilt setup, the `SimCallRecorderSdk` facade, and the supported core/optional contracts.
 
 ### Downloadable releases
 

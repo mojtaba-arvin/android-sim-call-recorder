@@ -80,6 +80,7 @@ internal class CallRecordingForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
+        Log.i(TAG, "SERVICE_COMMAND action=${intent?.action} startId=$startId state=${stateMachine.state}")
 
         // Promote immediately, before profile discovery or backend selection. Android 14+
         // enforces the foreground-service startup deadline for microphone capture.
@@ -319,6 +320,11 @@ internal class CallRecordingForegroundService : Service() {
 
     private fun startCapture(intent: Intent) {
         val automaticTrigger = intent.getBooleanExtra(EXTRA_AUTOMATIC_TRIGGER, false)
+        Log.i(
+            TAG,
+            "START_CAPTURE_REQUEST mode=${intent.getStringExtra(EXTRA_RECORDING_MODE)} " +
+                "automaticTrigger=$automaticTrigger automaticArmed=$automaticArmed state=${stateMachine.state}",
+        )
         if (automaticTrigger && !automaticArmed) return
         if (automaticArmed && !automaticTrigger) {
             rejectStart("Automatic ${automaticWaitingLabel()} is armed; disable it before manual capture.")
@@ -375,7 +381,7 @@ internal class CallRecordingForegroundService : Service() {
         }
 
         if (!stateMachine.beginStart(request)) {
-            rejectStart("The selected provider requires explicit recording authorization and participant-consent confirmation; SIM capture also requires an active call.")
+            rejectStart("The selected capture requires explicit authorization and participant-consent confirmation; call-associated capture also requires an active call handle.")
             return
         }
 
@@ -390,12 +396,15 @@ internal class CallRecordingForegroundService : Service() {
             var insertedRecordId: Long? = null
             try {
                 // Recovery must finish before profile selection or any backend side effect.
+                Log.i(TAG, "CAPTURE_START_RECOVERY_BARRIER begin")
                 val (runtimeProfile, output) = CaptureStartupBarrier.start(
                     prepareForCapture = { callRecordRepository.prepareForCapture() },
                     startBackend = {
+                        Log.i(TAG, "CAPTURE_START_BACKEND begin mode=${request.mode}")
                         CaptureRuntimeStarter.start(request, ::captureDeviceProfile, recordingCoordinator)
                     },
                 )
+                Log.i(TAG, "CAPTURE_START_BACKEND complete mode=${request.mode}")
                 startedMode = request.mode
                 activeMode = request.mode
 
@@ -446,10 +455,10 @@ internal class CallRecordingForegroundService : Service() {
                 check(stateMachine.recordingStarted()) { "Recording state transition was rejected." }
                 pendingStartMode = null
                 val fallbackLabel = selectedFallbackReason?.let { " · fallback: $it" }.orEmpty()
-                val sourceLabel = if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
-                    "provider ${request.providerId}"
-                } else {
-                    "SIM ${request.simSlotIndex + 1}"
+                val sourceLabel = when {
+                    request.mode == RecordingMode.EXTERNAL_PROVIDER -> "provider ${request.providerId}"
+                    request.simSlotIndex >= 0 -> "SIM ${request.simSlotIndex + 1}"
+                    else -> "Manual acoustic capture"
                 }
                 updateNotification(
                     "Recording active · ${automaticModeLabel(request.mode)} · ${output.name} · $sourceLabel$fallbackLabel",
@@ -551,6 +560,12 @@ internal class CallRecordingForegroundService : Service() {
                 }
                 throw cancelled
             } catch (exception: Exception) {
+                Log.e(
+                    TAG,
+                    "CAPTURE_START_FAILED mode=${request.mode} state=${stateMachine.state} " +
+                        "automaticArmed=$automaticArmed startedMode=$startedMode recordInserted=${insertedRecordId != null}",
+                    exception,
+                )
                 // A failure after recordingStarted() must claim the same STOPPING transition
                 // as user/call-end teardown. If another path already owns STOPPING, leave its
                 // backend finalization and Room commit untouched.
