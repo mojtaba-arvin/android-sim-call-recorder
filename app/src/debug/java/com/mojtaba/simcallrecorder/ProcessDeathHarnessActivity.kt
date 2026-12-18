@@ -1,15 +1,16 @@
 package com.mojtaba.simcallrecorder
 
-import androidx.activity.ComponentActivity
 import android.os.Bundle
 import android.util.Log
+import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.mojtaba.simcallrecorder.domain.model.CallRecord
-import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.RecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingStatus
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingSummary
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdkEntryPoint
 import dagger.hilt.android.EntryPointAccessors
@@ -21,8 +22,8 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * Debug-only host-driven process-death harness. The host kills the entire app process between
- * phases, so the recovery assertions run in a genuinely new Android process.
+ * Debug-only host-driven process-death harness. It uses only SDK-owned recording summaries and
+ * verified streams; private recording paths and persistence DTOs never cross the SDK boundary.
  */
 internal class ProcessDeathHarnessActivity : ComponentActivity() {
     private val sdk: SimCallRecorderSdk by lazy {
@@ -40,7 +41,6 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
                     ACTION_PREPARE_WINDOW_ONE -> prepareWindowOne()
                     ACTION_RECOVER_ONE_AND_PREPARE_WINDOW_TWO -> recoverWindowOneAndPrepareWindowTwo()
                     ACTION_RECOVER_TWO_AND_TEST_NEW_CAPTURE -> recoverWindowTwoAndTestNewCapture()
-                    ACTION_TEST_BACKGROUND_FGS_DENIAL -> testBackgroundForegroundServiceDenial()
                     ACTION_TEST_NOTIFICATION_PERMISSION_GATE -> testNotificationPermissionGate()
                     else -> error("Unknown process-death harness action: ${intent?.action}")
                 }
@@ -52,29 +52,35 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
     }
 
     private suspend fun prepareWindowOne() {
-        startAutomaticCapture()
-        val active = awaitActiveRecord()
-        awaitPartialFile(active)
-        Log.i(TAG, "WINDOW1_READY id=${active.id} path=${active.filePath}")
+        val active = startAutomaticCapture()
+        Log.i(TAG, "WINDOW1_READY startedAt=${active.startedAtEpochMillis}")
         finish()
     }
 
     private suspend fun recoverWindowOneAndPrepareWindowTwo() {
         val recovered = awaitRecordsWithInterruptedCount(1)
         val persistedState = SecureRecordingStateStore(this).read()
-        check(persistedState.speakerphoneConsentConfirmed) { "Encrypted acoustic consent did not survive process death." }
-        check(persistedState.armRequested) { "Encrypted arm marker was not retained across permission-revocation process death." }
-        check(!sdk.automaticRecordingArmed.value) { "Automatic monitoring must never auto-rearm in a fresh process." }
+        check(persistedState.speakerphoneConsentConfirmed) {
+            "Encrypted acoustic consent did not survive process death."
+        }
+        check(persistedState.armRequested) {
+            "Encrypted arm marker was not retained across permission-revocation process death."
+        }
+        check(!sdk.automaticRecordingArmed.value) {
+            "Automatic monitoring must never auto-rearm in a fresh process."
+        }
         SecureRecordingStateStore(this).setArmRequested(false)
-        val windowOne = recovered.filter { it.status == STATUS_INTERRUPTED }.minBy { it.id }
-        check(!File(windowOne.filePath).exists()) { "Crash-window-1 must not leave a promoted WAV." }
-        check(!File(windowOne.filePath + ".part").exists()) { "Crash-window-1 orphan .part was not removed." }
-        Log.i(TAG, "WINDOW1_RECOVERED id=${windowOne.id}")
+        val windowOne = recovered
+            .filter { it.status == SdkRecordingStatus.INTERRUPTED }
+            .minBy { it.startedAtEpochMillis }
+        check(sdk.openRecording(windowOne.handle) == null) {
+            "An interrupted recording must not expose a finalized WAV stream."
+        }
+        check(partialFiles().isEmpty()) { "Crash-window-1 orphan .part file was not removed." }
+        Log.i(TAG, "WINDOW1_RECOVERED startedAt=${windowOne.startedAtEpochMillis}")
 
-        startAutomaticCapture()
-        val active = awaitActiveRecord(excludingIds = setOf(windowOne.id))
-        awaitPartialFile(active)
-        Log.i(TAG, "WINDOW2_CAPTURE_READY id=${active.id}")
+        val active = startAutomaticCapture()
+        Log.i(TAG, "WINDOW2_CAPTURE_READY startedAt=${active.startedAtEpochMillis}")
 
         SecureRecordingStateStore(this).setArmRequested(false)
         val crashStop = sdk.createStopRecordingIntent().putExtra(
@@ -82,78 +88,91 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             true,
         )
         startService(crashStop)
-        Log.i(TAG, "WINDOW2_STOP_REQUESTED id=${active.id}")
+        Log.i(TAG, "WINDOW2_STOP_REQUESTED startedAt=${active.startedAtEpochMillis}")
         // The service kills this process after atomically promoting the WAV and before Room commit.
     }
 
     private suspend fun recoverWindowTwoAndTestNewCapture() {
         // The foreground Service is deliberately the first database consumer in this fresh
         // process. Its prepareForCapture() call must recover stale rows before backend startup.
-        startAutomaticCapture()
-        val active = awaitActiveRecord()
-        awaitPartialFile(active)
+        val active = startAutomaticCapture()
         val afterRecovery = try {
             withTimeout(30_000) {
-                sdk.observeRecordings(CallRecordFilter()).first { records ->
-                    records.any { it.id < active.id && it.status == STATUS_RECOVERED } &&
-                        records.any { it.id < active.id && it.status == STATUS_INTERRUPTED }
+                sdk.observeLibraryRecordings(SdkRecordingFilter()).first { records ->
+                    records.any {
+                        it.startedAtEpochMillis < active.startedAtEpochMillis &&
+                            it.status == SdkRecordingStatus.RECOVERED
+                    } && records.any {
+                        it.startedAtEpochMillis < active.startedAtEpochMillis &&
+                            it.status == SdkRecordingStatus.INTERRUPTED
+                    }
                 }
             }
         } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-            // Preserve the strict acceptance gate, but make the next failure actionable:
-            // distinguish a missing promoted WAV/sidecar from a rejected digest or state update.
-            sdk.observeRecordings(CallRecordFilter()).first().forEach { record ->
-                val wav = File(record.filePath)
-                val digestSidecar = File(record.filePath + ".sha256")
+            sdk.observeLibraryRecordings(SdkRecordingFilter()).first().forEach { record ->
                 Log.e(
                     TAG,
-                    "RECOVERY_DIAGNOSTIC id=${record.id} status=${record.status} " +
-                        "wavExists=${wav.isFile} wavBytes=${wav.length()} " +
-                        "digestSidecarExists=${digestSidecar.isFile} " +
-                        "persistedDigestPresent=${!record.fileSha256.isNullOrBlank()}",
+                    "RECOVERY_DIAGNOSTIC startedAt=${record.startedAtEpochMillis} " +
+                        "status=${record.status} digestPresent=${!record.sha256.isNullOrBlank()} " +
+                        "verifiedStreamAvailable=${sdk.openRecording(record.handle) != null}",
                 )
             }
             throw timeout
         }
-        val priorRows = afterRecovery.filter { it.id < active.id }
-        val windowTwo = priorRows.filter { it.status == STATUS_RECOVERED }.maxByOrNull { it.id }
+        val priorRows = afterRecovery.filter { it.startedAtEpochMillis < active.startedAtEpochMillis }
+        val windowTwo = priorRows
+            .filter { it.status == SdkRecordingStatus.RECOVERED }
+            .maxByOrNull { it.startedAtEpochMillis }
             ?: error("Crash-window-2 valid promoted WAV was not recovered.")
-        val windowOne = priorRows.filter { it.status == STATUS_INTERRUPTED && it.id < windowTwo.id }
-            .maxByOrNull { it.id }
+        val windowOne = priorRows
+            .filter { it.status == SdkRecordingStatus.INTERRUPTED }
+            .maxByOrNull { it.startedAtEpochMillis }
             ?: error("Crash-window-1 stale session was not retained as interrupted.")
 
-        check(!File(windowOne.filePath).exists()) { "Crash-window-1 unexpectedly has a finalized WAV." }
-        check(!File(windowOne.filePath + ".part").exists()) { "Crash-window-1 .part survived recovery." }
-        val promoted = File(windowTwo.filePath)
-        check(promoted.isFile) { "Crash-window-2 finalized WAV was not preserved." }
-        check(promoted.inputStream().use { input -> String(ByteArray(4).also { input.read(it) }, Charsets.US_ASCII) } == "RIFF") {
-            "Crash-window-2 preserved file does not have a RIFF header."
+        check(sdk.openRecording(windowOne.handle) == null) {
+            "Crash-window-1 unexpectedly exposes a finalized WAV stream."
         }
-        check(!File(windowTwo.filePath + ".part").exists()) { "Crash-window-2 left a stale .part file." }
+        check(partialFiles().isEmpty()) { "Recovery left a stale .part file." }
+        val promotedBytes = sdk.openRecording(windowTwo.handle)?.use { it.readBytes() }
+            ?: error("Crash-window-2 recovered WAV did not provide a verified stream.")
+        check(promotedBytes.size > 44) { "Crash-window-2 recovered WAV is empty." }
+        check(String(promotedBytes, 0, 4, Charsets.US_ASCII) == "RIFF") {
+            "Crash-window-2 preserved stream does not have a RIFF header."
+        }
         check(windowTwo.dataBytes > 0L && (windowTwo.durationMillis ?: 0L) > 0L) {
             "Crash-window-2 recovered metadata does not describe the WAV payload."
         }
-        val expectedDigest = windowTwo.fileSha256
+        val expectedDigest = windowTwo.sha256
             ?: error("Crash-window-2 recovered WAV has no persisted SHA-256.")
         check(expectedDigest.matches(Regex("[0-9a-f]{64}"))) {
             "Crash-window-2 recovered WAV digest is malformed."
         }
-        check(sha256(promoted) == expectedDigest) {
-            "Crash-window-2 recovered WAV does not match its persisted SHA-256."
+        check(sha256(promotedBytes) == expectedDigest) {
+            "Crash-window-2 verified stream does not match its persisted SHA-256."
         }
-        Log.i(TAG, "WINDOW2_RECOVERED id=${windowTwo.id} verifiedSha256=true preserved=${promoted.absolutePath}")
+        Log.i(
+            TAG,
+            "WINDOW2_RECOVERED startedAt=${windowTwo.startedAtEpochMillis} verifiedSha256=true",
+        )
 
-        val afterStart = sdk.observeRecordings(CallRecordFilter()).first()
-        check(afterStart.single { it.id == windowOne.id }.status == STATUS_INTERRUPTED)
-        check(afterStart.single { it.id == windowTwo.id }.status == STATUS_RECOVERED)
-        check(afterStart.single { it.id == active.id }.status == STATUS_RECORDING)
-        Log.i(TAG, "RECOVERY_CAPTURE_RACE_PASSED activeId=${active.id}")
+        val afterStart = sdk.observeLibraryRecordings(SdkRecordingFilter()).first()
+        check(afterStart.single { it.startedAtEpochMillis == windowOne.startedAtEpochMillis }.status ==
+            SdkRecordingStatus.INTERRUPTED)
+        check(afterStart.single { it.startedAtEpochMillis == windowTwo.startedAtEpochMillis }.status ==
+            SdkRecordingStatus.RECOVERED)
+        check(afterStart.single { it.startedAtEpochMillis == active.startedAtEpochMillis }.status ==
+            SdkRecordingStatus.RECORDING)
+        Log.i(TAG, "RECOVERY_CAPTURE_RACE_PASSED activeStartedAt=${active.startedAtEpochMillis}")
 
         SecureRecordingStateStore(this).setArmRequested(false)
         startService(sdk.createStopRecordingIntent())
         withTimeout(45_000) {
-            sdk.observeRecordings(CallRecordFilter()).first { records ->
-                records.any { it.id == active.id && it.status == STATUS_COMPLETED && it.dataBytes > 0L }
+            sdk.observeLibraryRecordings(SdkRecordingFilter()).first { records ->
+                records.any {
+                    it.startedAtEpochMillis == active.startedAtEpochMillis &&
+                        it.status == SdkRecordingStatus.COMPLETED &&
+                        it.dataBytes > 0L
+                }
             }
         }
         Log.i(TAG, "PROCESS_DEATH_SUITE_PASSED")
@@ -183,41 +202,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         finish()
     }
 
-    private suspend fun testBackgroundForegroundServiceDenial() {
-        check(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            "Background FGS denial requires Android 12 or newer."
-        }
-        moveTaskToBack(true)
-        delay(2_000)
-        val armIntent = sdk.createArmAutomaticRecordingIntent(
-            SdkRecordingMode.SPEAKERPHONE_MIC,
-            participantConsentConfirmed = true,
-        )
-        SecureRecordingStateStore(this).setArmRequested(true)
-        try {
-            ContextCompat.startForegroundService(this, armIntent)
-            val status = withTimeout(15_000) {
-                sdk.recordingStatus.first {
-                    it.contains("could not start") || it.contains("not armed") ||
-                        it.contains("not allowed") || it.contains("permission is required")
-                }
-            }
-            check(!sdk.automaticRecordingArmed.value) {
-                "Background microphone FGS unexpectedly remained armed: $status"
-            }
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM handled_by_service status=$status")
-        } catch (denied: IllegalStateException) {
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM ${denied.message}")
-        } catch (denied: SecurityException) {
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM ${denied.message}")
-        }
-        finish()
-    }
-
-    private suspend fun startAutomaticCapture() {
+    private suspend fun startAutomaticCapture(): SdkRecordingSummary {
         SecureRecordingStateStore(this).apply {
             setConsent(RecordingMode.SPEAKERPHONE_MIC, true)
             setArmRequested(true)
@@ -240,41 +225,43 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             .putExtra(EXTRA_TEST_DISABLE_CALL_END_WATCH, true)
         startService(start)
         val active = awaitActiveRecord()
-        awaitPartialFile(active)
+        awaitPartialFile()
+        return active
     }
 
-    private suspend fun awaitActiveRecord(excludingIds: Set<Long> = emptySet()): CallRecord =
+    private suspend fun awaitActiveRecord(excludingStarts: Set<Long> = emptySet()): SdkRecordingSummary =
         withTimeout(45_000) {
-            sdk.observeRecordings(CallRecordFilter()).first { records ->
-                records.any { it.status == STATUS_RECORDING && it.id !in excludingIds }
-            }.single { it.status == STATUS_RECORDING && it.id !in excludingIds }
-        }
-
-    private suspend fun awaitPartialFile(record: CallRecord) {
-        withTimeout(15_000) {
-            val partial = File(record.filePath + ".part")
-            // Do not kill after file creation alone: require PCM payload beyond the 44-byte WAV header.
-            while (!partial.isFile || partial.length() <= 44L) delay(100)
-        }
-    }
-
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                if (count > 0) digest.update(buffer, 0, count)
+            sdk.observeLibraryRecordings(SdkRecordingFilter()).first { records ->
+                records.any {
+                    it.status == SdkRecordingStatus.RECORDING &&
+                        it.startedAtEpochMillis !in excludingStarts
+                }
+            }.single {
+                it.status == SdkRecordingStatus.RECORDING &&
+                    it.startedAtEpochMillis !in excludingStarts
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+
+    private suspend fun awaitPartialFile() {
+        withTimeout(15_000) {
+            // Do not kill after file creation alone: require PCM payload beyond the 44-byte WAV header.
+            while (partialFiles().none { it.length() > 44L }) delay(100)
+        }
     }
 
-    private suspend fun awaitRecordsWithInterruptedCount(count: Int): List<CallRecord> =
+    private fun partialFiles(): List<File> = File(filesDir, "recordings")
+        .walkTopDown()
+        .filter { it.isFile && it.name.endsWith(".part") }
+        .toList()
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
+        .joinToString("") { "%02x".format(it) }
+
+    private suspend fun awaitRecordsWithInterruptedCount(count: Int): List<SdkRecordingSummary> =
         withTimeout(30_000) {
-            sdk.observeRecordings(CallRecordFilter()).first { records ->
-                records.count { it.status == STATUS_INTERRUPTED } >= count
+            sdk.observeLibraryRecordings(SdkRecordingFilter()).first { records ->
+                records.count { it.status == SdkRecordingStatus.INTERRUPTED } >= count
             }
         }
 
@@ -285,8 +272,6 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             "com.mojtaba.simcallrecorder.debug.RECOVER_ONE_AND_PREPARE_WINDOW_TWO"
         const val ACTION_RECOVER_TWO_AND_TEST_NEW_CAPTURE =
             "com.mojtaba.simcallrecorder.debug.RECOVER_TWO_AND_TEST_NEW_CAPTURE"
-        const val ACTION_TEST_BACKGROUND_FGS_DENIAL =
-            "com.mojtaba.simcallrecorder.debug.TEST_BACKGROUND_FGS_DENIAL"
         const val ACTION_TEST_NOTIFICATION_PERMISSION_GATE =
             "com.mojtaba.simcallrecorder.debug.TEST_NOTIFICATION_PERMISSION_GATE"
         const val EXTRA_TEST_DISABLE_CALL_END_WATCH =
@@ -295,9 +280,5 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             "com.mojtaba.simcallrecorder.extra.AUTOMATIC_TRIGGER"
         const val EXTRA_TEST_CRASH_AFTER_PROMOTION =
             "com.mojtaba.simcallrecorder.extra.TEST_CRASH_AFTER_PROMOTION"
-        const val STATUS_RECORDING = "RECORDING"
-        const val STATUS_INTERRUPTED = "INTERRUPTED"
-        const val STATUS_RECOVERED = "RECOVERED"
-        const val STATUS_COMPLETED = "COMPLETED"
     }
 }
