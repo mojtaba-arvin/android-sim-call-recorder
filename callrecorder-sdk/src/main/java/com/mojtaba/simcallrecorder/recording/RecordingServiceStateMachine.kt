@@ -30,9 +30,18 @@ internal class RecordingServiceStateMachine {
             hasObservedOffhook = false
         } else {
             if (!request.participantConsentConfirmed) return false
-            if (request.callState != CallState.OFFHOOK || request.simSlotIndex < 0) return false
-            activeSimSlotIndex = request.simSlotIndex
-            hasObservedOffhook = true
+            val manualAcousticCapture =
+                request.mode == com.mojtaba.simcallrecorder.domain.model.RecordingMode.SPEAKERPHONE_MIC &&
+                    request.callState == CallState.IDLE &&
+                    request.simSlotIndex == -1
+            if (manualAcousticCapture) {
+                activeSimSlotIndex = null
+                hasObservedOffhook = false
+            } else {
+                if (request.callState != CallState.OFFHOOK || request.simSlotIndex < 0) return false
+                activeSimSlotIndex = request.simSlotIndex
+                hasObservedOffhook = true
+            }
         }
         state = State.STARTING
         return true

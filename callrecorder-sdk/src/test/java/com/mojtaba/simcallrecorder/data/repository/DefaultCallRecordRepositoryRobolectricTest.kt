@@ -118,6 +118,33 @@ class DefaultCallRecordRepositoryRobolectricTest {
     }
 
     @Test
+    fun manualAcousticRecordingCanPersistWithoutInventingASimSlot() = runBlocking {
+        val folder = File(context.filesDir, "recordings").apply { mkdirs() }
+        val audio = File(folder, "manual-acoustic-recording.wav")
+        val id = repository.createActiveRecording(
+            CallRecord(
+                startedAtEpochMillis = 100_000L,
+                durationMillis = null,
+                phoneNumber = null,
+                simSlotIndex = -1,
+                filePath = audio.absolutePath,
+                recordingMode = "SPEAKERPHONE_MIC",
+                audioSource = "MIC",
+                sampleRate = 16_000,
+                channelCount = 1,
+                dataBytes = 0L,
+                peakSample = 0,
+                rmsSample = 0,
+                isSilent = null,
+                status = "RECORDING",
+                failureReason = null,
+            ),
+        )
+
+        assertEquals(-1, database.callRecordDao().findById(id)?.simSlotIndex)
+    }
+
+    @Test
     fun refusesToCompleteWhenFinalizedWavIsMissingOrMalformed() = runBlocking {
         val folder = File(context.filesDir, "recordings").apply { mkdirs() }
         val audio = File(folder, "invalid-finalization.wav")

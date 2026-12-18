@@ -381,7 +381,7 @@ internal class CallRecordingForegroundService : Service() {
         }
 
         if (!stateMachine.beginStart(request)) {
-            rejectStart("The selected provider requires explicit recording authorization and participant-consent confirmation; SIM capture also requires an active call.")
+            rejectStart("The selected capture requires explicit authorization and participant-consent confirmation; call-associated capture also requires an active call handle.")
             return
         }
 
@@ -455,10 +455,10 @@ internal class CallRecordingForegroundService : Service() {
                 check(stateMachine.recordingStarted()) { "Recording state transition was rejected." }
                 pendingStartMode = null
                 val fallbackLabel = selectedFallbackReason?.let { " · fallback: $it" }.orEmpty()
-                val sourceLabel = if (request.mode == RecordingMode.EXTERNAL_PROVIDER) {
-                    "provider ${request.providerId}"
-                } else {
-                    "SIM ${request.simSlotIndex + 1}"
+                val sourceLabel = when {
+                    request.mode == RecordingMode.EXTERNAL_PROVIDER -> "provider ${request.providerId}"
+                    request.simSlotIndex >= 0 -> "SIM ${request.simSlotIndex + 1}"
+                    else -> "Manual acoustic capture"
                 }
                 updateNotification(
                     "Recording active · ${automaticModeLabel(request.mode)} · ${output.name} · $sourceLabel$fallbackLabel",

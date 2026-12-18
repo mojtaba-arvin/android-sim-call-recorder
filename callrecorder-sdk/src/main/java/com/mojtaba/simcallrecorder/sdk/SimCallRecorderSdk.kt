@@ -205,7 +205,10 @@ class SimCallRecorderSdk @Inject internal constructor(
         return Intent(context, CallRecordingForegroundService::class.java)
             .setAction(CallRecordingForegroundService.ACTION_START)
             .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.toInternalRecordingMode().name)
-            .putExtra(CallRecordingForegroundService.EXTRA_CALL_STATE, CallState.OFFHOOK.name)
+            .putExtra(
+                CallRecordingForegroundService.EXTRA_CALL_STATE,
+                if (internalSlotIndex == null) CallState.IDLE.name else CallState.OFFHOOK.name,
+            )
             .putExtra(CallRecordingForegroundService.EXTRA_SIM_SLOT_INDEX, internalSlotIndex ?: -1)
             .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
     }

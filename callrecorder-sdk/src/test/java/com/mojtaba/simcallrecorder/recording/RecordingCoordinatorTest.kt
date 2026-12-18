@@ -99,7 +99,7 @@ class RecordingCoordinatorTest {
         val coordinator = RecordingCoordinator(setOf(microphone), shizukuCaptureEnabled = true)
 
         val output = coordinator.start(
-            request(RecordingMode.SPEAKERPHONE_MIC, slot = -1),
+            request(RecordingMode.SPEAKERPHONE_MIC, callState = CallState.IDLE, slot = -1),
             profile(microphone = true, shizuku = false),
         )
 

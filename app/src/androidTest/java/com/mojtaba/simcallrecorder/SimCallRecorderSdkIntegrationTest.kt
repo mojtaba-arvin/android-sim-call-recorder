@@ -93,7 +93,7 @@ class SimCallRecorderSdkIntegrationTest {
         )
         assertTrue(manual.component?.className?.endsWith("CallRecordingForegroundService") == true)
         assertEquals(-1, manual.getIntExtra("com.mojtaba.simcallrecorder.extra.SIM_SLOT_INDEX", -2))
-        assertEquals("OFFHOOK", manual.getStringExtra("com.mojtaba.simcallrecorder.extra.CALL_STATE"))
+        assertEquals("IDLE", manual.getStringExtra("com.mojtaba.simcallrecorder.extra.CALL_STATE"))
         assertTrue(manual.getBooleanExtra("com.mojtaba.simcallrecorder.extra.PARTICIPANT_CONSENT", false))
 
         try {
