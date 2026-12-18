@@ -157,7 +157,7 @@ class SimCallRecorderSdk @Inject internal constructor(
         return CaptureStrategySnapshot(
             options = coordinator.availability(profile).map { option ->
                 CaptureStrategyOption(
-                    mode = option.mode,
+                    mode = option.mode.toSdkRecordingMode(),
                     displayName = option.displayName,
                     available = option.available,
                     recommended = option.recommended,
@@ -172,11 +172,11 @@ class SimCallRecorderSdk @Inject internal constructor(
     }
 
     fun selectBestRecordingMode(): SdkRecordingMode? =
-        coordinator.selectBest(profileProvider.snapshot())?.mode
+        coordinator.selectBest(profileProvider.snapshot())?.mode?.toSdkRecordingMode()
 
     fun isRecordingModeAvailable(mode: SdkRecordingMode): Boolean =
-        coordinator.isAvailable(mode, profileProvider.snapshot())
-    fun audioSourceLabel(mode: SdkRecordingMode): String = coordinator.audioSourceLabel(mode)
+        coordinator.isAvailable(mode.toInternalRecordingMode(), profileProvider.snapshot())
+    fun audioSourceLabel(mode: SdkRecordingMode): String = coordinator.audioSourceLabel(mode.toInternalRecordingMode())
 
     @Deprecated("Shizuku is optional; use the optional artifact's provider controls.")
     fun refreshShizukuConnection() = shizukuClient.refreshConnectionStatus()
@@ -192,7 +192,7 @@ class SimCallRecorderSdk @Inject internal constructor(
         participantConsentConfirmed: Boolean,
     ): Intent = Intent(context, CallRecordingForegroundService::class.java)
         .setAction(CallRecordingForegroundService.ACTION_START)
-        .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.name)
+         .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.toInternalRecordingMode().name)
         .putExtra(CallRecordingForegroundService.EXTRA_CALL_STATE, callState.name)
         .putExtra(CallRecordingForegroundService.EXTRA_SIM_SLOT_INDEX, simSlotIndex)
         .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
