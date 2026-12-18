@@ -33,7 +33,8 @@ class SdkPublicModelsTest {
             fileSha256 = "a".repeat(64),
         ).toSdkRecordingSummary()
 
-        assertEquals(42L, summary.id)
+        assertEquals(42L, summary.handle.internalRecordingId())
+        assertEquals("SdkRecordingHandle", summary.handle.toString())
         assertEquals(48_000, summary.sampleRateHz)
         assertEquals(1_152_000L, summary.byteCount)
         assertEquals("COMPLETED", summary.status)
