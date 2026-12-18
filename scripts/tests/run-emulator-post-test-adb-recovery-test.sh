@@ -11,6 +11,7 @@ for hanging_command in start-server wait-for-device; do
   cp "$repo_root/scripts/ci/clear-logcat-fail-closed.sh" "$case_dir/scripts/ci/clear-logcat-fail-closed.sh"
   cp "$repo_root/scripts/ci/bounded-timeout.sh" "$case_dir/scripts/ci/bounded-timeout.sh"
   cp "$repo_root/scripts/ci/gradle-maven-retry.sh" "$case_dir/scripts/ci/gradle-maven-retry.sh"
+  cp "$repo_root/scripts/ci/capture-emulator-diagnostics.sh" "$case_dir/scripts/ci/capture-emulator-diagnostics.sh"
 
   cat > "$case_dir/bin/adb" <<'ADB'
 #!/usr/bin/env bash
@@ -91,6 +92,8 @@ GRADLE
   }
   grep -Fq "BUILD SUCCESSFUL" "$case_dir/output.log"
   grep -Eq "exit status (124|137)" "$case_dir/output.log"
+  grep -Fq "instrumentation-state exit_status=0" "$case_dir/app/build/reports/emulator/diagnostics-summary.txt"
+  grep -Fq "process-inventory exit_status=0" "$case_dir/app/build/reports/emulator/diagnostics-summary.txt"
   [[ "$(wc -l < "$case_dir/gradle-calls.log" | tr -d ' ')" == "1" ]] || {
     cat "$case_dir/gradle-calls.log" >&2
     echo "FAIL: the harness continued to another instrumentation phase after ADB recovery failed." >&2
