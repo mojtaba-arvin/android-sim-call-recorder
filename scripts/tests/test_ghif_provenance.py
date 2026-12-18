@@ -201,6 +201,25 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual(json.loads((output / "provenance.json").read_text())["apk"], manifest["apk"])
         self.assertIn(manifest["apk"]["sha256"], (output / "SHA256SUMS.txt").read_text())
 
+    def test_artifact_bundle_rejects_tampered_apk_and_checksum(self) -> None:
+        manifest = provenance.build_manifest(**self.arguments)
+        output = provenance.write_artifacts(self.root, self.apk, manifest)
+        bundled_apk = output / self.apk.name
+        bundled_apk.write_bytes(b"tampered APK")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "does not match"):
+            provenance.verify_artifact_bundle(output)
+        bundled_apk.write_bytes(self.apk.read_bytes())
+        (output / "SHA256SUMS.txt").write_text("0" * 64 + "  " + self.apk.name + "\\n", encoding="ascii")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "checksum file"):
+            provenance.verify_artifact_bundle(output)
+
+    def test_artifact_bundle_rejects_missing_or_tampered_manifest(self) -> None:
+        manifest = provenance.build_manifest(**self.arguments)
+        output = provenance.write_artifacts(self.root, self.apk, manifest)
+        (output / "provenance.json").unlink()
+        with self.assertRaisesRegex(provenance.ProvenanceError, "manifest is missing"):
+            provenance.verify_artifact_bundle(output)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
