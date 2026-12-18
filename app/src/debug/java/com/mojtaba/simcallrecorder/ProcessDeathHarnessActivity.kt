@@ -95,6 +95,9 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
     private suspend fun recoverWindowTwoAndTestNewCapture() {
         // The foreground Service is deliberately the first database consumer in this fresh
         // process. Its prepareForCapture() call must recover stale rows before backend startup.
+        // Capture the pre-existing crash-window partial names before the new active session
+        // creates its own .wav.part file.
+        val stalePartialNames = partialFiles().map { it.name }.toSet()
         val active = startAutomaticCapture()
         val afterRecovery = try {
             withTimeout(30_000) {
@@ -132,7 +135,13 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         check(sdk.openRecording(windowOne.handle) == null) {
             "Crash-window-1 unexpectedly exposes a finalized WAV stream."
         }
-        check(partialFiles().isEmpty()) { "Recovery left a stale .part file." }
+        val partialsAfterRecovery = partialFiles()
+        check(
+            partialsAfterRecovery.size == 1 &&
+                partialsAfterRecovery.none { it.name in stalePartialNames },
+        ) {
+            "Recovery must remove prior-process partials and retain only the new active capture partial."
+        }
         val promotedBytes = sdk.openRecording(windowTwo.handle)?.use { it.readBytes() }
             ?: error("Crash-window-2 recovered WAV did not provide a verified stream.")
         check(promotedBytes.size > 44) { "Crash-window-2 recovered WAV is empty." }
