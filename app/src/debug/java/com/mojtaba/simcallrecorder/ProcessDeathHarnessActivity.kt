@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.mojtaba.simcallrecorder.domain.model.CallState
-import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingStatus
@@ -187,7 +186,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         ContextCompat.startForegroundService(
             this,
             sdk.createArmAutomaticRecordingIntent(
-                SdkRecordingMode.SPEAKERPHONE_MIC,
+                SdkSdkRecordingMode.SPEAKERPHONE_MIC,
                 participantConsentConfirmed = true,
             ),
         )
@@ -204,19 +203,19 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
 
     private suspend fun startAutomaticCapture(): SdkRecordingSummary {
         SecureRecordingStateStore(this).apply {
-            setConsent(RecordingMode.SPEAKERPHONE_MIC, true)
+            setConsent(SdkRecordingMode.SPEAKERPHONE_MIC, true)
             setArmRequested(true)
         }
         ContextCompat.startForegroundService(
             this,
             sdk.createArmAutomaticRecordingIntent(
-                SdkRecordingMode.SPEAKERPHONE_MIC,
+                SdkSdkRecordingMode.SPEAKERPHONE_MIC,
                 participantConsentConfirmed = true,
             ),
         )
         withTimeout(30_000) { sdk.automaticRecordingArmed.first { it } }
         val start = sdk.createStartRecordingIntent(
-            mode = SdkRecordingMode.SPEAKERPHONE_MIC,
+            mode = SdkSdkRecordingMode.SPEAKERPHONE_MIC,
             simSlotIndex = 0,
             callState = CallState.OFFHOOK,
             participantConsentConfirmed = true,
