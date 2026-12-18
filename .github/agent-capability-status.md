@@ -37,7 +37,7 @@ Last reviewed: 2026-12-18
 
 ## Live qualification state
 
-<badge>GATEWAY_INSTANCE_QUALIFIED</badge>
+**GATEWAY_INSTANCE_QUALIFIED**
 
 GH-022 completed successfully for this target on 2026-12-18.
 
