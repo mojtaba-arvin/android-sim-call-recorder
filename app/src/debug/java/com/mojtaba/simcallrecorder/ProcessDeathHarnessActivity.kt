@@ -185,6 +185,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         finish()
     }
 
+    @android.annotation.SuppressLint("NewApi")
     private suspend fun testBackgroundForegroundServiceDenial() {
         check(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             "Background FGS denial requires Android 12 or newer."
