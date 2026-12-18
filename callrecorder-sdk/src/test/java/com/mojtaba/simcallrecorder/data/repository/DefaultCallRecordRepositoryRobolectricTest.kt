@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -102,6 +103,14 @@ class DefaultCallRecordRepositoryRobolectricTest {
         assertEquals("api=35; device=Test Emulator; recordAudio=true", results.single().captureProfile)
         assertEquals("[1000] session=7; clientSilenced=false\n[2000] session=7; clientSilenced=true", results.single().captureDiagnostics)
         assertFalse(results.single().isSilent ?: true)
+
+        val verifiedStream = repository.openVerifiedRecording(id)
+        assertNotNull(verifiedStream)
+        val verifiedBytes = verifiedStream!!.use { it.readBytes() }
+        assertEquals("RIFF", String(verifiedBytes, 0, 4, Charsets.US_ASCII))
+        assertEquals(results.single().fileSha256, java.security.MessageDigest.getInstance("SHA-256")
+            .digest(verifiedBytes).joinToString("") { "%02x".format(it) })
+        assertEquals(null, repository.openVerifiedRecording(id + 99_999L))
 
         assertTrue(repository.deleteRecording(id))
         assertFalse(audio.exists())
