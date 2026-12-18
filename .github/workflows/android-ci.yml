@@ -136,7 +136,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
@@ -220,14 +220,29 @@ jobs:
 
       - name: Commit generated SDK ABI baseline to migration branch
         if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add callrecorder-sdk/api/callrecorder-sdk.api
-          if ! git diff --cached --quiet; then
-            git commit -m 'build(sdk): update generated release API baseline'
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const path = 'callrecorder-sdk/api/callrecorder-sdk.api';
+            const content = fs.readFileSync(path, 'utf8');
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const branch = context.payload.pull_request.head.ref;
+            const current = await github.rest.repos.getContent({ owner, repo, path, ref: branch });
+            const existing = Buffer.from(current.data.content, 'base64').toString('utf8');
+            if (existing === content) {
+              core.info('Generated SDK ABI baseline is already current on the PR branch.');
+            } else {
+              await github.rest.repos.createOrUpdateFileContents({
+                owner, repo, path, branch,
+                message: 'build(sdk): update generated release API baseline',
+                content: Buffer.from(content).toString('base64'),
+                sha: current.data.sha,
+              });
+              core.info('Committed generated SDK ABI baseline to the PR branch.');
+            }
 
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
