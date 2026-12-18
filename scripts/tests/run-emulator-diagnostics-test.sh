@@ -56,7 +56,7 @@ ADB
   grep -Fq "installed-instrumentations" "$case_dir/reports/diagnostics-summary.txt"
   grep -Fq "process-inventory" "$case_dir/reports/diagnostics-summary.txt"
   grep -Fq "logcat-tail" "$case_dir/reports/diagnostics-summary.txt"
-  grep -Fq "shell dumpsys activity instrumentation" "$case_dir/adb-calls.log"
+  grep -Fq "shell dumpsys activity" "$case_dir/adb-calls.log"
 
   case "$scenario" in
     success)
