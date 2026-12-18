@@ -2,7 +2,6 @@ package com.mojtaba.simcallrecorder.sdk
 
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
-import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.domain.model.RecordingTrigger
@@ -105,11 +104,83 @@ enum class SdkCallState {
     UNKNOWN,
 }
 
+/**
+ * Opaque, process-local reference to an active call.
+ *
+ * Consumers must retain and pass this value unchanged. It contains no SIM-slot, subscription,
+ * phone-number or device identifier and cannot be reconstructed from a public string.
+ */
+class SdkCallHandle internal constructor() {
+    override fun toString(): String = "SdkCallHandle"
+}
+
 /** Telephony event without SIM-slot or subscription identifiers. */
 data class SdkCallEvent(
+    val callHandle: SdkCallHandle,
     val state: SdkCallState,
     val observedAtEpochMillis: Long,
 )
+
+/** Typed, provider-neutral state of the SDK-owned recording service. */
+enum class SdkRecordingServiceState {
+    IDLE,
+    STARTING,
+    RECORDING,
+    MONITORING_ARMED,
+    FINALIZING,
+    CANCELLING,
+    ERROR,
+    UNKNOWN,
+}
+
+/** Sanitized microphone-input diagnostic state; raw framework/provider strings are never exposed. */
+enum class SdkAudioInputStatus {
+    IDLE,
+    WAITING_FOR_CONFIGURATION,
+    ACTIVE_UNSILENCED,
+    SILENCED,
+    UNSUPPORTED,
+    ERROR,
+    UNKNOWN,
+}
+
+internal fun CallState.toSdkCallState(): SdkCallState = when (this) {
+    CallState.IDLE -> SdkCallState.IDLE
+    CallState.RINGING -> SdkCallState.RINGING
+    CallState.OFFHOOK -> SdkCallState.OFFHOOK
+    CallState.UNKNOWN -> SdkCallState.UNKNOWN
+}
+
+internal fun String.toSdkRecordingServiceState(): SdkRecordingServiceState = when {
+    contains("recording active", ignoreCase = true) -> SdkRecordingServiceState.RECORDING
+    contains("starting", ignoreCase = true) -> SdkRecordingServiceState.STARTING
+    contains("finalizing", ignoreCase = true) -> SdkRecordingServiceState.FINALIZING
+    contains("cancelling", ignoreCase = true) -> SdkRecordingServiceState.CANCELLING
+    contains("armed", ignoreCase = true) || contains("waiting for a SIM call", ignoreCase = true) ->
+        SdkRecordingServiceState.MONITORING_ARMED
+    contains("failed", ignoreCase = true) || contains("could not", ignoreCase = true) ||
+        contains("refused", ignoreCase = true) || contains("cannot", ignoreCase = true) ||
+        contains("not armed", ignoreCase = true) || contains("required", ignoreCase = true) ||
+        contains("not finalized", ignoreCase = true) ->
+        SdkRecordingServiceState.ERROR
+    contains("saved", ignoreCase = true) || contains("stopped", ignoreCase = true) ||
+        contains("disabled", ignoreCase = true) || contains("cancelled", ignoreCase = true) ||
+        contains("call ended", ignoreCase = true) || equals("idle", ignoreCase = true) ->
+        SdkRecordingServiceState.IDLE
+    else -> SdkRecordingServiceState.UNKNOWN
+}
+
+internal fun String.toSdkAudioInputStatus(): SdkAudioInputStatus = when {
+    contains("no microphone capture active", ignoreCase = true) -> SdkAudioInputStatus.IDLE
+    contains("requires Android", ignoreCase = true) -> SdkAudioInputStatus.UNSUPPORTED
+    contains("waiting for framework recording configuration", ignoreCase = true) ->
+        SdkAudioInputStatus.WAITING_FOR_CONFIGURATION
+    contains("could not register", ignoreCase = true) || contains("no microphone source", ignoreCase = true) ||
+        contains("error", ignoreCase = true) -> SdkAudioInputStatus.ERROR
+    contains("clientSilenced=true", ignoreCase = true) -> SdkAudioInputStatus.SILENCED
+    contains("clientSilenced=false", ignoreCase = true) -> SdkAudioInputStatus.ACTIVE_UNSILENCED
+    else -> SdkAudioInputStatus.UNKNOWN
+}
 
 internal fun CallRecord.toSdkRecordingSummary() = SdkRecordingSummary(
     handle = SdkRecordingHandle(id.toString()),

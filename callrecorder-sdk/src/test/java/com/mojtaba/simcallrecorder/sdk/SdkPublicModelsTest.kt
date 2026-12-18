@@ -2,7 +2,6 @@ package com.mojtaba.simcallrecorder.sdk
 
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
-import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import org.junit.Assert.assertEquals
@@ -51,15 +50,21 @@ class SdkPublicModelsTest {
 
     @Test
     fun callEventExcludesSimSlotIdentifier() {
-        val event = CallStateEvent(
-            simSlotIndex = 2,
+        val registry = SdkCallHandleRegistry()
+        val handle = registry.record(
+            internalSlotIndex = 2,
             state = CallState.RINGING,
+        )
+        val event = SdkCallEvent(
+            callHandle = handle,
+            state = CallState.RINGING.toSdkCallState(),
             observedAtEpochMillis = 1_700_000_000_123,
-        ).toSdkCallEvent()
+        )
 
         assertEquals(SdkCallState.RINGING, event.state)
         assertEquals(1_700_000_000_123, event.observedAtEpochMillis)
         assertFalse(event.toString().contains("simSlot"))
+        assertFalse(event.toString().contains("subscriptionId"))
         assertTrue(event.toString().contains("RINGING"))
     }
 

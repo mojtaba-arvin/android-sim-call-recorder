@@ -5,9 +5,9 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
+import com.mojtaba.simcallrecorder.sdk.testing.SdkDebugTestController
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingStatus
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingSummary
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
@@ -225,14 +225,10 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             ),
         )
         withTimeout(30_000) { sdk.automaticRecordingArmed.first { it } }
-        val start = sdk.createStartRecordingIntent(
-            mode = SdkSdkRecordingMode.SPEAKERPHONE_MIC,
-            simSlotIndex = 0,
-            callState = CallState.OFFHOOK,
+        val start = SdkDebugTestController(this).createProcessDeathStartIntent(
+            mode = SdkRecordingMode.SPEAKERPHONE_MIC,
             participantConsentConfirmed = true,
         )
-            .putExtra(EXTRA_AUTOMATIC_TRIGGER, true)
-            .putExtra(EXTRA_TEST_DISABLE_CALL_END_WATCH, true)
         startService(start)
         val active = awaitActiveRecord()
         awaitPartialFile()
