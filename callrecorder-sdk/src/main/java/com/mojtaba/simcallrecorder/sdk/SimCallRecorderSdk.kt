@@ -17,7 +17,6 @@ import com.mojtaba.simcallrecorder.recording.AudioRecordingDiagnostics
 import com.mojtaba.simcallrecorder.recording.CallRecordingForegroundService
 import com.mojtaba.simcallrecorder.recording.CaptureDeviceProfileProvider
 import com.mojtaba.simcallrecorder.recording.RecordingCoordinator
-import com.mojtaba.simcallrecorder.recording.PrivilegedAudioRecorderClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +66,6 @@ class SimCallRecorderSdk @Inject internal constructor(
     private val permissions: CallPermissionManager,
     private val profileProvider: CaptureDeviceProfileProvider,
     private val coordinator: RecordingCoordinator,
-    private val shizukuClient: PrivilegedAudioRecorderClient,
     private val providerRegistry: CaptureProviderRegistry,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -89,8 +87,6 @@ class SimCallRecorderSdk @Inject internal constructor(
     val recordingStatus: StateFlow<String> = CallRecordingForegroundService.serviceStatus
     val automaticRecordingArmed: StateFlow<Boolean> = CallRecordingForegroundService.automaticMonitoringState
     val audioInputDiagnostics: StateFlow<String> = AudioRecordingDiagnostics.status
-    @Deprecated("Shizuku is optional; use inspectCaptureProviders() and the optional artifact's provider controls.")
-    val shizukuConnectionStatus: StateFlow<String> = shizukuClient.connectionStatus
 
     /** Privacy-safe recording summaries; identifiers and implementation details are not exposed. */
     val recordingSummaries: StateFlow<List<SdkRecordingSummary>> = callRecords.observeRecords()
@@ -149,8 +145,6 @@ class SimCallRecorderSdk @Inject internal constructor(
     fun hasCallStatePermission(): Boolean = permissions.hasCallStatePermission()
     fun hasMicrophonePermission(): Boolean = permissions.hasMicrophonePermission()
 
-    @Deprecated("Shizuku is optional; use inspectCaptureProviders() and the optional artifact's provider controls.")
-    val shizukuHostUid: Int? get() = shizukuClient.authorizedHostUid
 
     fun captureStrategySnapshot(): CaptureStrategySnapshot {
         val profile = profileProvider.snapshot()
@@ -177,12 +171,6 @@ class SimCallRecorderSdk @Inject internal constructor(
     fun isRecordingModeAvailable(mode: SdkRecordingMode): Boolean =
         coordinator.isAvailable(mode.toInternalRecordingMode(), profileProvider.snapshot())
     fun audioSourceLabel(mode: SdkRecordingMode): String = coordinator.audioSourceLabel(mode.toInternalRecordingMode())
-
-    @Deprecated("Shizuku is optional; use the optional artifact's provider controls.")
-    fun refreshShizukuConnection() = shizukuClient.refreshConnectionStatus()
-
-    @Deprecated("Shizuku is optional; use the optional artifact's provider controls.")
-    fun connectShizuku() = shizukuClient.connectOrRequestPermission()
 
     @Deprecated("Legacy sample integration only; the stable provider SPI does not expose SIM-slot identifiers.")
     fun createStartRecordingIntent(
