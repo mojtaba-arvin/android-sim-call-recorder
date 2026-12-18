@@ -176,6 +176,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
             }
         }
         Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE complete")
+        Unit
     }
 
     private fun requirePrivateRecordingPath(path: String) {
