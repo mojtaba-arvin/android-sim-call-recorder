@@ -228,6 +228,10 @@ The SDK stores no phone number or SIM subscription identifier in new recording r
 For public API compatibility and release-tag semantics, see [SDK API and versioning policy](SDK_API_VERSIONING.md).
 
 
+## Network and offline behavior
+
+The core SDK module does not declare the Android INTERNET permission or a network transport. Capture, Room metadata, verified WAV finalization, playback streams and process recovery are local operations and do not require a network service. The SDK does not upload call audio or identifiers. Any host-app sync/export integration is a separate product feature owned by the host; keep it explicit, user-controlled and privacy-reviewed. Offline behavior does not relax the SDK's runtime permission, participant-consent, foreground-service or provider-authorization requirements.
+
 ## Call-associated and manual recording intents
 
 For call-associated capture, collect `observeCallEvents()` and pass the event's opaque handle while it is still OFFHOOK. SIM-slot indexes are never accepted by the public facade. Manual acoustic microphone capture may omit a call handle; privileged call-audio modes reject a missing or expired handle. The SDK exposes only typed `SdkRecordingServiceState` values; notification text and raw service diagnostics remain private.
