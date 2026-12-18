@@ -31,7 +31,7 @@ Last reviewed: 2026-12-18
 
 ## Live qualification state
 
-<badge>UNVERIFIED</badge>
+**UNVERIFIED**
 
 - GH-022 `gateway.instance.qualify` has not yet been executed for this target and operation.
 - Target App installation, effective permission grants, Gateway actor authorization and operation-specific target eligibility have not been independently verified in this session.
