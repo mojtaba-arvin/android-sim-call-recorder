@@ -6,6 +6,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -67,6 +68,19 @@ class GhifProvenanceTests(unittest.TestCase):
             "output_metadata_path": self.metadata,
             "toolchain": {"agp": "9.5.3", "gradle": "9.6.0", "jdkMajor": "21", "kotlin": "2.5.0"},
         }
+        self.package_metadata = {
+            "applicationId": "com.example.ghif",
+            "applicationLabel": "Ghif Test",
+            "versionCode": "12",
+            "versionName": "0.1.0-test",
+        }
+        self.badging_patcher = patch.object(
+            provenance,
+            "inspect_apk_badging",
+            return_value=self.package_metadata,
+        )
+        self.badging_patcher.start()
+        self.addCleanup(self.badging_patcher.stop)
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -84,6 +98,28 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual(manifest["capabilities"]["remoteVault"]["packaged"], False)
         self.assertNotIn(str(self.root), json.dumps(manifest))
         self.assertNotIn("token", json.dumps(manifest).lower())
+
+    def test_aapt_badging_parser_extracts_package_label_and_version(self) -> None:
+        parsed = provenance.parse_aapt_badging(
+            "package: name='com.example.ghif' versionCode='12' versionName='0.1.0-test'\\n"
+            "application-label:'Ghif Test'\\n"
+        )
+        self.assertEqual(parsed, self.package_metadata)
+
+    def test_manifest_binds_actual_apk_label_and_is_deterministic(self) -> None:
+        first = provenance.build_manifest(**self.arguments)
+        second = provenance.build_manifest(**self.arguments)
+        self.assertEqual(first["applicationLabel"], "Ghif Test")
+        self.assertEqual(first, second)
+
+    def test_apk_label_mismatch_is_rejected(self) -> None:
+        with patch.object(
+            provenance,
+            "inspect_apk_badging",
+            return_value={**self.package_metadata, "applicationLabel": "Wrong Brand"},
+        ):
+            with self.assertRaisesRegex(provenance.ProvenanceError, "application label"):
+                provenance.build_manifest(**self.arguments)
 
     def test_archive_digest_mismatch_is_rejected(self) -> None:
         arguments = dict(self.arguments)
