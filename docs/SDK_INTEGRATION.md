@@ -71,7 +71,7 @@ class RecorderHostActivity : ComponentActivity() {
 }
 ```
 
-The facade exposes SDK-owned recording-mode values and read-only StateFlow streams for recording status, automatic-monitoring state, audio-input diagnostics, recent call-state events, recordings, and settings. Legacy Shizuku facade properties and methods remain deprecated compatibility surfaces; use ShizukuProviderControl from the optional artifact when Shizuku is installed. Legacy SIM-slot, recording DTO, and settings methods are still part of the pre-1.0 migration surface and must not be used in new integrations.
+The facade exposes SDK-owned recording-mode values and read-only StateFlow streams for recording status, automatic-monitoring state, audio-input diagnostics, recent call-state events, recordings, and settings. Shizuku connection and authorization controls are provided only by `ShizukuProviderControl` from the optional artifact; the core facade does not expose Shizuku-specific control methods. Legacy SIM-slot, recording DTO, and settings methods are still part of the pre-1.0 migration surface and must not be used in new integrations.
 
 ```kotlin
 val sdk = EntryPointAccessors.fromApplication(
