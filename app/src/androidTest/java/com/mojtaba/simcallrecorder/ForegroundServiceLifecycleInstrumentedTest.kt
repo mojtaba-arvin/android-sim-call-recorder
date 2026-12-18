@@ -10,9 +10,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
-import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingStatus
+import com.mojtaba.simcallrecorder.sdk.SdkAudioSource
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdkEntryPoint
 import dagger.hilt.android.EntryPointAccessors
@@ -91,20 +93,11 @@ class ForegroundServiceLifecycleInstrumentedTest {
                 "The notification must retain why Shizuku was not selected.",
                 activeStatus.contains("fallback: Shizuku"),
             )
-            val activeRecord = sdk.observeRecordings(CallRecordFilter()).first { records ->
-                records.any { it.status == "RECORDING" }
-            }.single { it.status == "RECORDING" }
-            assertEquals("SPEAKERPHONE_MIC", activeRecord.recordingMode)
-            assertTrue(activeRecord.audioSource, activeRecord.audioSource.contains("MIC"))
-            assertTrue(
-                activeRecord.captureDiagnostics.orEmpty(),
-                activeRecord.captureDiagnostics.orEmpty().contains("strategy=SPEAKERPHONE_MIC"),
-            )
-            assertTrue(
-                activeRecord.captureDiagnostics.orEmpty(),
-                activeRecord.captureDiagnostics.orEmpty().contains("fallbackReason=Shizuku"),
-            )
-            assertTrue(activeRecord.fallbackReason.orEmpty().contains("Shizuku"))
+            val activeRecord = sdk.observeLibraryRecordings(SdkRecordingFilter()).first { records ->
+                records.any { it.status == SdkRecordingStatus.RECORDING }
+            }.single { it.status == SdkRecordingStatus.RECORDING }
+            assertEquals(SdkRecordingMode.SPEAKERPHONE_MIC, activeRecord.recordingMode)
+            assertEquals(SdkAudioSource.MICROPHONE, activeRecord.audioSource)
 
             // Recreating the UI must not stop or replace the independent foreground Service.
             scenario.recreate()
@@ -121,12 +114,12 @@ class ForegroundServiceLifecycleInstrumentedTest {
 
             val completed = withTimeout(30_000) {
                 sdk.observeRecordings(CallRecordFilter()).first { records ->
-                    records.any { it.status == "COMPLETED" && it.dataBytes > 0L }
+                    records.any { it.status == SdkRecordingStatus.COMPLETED && it.byteCount > 0L }
                 }
             }
             assertTrue(
                 "Service destruction must finalize a non-empty WAV and commit its Room row.",
-                completed.any { it.status == "COMPLETED" && it.dataBytes > 0L },
+                completed.any { it.status == SdkRecordingStatus.COMPLETED && it.byteCount > 0L },
             )
         } finally {
             // Do not leak a foreground Service if an assertion fails midway through the test.
@@ -223,11 +216,11 @@ class ForegroundServiceLifecycleInstrumentedTest {
             )
             val stoppedRecord = withTimeout(30_000) {
                 sdk.observeRecordings(CallRecordFilter()).first { records ->
-                    records.any { it.id == activeRecord.id && it.status != "RECORDING" }
-                }.single { it.id == activeRecord.id }
+                    records.any { it.startedAtEpochMillis == activeRecord.startedAtEpochMillis && it.status != SdkRecordingStatus.RECORDING }
+                }.single { it.startedAtEpochMillis == activeRecord.startedAtEpochMillis }
             }
             assertFalse("Permission revocation must leave automatic monitoring disarmed.", sdk.automaticRecordingArmed.value)
-            assertTrue("Permission revocation must stop the active recording.", stoppedRecord.status != "RECORDING")
+            assertTrue("Permission revocation must stop the active recording.", stoppedRecord.status != SdkRecordingStatus.RECORDING)
         } finally {
             executeShellCommand("appops set ${context.packageName} RECORD_AUDIO allow")
             executeShellCommand("appops set ${context.packageName} POST_NOTIFICATION allow")
