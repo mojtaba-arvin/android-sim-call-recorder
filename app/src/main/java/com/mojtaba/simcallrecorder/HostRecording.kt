@@ -8,28 +8,48 @@ import java.io.File
  * payload or private recording path from the SDK's persistence layer.
  */
 internal data class HostRecording(
-    val summary: SdkRecordingSummary,
+    val id: Long,
+    val startedAtEpochMillis: Long,
+    val durationMillis: Long?,
+    val status: String,
+    val recordingMode: String,
+    val audioSource: String,
+    val sampleRate: Int,
+    val channelCount: Int,
+    val dataBytes: Long,
+    val peakSample: Int,
+    val rmsSample: Int,
+    val isSilent: Boolean?,
+    val fileSha256: String?,
+    val summary: SdkRecordingSummary? = null,
     val cachedFile: File? = null,
 ) {
-    val id: Long get() = summary.startedAtEpochMillis
-    val startedAtEpochMillis: Long get() = summary.startedAtEpochMillis
-    val durationMillis: Long? get() = summary.durationMillis
-    val status: String get() = summary.status.name
-    val recordingMode: String get() = summary.recordingMode?.name ?: "UNKNOWN"
-    val audioSource: String get() = summary.audioSource.name
-    val sampleRate: Int get() = summary.sampleRateHz
-    val channelCount: Int get() = summary.channelCount
-    val dataBytes: Long get() = summary.byteCount
-    val peakSample: Int get() = summary.peakSample
-    val rmsSample: Int get() = summary.rmsSample
-    val isSilent: Boolean? get() = summary.isSilent
-    val fileSha256: String? get() = summary.sha256
     val filePath: String get() = cachedFile?.absolutePath.orEmpty()
     val displayName: String get() = cachedFile?.name ?: "Recording $startedAtEpochMillis"
-    val simSlotIndex: Int get() = -1
-    val phoneNumber: String? get() = null
     val failureReason: String? get() = null
     val captureProfile: String? get() = null
     val captureDiagnostics: String? get() = null
     val fallbackReason: String? get() = null
+
+    fun withCachedFile(file: File) = copy(cachedFile = file)
+
+    companion object {
+        fun fromSdk(summary: SdkRecordingSummary, cachedFile: File? = null) = HostRecording(
+            id = summary.startedAtEpochMillis,
+            startedAtEpochMillis = summary.startedAtEpochMillis,
+            durationMillis = summary.durationMillis,
+            status = summary.status.name,
+            recordingMode = summary.recordingMode?.name ?: "UNKNOWN",
+            audioSource = summary.audioSource.name,
+            sampleRate = summary.sampleRateHz,
+            channelCount = summary.channelCount,
+            dataBytes = summary.byteCount,
+            peakSample = summary.peakSample,
+            rmsSample = summary.rmsSample,
+            isSilent = summary.isSilent,
+            fileSha256 = summary.sha256,
+            summary = summary,
+            cachedFile = cachedFile,
+        )
+    }
 }
