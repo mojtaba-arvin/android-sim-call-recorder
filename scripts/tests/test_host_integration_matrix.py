@@ -44,20 +44,24 @@ class HostIntegrationMatrixTests(unittest.TestCase):
     def test_platform_denial_harness_is_explicitly_api_gated(self) -> None:
         harness = (ROOT / "scripts/run-process-death-emulator-tests.sh").read_text(encoding="utf-8")
         activity = (ROOT / "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessActivity.kt").read_text(encoding="utf-8")
+        receiver = (ROOT / "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessReceiver.kt").read_text(encoding="utf-8")
         self.assertIn('if [[ "$API_LEVEL" -ge 33 ]]', harness)
         self.assertIn('if [[ "$API_LEVEL" -ge 31 ]]', harness)
         self.assertIn("testNotificationPermissionGate", activity)
-        self.assertIn("testBackgroundForegroundServiceDenial", activity)
+        self.assertIn('am broadcast -n "$PACKAGE/.ProcessDeathHarnessReceiver"', harness)
+        self.assertIn("wait_for_fgs_denial", harness)
+        self.assertIn("FGS_START_DENIED_BY_PLATFORM", receiver)
+        self.assertIn("catch (denied: SecurityException)", receiver)
+        self.assertIn("catch (denied: IllegalStateException)", receiver)
 
-
-    def test_background_fgs_timeout_is_not_accepted_as_platform_denial(self) -> None:
-        activity = (ROOT / "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessActivity.kt").read_text(encoding="utf-8")
-        timeout_catch = activity.index("catch (timeout: TimeoutCancellationException)")
-        illegal_state_catch = activity.index("catch (denied: IllegalStateException)", timeout_catch)
-        self.assertLess(timeout_catch, illegal_state_catch)
-        self.assertIn("Background FGS denial was not surfaced", activity[timeout_catch:illegal_state_catch])
-        self.assertIn("Automatic monitoring unexpectedly remained armed", activity)
-        self.assertIn("A recording row was created despite background FGS denial", activity)
-        self.assertIn("A recording WAV, part file, or digest sidecar was created despite background FGS denial", activity)
+    def test_background_fgs_probe_fails_on_unexpected_allowance_or_side_effects(self) -> None:
+        receiver = (ROOT / "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessReceiver.kt").read_text(encoding="utf-8")
+        harness = (ROOT / "scripts/run-process-death-emulator-tests.sh").read_text(encoding="utf-8")
+        self.assertIn("FGS_START_ALLOWED_UNEXPECTEDLY", receiver)
+        self.assertIn("FGS_START_DENIAL_SIDE_EFFECT", receiver)
+        self.assertIn("filesChanged=", receiver)
+        self.assertIn("armed=", receiver)
+        self.assertIn('grep -Eq "FGS_START_ALLOWED_UNEXPECTEDLY|FGS_START_DENIAL_SIDE_EFFECT"', harness)
+        self.assertNotIn("TimeoutCancellationException", receiver)
 if __name__ == "__main__":
     unittest.main(verbosity=2)
