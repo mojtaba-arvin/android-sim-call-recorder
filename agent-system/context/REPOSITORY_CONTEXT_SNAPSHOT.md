@@ -1,25 +1,28 @@
-# Exact context refresh — 2026-12-17
+# Exact context refresh — 2026-12-18
 
-**Captured at:** `2026-12-17T13:43:00Z`  
+**Captured at:** `2026-12-18T15:25:57.669Z`  
 **Source branch:** `main`  
-**Source HEAD:** `42c453f34e2a0eb0c6e10df7792621d12f9507e3`  
-**Integrated main HEAD:** `42c453f34e2a0eb0c6e10df7792621d12f9507e3`
+**Source HEAD:** `f71644e0601639cf638a2ef765e0facd05dd1c4a`  
+**Integrated main HEAD:** `f71644e0601639cf638a2ef765e0facd05dd1c4a`
 
-## Live reconciliation — 2026-12-17 (post AI Studio retirement)
+## Live reconciliation — 2026-12-18
 
-This section supersedes earlier snapshots below. The source foundation SHA is the exact current protected main commit; active branch/PR and Issue inventory are captured separately.
+This is a fresh, SHA-bound snapshot of protected `main`. The unmerged SDK contract work is recorded as active PR state only and is not treated as part of main.
 
-- PR #327 merged the accepted decision that Google AI Studio is not an allowed Android project workflow. Canonical policy is `docs/architecture/AI_STUDIO_POLICY.md`; old AI Studio integration instructions and ADR were removed. The repository remains native Kotlin/Gradle; no React/Vite rewrite was merged.
-- Main is protected at `42c453f34e2a0eb0c6e10df7792621d12f9507e3`. The current documentation decision branch is `docs/issue-328-define-sdk-host-ghif-boundaries`, with open PR [#337](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/337). Its exact head must always be read from live PR metadata; do not treat its unmerged files as part of main.
-- The active backlog created for the three product deliverables consists of #328 (architecture decision), #329 (core and optional Shizuku AAR release assets), #330 (independent external AAR consumer), #331 (developer integration/API migration documentation), #332 (standalone debug APK CI artifact), #333 (host-app SDK/offline lifecycle integration coverage), #334 (Ghif Android capability profile), #335 (APK provenance manifest), #336 (profile/variant compatibility matrix), and #338 (legacy app/device model migration from public SDK facade).
-- Prior completed decisions remain binding: #3 classifies physical-device compatibility feedback as optional post-completion; #38 keeps production signing and publication owner-controlled; #171 implemented the core ABI baseline but did not complete legacy facade model migration; #242/#243 delivered the initial Ghif host/flavor integrations; #272 rejects Maven registry publication and keeps SDK/app versions independent; #326 prohibits AI Studio.
-- Current implementation foundation: core `:callrecorder-sdk`, optional `:callrecorder-sdk-shizuku`, native `:app`, two AAR consumer smoke modules, standalone/Ghif/GhifLocal flavors, pinned Ghif profile ingestion, and manual SDK AAR / owner-controlled signed APK workflows.
-- No public SDK Release or APK Release is present. The SDK release workflow currently uploads the core AAR only; the optional Shizuku AAR, external AAR-only consumer proof and developer artifact instructions are tracked by #329–#331. The debug APK is buildable but not yet exposed as a durable/discoverable tester artifact; tracked by #332.
-- Current Ghif profile ingestion validates branding/assets and a limited set of remote integration gates. It is not yet a general capability-selection contract; #334–#336 define the remaining software work. Unsupported telemetry/push/Remote Vault activation remains fail-closed.
-- No physical cellular two-way audio evidence or universal device/carrier support is claimed. Debug APK build/installation and emulator tests are software/integration evidence only.
-- Agent System Contracts on the prior PR head failed because this context snapshot and benchmark provenance were stale relative to already merged main changes. This refresh updates only the snapshot and its benchmark source SHA; it does not weaken validator rules or acceptance constraints.
-- Current open Issues: #328–#336 and #338 (10 total). Current open PR: #337. Current branches: protected `main` and `docs/issue-328-define-sdk-host-ghif-boundaries`. No release/tag or production signing operation is authorized by this snapshot.
-- This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. More than 30 minutes have elapsed since capture invalidates this snapshot.
+- Protected main is currently `f71644e0601639cf638a2ef765e0facd05dd1c4a`. PR #348's API 24 diagnostics changes are integrated; the follow-up workflow [#50249737027](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50249737027) passed the API 24 standalone suite (17 tests) and GhifLocal suite (18 tests), with zero failures/errors and all captured diagnostics commands exiting 0. Repeat-run reliability remains tracked by open issue #347 until another exact-head API 24 lane passes.
+- The current open backlog is #338 (SDK public-contract migration), #347 (API 24 instrumentation diagnostics/repeatability), #343 (Gateway capability status), #334 (Ghif Android capability profile), #329 (core and optional Shizuku AAR assets), #331 (SDK integration/API migration documentation), and #330 (independent external Gradle AAR consumer).
+- Open PR #354 is the original SDK contract implementation/history record at head `d0a1b83a1c0b046e04d0dbb217f43dbc659ef5d4`. Open PR #357 is its non-destructive replacement branch at captured head `8c70fddcea40137c6322a4a8cf0226afd926c696`; it preserves the original pre-merge history and exact implementation tree while using a policy-compliant replacement merge commit. Neither PR is merged at this capture.
+- Current branch inventory: protected `main`, original `feat/issue-338-sdk-public-contract-v2`, and replacement `refactor/issue-338-sdk-public-contract-v2-merge-history`. The original branch remains until the replacement PR is merged and its history is no longer needed.
+- Product structure remains native Kotlin/Gradle: core `:callrecorder-sdk`, optional `:callrecorder-sdk-shizuku`, native `:app`, and core/optional consumer smoke modules. No public SDK Release or production APK release is claimed.
+- #338 is still in implementation. Core and optional ABI ownership, typed call/recording handles, host migration, independent AAR consumption, and API migration documentation remain required acceptance evidence.
+- #329–#331 remain open: the optional Shizuku AAR release asset and checksum, an independent AAR-only Gradle consumer, and complete developer-facing integration/migration documentation are not yet accepted as complete.
+- #334 remains open for the Ghif Android capability profile and fail-closed capability mapping. A profile-driven build is not proof of physical device capture capability.
+- #343 remains **UNVERIFIED** for Gateway qualification. The capability status file records the current main SHA, but GH-022 qualification, installation/permission/actor verification and operation read-back have not been performed. Do not infer Gateway availability from config or historical registry evidence.
+- No physical cellular two-way audio evidence, universal carrier/device support, production signing, release publication or store approval is claimed.
+
+This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. More than 30 minutes have elapsed since capture invalidates this snapshot.
+
+---
 
 ---
 

@@ -34,8 +34,7 @@ A public APK distribution requires its own owner authorization and the signing/d
 
 Shizuku is not a core SDK runtime dependency. Consumers that need the Shizuku provider must add
 the separate :callrecorder-sdk-shizuku artifact and use its ShizukuProviderControl surface.
-The legacy SHIZUKU_VOICE_CALL enum value and shizuku-prefixed SimCallRecorderSdk facade members
-remain deprecated compatibility surfaces and fail closed when the optional artifact is absent.
+The legacy app-domain SHIZUKU_VOICE_CALL enum remains in the migration surface, but the SDK facade exposes the provider-neutral PRIVILEGED_CALL_AUDIO value. Shizuku-prefixed SimCallRecorderSdk control members have been removed; consumers use ShizukuProviderControl from the optional artifact.
 The optional artifact owns its own manifest provider, AIDL/UserService implementation, and
 Shizuku runtime dependencies.
 

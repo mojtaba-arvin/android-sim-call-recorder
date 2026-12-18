@@ -1,6 +1,6 @@
 package com.mojtaba.simcallrecorder
 
-import com.mojtaba.simcallrecorder.domain.model.RecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -19,8 +19,8 @@ class SecureRecordingStateStoreInstrumentedTest {
 
         try {
             SecureRecordingStateStore(context).apply {
-                setConsent(RecordingMode.SPEAKERPHONE_MIC, true)
-                setConsent(RecordingMode.SHIZUKU_VOICE_CALL, false)
+                setConsent(SdkRecordingMode.SPEAKERPHONE_MIC, true)
+                setConsent(SdkRecordingMode.PRIVILEGED_CALL_AUDIO, false)
                 setArmRequested(true)
             }
 

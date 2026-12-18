@@ -169,6 +169,9 @@ jobs:
       - name: Test SDK release asset checksum verifier
         run: bash scripts/tests/verify-sdk-release-assets-test.sh
 
+      - name: Test SDK public API boundary verifier
+        run: python3 -m unittest discover -s scripts/tests -p 'test_verify_sdk_public_api.py' -v
+
       - name: Test fail-closed physical two-way evidence validator
         run: python3 -m unittest discover -s scripts/tests -p 'test_physical_device_evidence_validator.py' -v
 
@@ -203,6 +206,44 @@ jobs:
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
 
+      - name: Generate SDK ABI baseline for provider-neutral mode migration
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/issue-338-sdk-public-contract-v2-merge-history'
+        run: ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiDump
+      - name: Upload generated SDK ABI baseline for review
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/issue-338-sdk-public-contract-v2-merge-history'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sdk-abi-baseline-${{ github.sha }}
+          path: callrecorder-sdk/api/callrecorder-sdk.api
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Emit generated SDK ABI baseline for connector commit
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/issue-338-sdk-public-contract-v2-merge-history'
+        run: |
+          echo SDK_ABI_BASELINE_BEGIN
+          cat callrecorder-sdk/api/callrecorder-sdk.api
+          echo SDK_ABI_BASELINE_END
+      - name: Generate optional Shizuku SDK ABI baseline for provider-neutral mode migration
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/issue-338-sdk-public-contract-v2-merge-history'
+        run: ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiDump
+      - name: Upload generated optional Shizuku SDK ABI baseline for review
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/issue-338-sdk-public-contract-v2-merge-history'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sdk-shizuku-abi-baseline-${{ github.sha }}
+          path: callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Emit generated optional Shizuku SDK ABI baseline for connector commit
+        if: github.event_name == 'pull_request' && github.head_ref == 'refactor/issue-338-sdk-public-contract-v2-merge-history'
+        run: |
+          echo SHIZUKU_SDK_ABI_BASELINE_BEGIN
+          cat callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api
+          echo SHIZUKU_SDK_ABI_BASELINE_END
+
+
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
@@ -230,6 +271,37 @@ jobs:
           restore_baseline
           trap - EXIT
           ./gradlew --no-build-cache --console=plain :callrecorder-sdk:releaseApiCheck
+      - name: Verify provider-neutral and optional Shizuku public API boundaries
+        run: python3 scripts/verify_sdk_public_api.py --core callrecorder-sdk/api/callrecorder-sdk.api --shizuku callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api --inventory docs/SDK_PUBLIC_API_INVENTORY.md
+
+      - name: Enforce optional Shizuku release-variant ABI baseline
+        run: |
+          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
+          test -s callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api
+
+      - name: Prove optional Shizuku SDK ABI drift is rejected
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline="callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api"
+          backup="$(mktemp)"
+          cp "$baseline" "$backup"
+          restore_baseline() {
+            cp "$backup" "$baseline"
+            rm -f "$backup"
+          }
+          trap restore_baseline EXIT
+
+          printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$baseline"
+          if ./gradlew --no-build-cache --console=plain :callrecorder-sdk-shizuku:releaseApiCheck; then
+            echo "Optional Shizuku ABI check accepted an unapproved public signature change." >&2
+            exit 1
+          fi
+
+          restore_baseline
+          trap - EXIT
+          ./gradlew --no-build-cache --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
+
 
       # Run the complete SDK suite once. The previous filtered class/method invocations
       # repeated tests that the complete task runs again, adding Gradle configuration

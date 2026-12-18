@@ -4,7 +4,7 @@ package com.mojtaba.simcallrecorder.domain.model
  * Recording strategies exposed as a domain contract. Availability is device/build dependent;
  * selecting a mode does not guarantee that both cellular call directions are accessible.
  */
-enum class RecordingMode {
+internal enum class RecordingMode {
     STANDARD,
     SPEAKERPHONE_MIC,
     OEM_VOICE_RECOGNITION,
