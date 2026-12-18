@@ -396,12 +396,15 @@ internal class CallRecordingForegroundService : Service() {
             var insertedRecordId: Long? = null
             try {
                 // Recovery must finish before profile selection or any backend side effect.
+                Log.i(TAG, "CAPTURE_START_RECOVERY_BARRIER begin")
                 val (runtimeProfile, output) = CaptureStartupBarrier.start(
                     prepareForCapture = { callRecordRepository.prepareForCapture() },
                     startBackend = {
+                        Log.i(TAG, "CAPTURE_START_BACKEND begin mode=${request.mode}")
                         CaptureRuntimeStarter.start(request, ::captureDeviceProfile, recordingCoordinator)
                     },
                 )
+                Log.i(TAG, "CAPTURE_START_BACKEND complete mode=${request.mode}")
                 startedMode = request.mode
                 activeMode = request.mode
 

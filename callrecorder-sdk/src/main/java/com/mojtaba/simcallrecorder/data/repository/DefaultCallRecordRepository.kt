@@ -1,6 +1,7 @@
 package com.mojtaba.simcallrecorder.data.repository
 
 import android.content.Context
+import android.util.Log
 import com.mojtaba.simcallrecorder.data.local.dao.CallRecordDao
 import com.mojtaba.simcallrecorder.data.local.entity.CallRecordEntity
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
@@ -151,14 +152,18 @@ internal class DefaultCallRecordRepository @Inject constructor(
     }
 
     override suspend fun prepareForCapture() = withContext(Dispatchers.IO) {
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE begin")
         // The Room open callback recovers stale rows and abandoned .part files. A process can
         // still die after WAV promotion but before its Room insert commits; reconcile that gap.
         val referencedPaths = dao.getAllFilePaths()
             .mapNotNull(::resolvePrivateRecordingPath)
             .map { it.absolutePath }
             .toSet()
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE database_paths_loaded count=${referencedPaths.size}")
         val directory = recordingDirectory().canonicalFile
-        directory.listFiles().orEmpty().forEach { candidate ->
+        val candidates = directory.listFiles().orEmpty()
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE directory_scanned count=${candidates.size}")
+        candidates.forEach { candidate ->
             // Do not follow symlinks: recovery may only remove direct, app-owned WAV entries.
             if (candidate.absoluteFile != candidate.canonicalFile) return@forEach
             val file = resolvePrivateRecordingPath(candidate.absolutePath) ?: return@forEach
@@ -170,6 +175,7 @@ internal class DefaultCallRecordRepository @Inject constructor(
                 }
             }
         }
+        Log.i("CaptureRecoveryBarrier", "PREPARE_FOR_CAPTURE complete")
     }
 
     private fun requirePrivateRecordingPath(path: String) {
