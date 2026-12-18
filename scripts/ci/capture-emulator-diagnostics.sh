@@ -35,9 +35,9 @@ capture_adb() {
 capture_adb adb-version version
 capture_adb device-inventory devices -l
 capture_adb boot-properties shell getprop sys.boot_completed
-capture_adb instrumentation-state shell dumpsys activity instrumentation
+capture_adb instrumentation-state shell dumpsys activity
 capture_adb installed-instrumentations shell pm list instrumentation
-capture_adb process-inventory shell ps -A
+capture_adb process-inventory shell ps
 capture_adb activity-processes shell dumpsys activity processes
 capture_adb activity-services shell dumpsys activity services
 capture_adb audio-state shell dumpsys audio
