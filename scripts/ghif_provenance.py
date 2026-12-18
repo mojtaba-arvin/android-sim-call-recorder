@@ -185,6 +185,47 @@ def build_manifest(
     }
 
 
+def verify_artifact_bundle(output: Path) -> dict:
+    manifest_path = output / "provenance.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProvenanceError("The provenance manifest is missing or invalid.") from exc
+    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != "android.ghif-apk-provenance/v1":
+        raise ProvenanceError("The provenance manifest schema is missing or unsupported.")
+    apk = manifest.get("apk")
+    if not isinstance(apk, dict):
+        raise ProvenanceError("The provenance manifest APK record is missing.")
+    file_name = apk.get("fileName")
+    if not isinstance(file_name, str) or not file_name or Path(file_name).name != file_name or file_name in {".", ".."}:
+        raise ProvenanceError("The provenance manifest APK filename is unsafe.")
+    apk_path = output / file_name
+    if not apk_path.is_file() or apk_path.stat().st_size <= 0:
+        raise ProvenanceError("The provenance bundle APK is missing or empty.")
+    apk_bytes = apk_path.read_bytes()
+    actual_digest = sha256(apk_bytes)
+    if apk.get("sizeBytes") != len(apk_bytes) or apk.get("sha256") != actual_digest:
+        raise ProvenanceError("The provenance manifest does not match the bundled APK bytes.")
+    sums_path = output / "SHA256SUMS.txt"
+    try:
+        sums = sums_path.read_text(encoding="ascii")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ProvenanceError("The provenance checksum file is missing or invalid.") from exc
+    if sums != f"{actual_digest}  {file_name}\n":
+        raise ProvenanceError("The provenance checksum file does not exactly match the bundled APK.")
+    catalog = manifest.get("capabilityCatalog")
+    if not isinstance(catalog, dict) or catalog.get("schemaVersion") != "android.capability-catalog/v1":
+        raise ProvenanceError("The Android capability catalog binding is missing from provenance.")
+    if not isinstance(catalog.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", catalog["sha256"]):
+        raise ProvenanceError("The Android capability catalog digest in provenance is invalid.")
+    serialized = json.dumps(manifest, sort_keys=True)
+    if any(secret in serialized.lower() for secret in ("access_token", "refresh_token", "private_key", "keystore_password")):
+        raise ProvenanceError("The provenance manifest contains a forbidden credential field.")
+    if re.search(r'(?<![A-Za-z0-9])/(?:home|Users|private|tmp)/', serialized):
+        raise ProvenanceError("The provenance manifest contains a machine-specific absolute path.")
+    return manifest
+
+
 def write_artifacts(repository_root: Path, apk_path: Path, manifest: dict) -> Path:
     output = repository_root / "build" / "ghif-debug-artifact"
     if output.exists():
@@ -199,4 +240,5 @@ def write_artifacts(repository_root: Path, apk_path: Path, manifest: dict) -> Pa
         f"{manifest['apk']['sha256']}  {apk_path.name}\n",
         encoding="utf-8",
     )
+    verify_artifact_bundle(output)
     return output
