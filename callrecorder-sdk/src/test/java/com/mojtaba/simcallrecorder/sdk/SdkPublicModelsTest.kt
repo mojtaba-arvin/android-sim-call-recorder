@@ -3,6 +3,8 @@ package com.mojtaba.simcallrecorder.sdk
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
+import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
+import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,6 +61,18 @@ class SdkPublicModelsTest {
         assertEquals(1_700_000_000_123, event.observedAtEpochMillis)
         assertFalse(event.toString().contains("simSlot"))
         assertTrue(event.toString().contains("RINGING"))
+    }
+
+    @Test
+    fun recorderSettingsUseSdkOwnedEnumsAndNoAppDomainTypes() {
+        val settings = RecorderSettings(
+            storageLimitMb = 1024,
+            recordingMode = RecordingMode.SHIZUKU_VOICE_CALL,
+        ).toSdkRecorderSettings()
+
+        assertEquals(1024, settings.storageLimitMb)
+        assertEquals(SdkRecordingMode.PRIVILEGED_CALL_AUDIO, settings.recordingMode)
+        assertEquals(SdkRecordingTrigger.MANUAL, settings.recordingTrigger)
     }
 
     @Test
