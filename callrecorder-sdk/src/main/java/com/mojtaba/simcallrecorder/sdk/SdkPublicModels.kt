@@ -211,12 +211,3 @@ internal fun CallRecord.toSdkRecordingSummary() = SdkRecordingSummary(
     sha256 = fileSha256,
 )
 
-internal fun CallStateEvent.toSdkCallEvent() = SdkCallEvent(
-    state = when (state) {
-        CallState.IDLE -> SdkCallState.IDLE
-        CallState.RINGING -> SdkCallState.RINGING
-        CallState.OFFHOOK -> SdkCallState.OFFHOOK
-        CallState.UNKNOWN -> SdkCallState.UNKNOWN
-    },
-    observedAtEpochMillis = observedAtEpochMillis,
-)
