@@ -4,7 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import com.mojtaba.simcallrecorder.domain.model.RecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import java.nio.ByteBuffer
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -44,12 +44,12 @@ internal class SecureRecordingStateStore(context: Context) {
     }.getOrDefault(State())
 
     @Synchronized
-    fun setConsent(mode: RecordingMode, confirmed: Boolean) {
+    fun setConsent(mode: SdkRecordingMode, confirmed: Boolean) {
         val current = read()
         write(
             when (mode) {
-                RecordingMode.SPEAKERPHONE_MIC -> current.copy(speakerphoneConsentConfirmed = confirmed)
-                RecordingMode.SHIZUKU_VOICE_CALL -> current.copy(shizukuConsentConfirmed = confirmed)
+                SdkRecordingMode.SPEAKERPHONE_MIC -> current.copy(speakerphoneConsentConfirmed = confirmed)
+                SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> current.copy(shizukuConsentConfirmed = confirmed)
                 else -> current
             },
         )
