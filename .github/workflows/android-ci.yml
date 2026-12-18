@@ -125,8 +125,6 @@ jobs:
 
   verify:
     name: SDK and app tests, lint, AAR, and debug APK
-    permissions:
-      contents: write
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
@@ -217,32 +215,6 @@ jobs:
           echo SDK_ABI_BASELINE_BEGIN
           cat callrecorder-sdk/api/callrecorder-sdk.api
           echo SDK_ABI_BASELINE_END
-
-      - name: Commit generated SDK ABI baseline to migration branch
-        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            const fs = require('fs');
-            const path = 'callrecorder-sdk/api/callrecorder-sdk.api';
-            const content = fs.readFileSync(path, 'utf8');
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const branch = context.payload.pull_request.head.ref;
-            const current = await github.rest.repos.getContent({ owner, repo, path, ref: branch });
-            const existing = Buffer.from(current.data.content, 'base64').toString('utf8');
-            if (existing === content) {
-              core.info('Generated SDK ABI baseline is already current on the PR branch.');
-            } else {
-              await github.rest.repos.createOrUpdateFileContents({
-                owner, repo, path, branch,
-                message: 'build(sdk): update generated release API baseline',
-                content: Buffer.from(content).toString('base64'),
-                sha: current.data.sha,
-              });
-              core.info('Committed generated SDK ABI baseline to the PR branch.');
-            }
 
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
