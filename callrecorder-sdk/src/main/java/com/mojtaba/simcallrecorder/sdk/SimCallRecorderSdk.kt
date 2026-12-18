@@ -134,6 +134,10 @@ class SimCallRecorderSdk @Inject internal constructor(
 
     @Deprecated("Use provider-neutral diagnostics; AudioRoute is an app-domain model.")
     fun audioRoutes(): List<AudioRoute> = diagnostics.getAudioRoutes()
+    suspend fun deleteRecording(handle: SdkRecordingHandle): Boolean =
+        callRecords.deleteRecording(handle.internalRecordingId())
+
+    @Deprecated("Use deleteRecording(SdkRecordingHandle) from SdkRecordingSummary.")
     suspend fun deleteRecording(recordId: Long): Boolean = callRecords.deleteRecording(recordId)
     suspend fun updateStorageLimit(megabytes: Int) = settingsRepository.updateStorageLimit(megabytes)
     suspend fun updateRecordingMode(modeName: String) = settingsRepository.updateRecordingMode(modeName)
