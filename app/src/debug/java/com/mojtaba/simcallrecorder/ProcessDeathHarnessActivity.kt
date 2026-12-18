@@ -195,6 +195,10 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             SdkRecordingMode.SPEAKERPHONE_MIC,
             participantConsentConfirmed = true,
         )
+        val beforeRecordingRows = sdk.recordingSummaries.value
+            .map { it.startedAtEpochMillis to it.status }
+            .toSet()
+        val beforeCaptureFiles = captureFileSnapshot()
         SecureRecordingStateStore(this).setArmRequested(true)
         val denialReason = try {
             ContextCompat.startForegroundService(this, armIntent)
@@ -221,10 +225,31 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         check(!sdk.automaticRecordingArmed.value) {
             "Automatic monitoring unexpectedly remained armed after background FGS denial: $denialReason"
         }
+        val afterRecordingRows = sdk.recordingSummaries.value
+            .map { it.startedAtEpochMillis to it.status }
+            .toSet()
+        check(afterRecordingRows == beforeRecordingRows) {
+            "A recording row was created despite background FGS denial."
+        }
+        check(captureFileSnapshot() == beforeCaptureFiles) {
+            "A recording WAV, part file, or digest sidecar was created despite background FGS denial."
+        }
         check(denialReason.isNotBlank()) { "Background FGS denial reason must be observable." }
         Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM $denialReason")
         finish()
     }
+
+
+    private fun captureFileSnapshot(): Set<String> = filesDir.walkTopDown()
+        .filter { file ->
+            file.isFile && (
+                file.extension == "wav" ||
+                    file.name.endsWith(".wav.part") ||
+                    file.name.endsWith(".wav.sha256")
+                )
+        }
+        .map { it.relativeTo(filesDir).path }
+        .toSet()
 
     private suspend fun startAutomaticCapture() {
         SecureRecordingStateStore(this).apply {
