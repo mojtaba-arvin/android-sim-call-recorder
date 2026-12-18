@@ -2,6 +2,7 @@ package com.mojtaba.simcallrecorder
 
 import androidx.activity.ComponentActivity
 import android.os.Bundle
+import android.app.ForegroundServiceStartNotAllowedException
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -13,6 +14,7 @@ import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdkEntryPoint
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -194,26 +196,33 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             participantConsentConfirmed = true,
         )
         SecureRecordingStateStore(this).setArmRequested(true)
-        try {
+        val denialReason = try {
             ContextCompat.startForegroundService(this, armIntent)
-            val status = withTimeout(15_000) {
+            withTimeout(15_000) {
                 sdk.recordingStatus.first {
                     it.contains("could not start") || it.contains("not armed") ||
                         it.contains("not allowed") || it.contains("permission is required")
                 }
             }
-            check(!sdk.automaticRecordingArmed.value) {
-                "Background microphone FGS unexpectedly remained armed: $status"
-            }
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM handled_by_service status=$status")
-        } catch (denied: IllegalStateException) {
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM ${denied.message}")
+        } catch (timeout: TimeoutCancellationException) {
+            throw IllegalStateException(
+                "Background FGS denial was not surfaced by the platform or service within 15 seconds.",
+                timeout,
+            )
+        } catch (denied: ForegroundServiceStartNotAllowedException) {
+            denied.message ?: "ForegroundServiceStartNotAllowedException"
         } catch (denied: SecurityException) {
+            denied.message ?: "SecurityException"
+        } catch (denied: IllegalStateException) {
+            denied.message ?: "IllegalStateException"
+        } finally {
             SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM ${denied.message}")
         }
+        check(!sdk.automaticRecordingArmed.value) {
+            "Automatic monitoring unexpectedly remained armed after background FGS denial: $denialReason"
+        }
+        check(denialReason.isNotBlank()) { "Background FGS denial reason must be observable." }
+        Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM $denialReason")
         finish()
     }
 
