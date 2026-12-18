@@ -3,6 +3,7 @@ package com.mojtaba.simcallrecorder.sdk
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
+import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 
 /**
  * Filter for the privacy-safe recording library API.
@@ -44,16 +45,35 @@ class SdkRecordingHandle internal constructor(private val opaqueValue: String) {
  * are deliberately excluded. A non-null SHA-256 identifies verified finalized bytes; it does not
  * establish that both call participants are intelligible.
  */
+enum class SdkRecordingStatus {
+    RECORDING,
+    COMPLETED,
+    RECOVERED,
+    FAILED,
+    INTERRUPTED,
+    UNKNOWN,
+}
+
+enum class SdkAudioSource {
+    VOICE_CALL,
+    MICROPHONE,
+    VOICE_RECOGNITION,
+    EXTERNAL_PROVIDER,
+    UNKNOWN,
+}
+
 data class SdkRecordingSummary(
     val handle: SdkRecordingHandle,
     val startedAtEpochMillis: Long,
     val durationMillis: Long?,
-    val status: String,
-    val recordingMode: String,
-    val audioSource: String,
+    val status: SdkRecordingStatus,
+    val recordingMode: SdkRecordingMode?,
+    val audioSource: SdkAudioSource,
     val sampleRateHz: Int,
     val channelCount: Int,
     val byteCount: Long,
+    val peakSample: Int,
+    val rmsSample: Int,
     val isSilent: Boolean?,
     val sha256: String?,
 )
@@ -75,12 +95,27 @@ internal fun CallRecord.toSdkRecordingSummary() = SdkRecordingSummary(
     handle = SdkRecordingHandle(id.toString()),
     startedAtEpochMillis = startedAtEpochMillis,
     durationMillis = durationMillis,
-    status = status,
-    recordingMode = recordingMode,
-    audioSource = audioSource,
+    status = when (status) {
+        "RECORDING" -> SdkRecordingStatus.RECORDING
+        "COMPLETED" -> SdkRecordingStatus.COMPLETED
+        "RECOVERED" -> SdkRecordingStatus.RECOVERED
+        "FAILED" -> SdkRecordingStatus.FAILED
+        "INTERRUPTED" -> SdkRecordingStatus.INTERRUPTED
+        else -> SdkRecordingStatus.UNKNOWN
+    },
+    recordingMode = runCatching { RecordingMode.valueOf(recordingMode).toSdkRecordingMode() }.getOrNull(),
+    audioSource = when {
+        audioSource.contains("VOICE_CALL") -> SdkAudioSource.VOICE_CALL
+        audioSource.contains("VOICE_RECOGNITION") -> SdkAudioSource.VOICE_RECOGNITION
+        audioSource.contains("EXTERNAL") -> SdkAudioSource.EXTERNAL_PROVIDER
+        audioSource.contains("MIC", ignoreCase = true) -> SdkAudioSource.MICROPHONE
+        else -> SdkAudioSource.UNKNOWN
+    },
     sampleRateHz = sampleRate,
     channelCount = channelCount,
     byteCount = dataBytes,
+    peakSample = peakSample,
+    rmsSample = rmsSample,
     isSilent = isSilent,
     sha256 = fileSha256,
 )
