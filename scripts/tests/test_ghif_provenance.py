@@ -98,9 +98,10 @@ class GhifProvenanceTests(unittest.TestCase):
             hashlib.sha256(self.arguments["capability_catalog_bytes"]).hexdigest(),
         )
         self.assertEqual(manifest["apk"]["sha256"], hashlib.sha256(self.apk.read_bytes()).hexdigest())
+        self.assertEqual(manifest["capabilities"]["coreRecording"]["runtimeEnabled"], "consent-permission-and-provider-gated")
         self.assertEqual(manifest["capabilities"]["telemetry"]["runtimeEnabled"], False)
         self.assertEqual(manifest["capabilities"]["telemetry"]["packaged"], True)
-        self.assertEqual(manifest["capabilities"]["push"]["packaged"], True)
+        self.assertEqual(manifest["capabilities"]["push"]["packaged"], False)
         self.assertEqual(manifest["capabilities"]["push"]["runtimeEnabled"], False)
         self.assertEqual(manifest["capabilities"]["remoteVault"]["packaged"], False)
         self.assertNotIn(str(self.root), json.dumps(manifest))
