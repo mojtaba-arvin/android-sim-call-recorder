@@ -2,7 +2,6 @@ package com.mojtaba.simcallrecorder
 
 import androidx.activity.ComponentActivity
 import android.os.Bundle
-import android.app.ForegroundServiceStartNotAllowedException
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
