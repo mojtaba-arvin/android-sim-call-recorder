@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity() {
                 if (!callStateGranted) {
                     recorderCaptureStatus = "Automatic recording requires call-state permission."
                 } else if (microphoneDenied) {
-                    if (recorderSdk.isRecordingModeAvailable(SdkRecordingMode.SHIZUKU_VOICE_CALL)) {
+                    if (recorderSdk.isRecordingModeAvailable(SdkRecordingMode.PRIVILEGED_CALL_AUDIO)) {
                         requestArmAutomaticRecording()
                     } else {
                         recorderCaptureStatus = "Microphone permission was denied and no ready Shizuku capture path is available."
@@ -675,7 +675,7 @@ class MainActivity : ComponentActivity() {
 
     private fun hasConsentFor(mode: SdkRecordingMode): Boolean = when (mode) {
         SdkRecordingMode.SPEAKERPHONE_MIC -> speakerphoneConsentConfirmed
-        SdkRecordingMode.SHIZUKU_VOICE_CALL -> shizukuConsentConfirmed
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> shizukuConsentConfirmed
         else -> false
     }
 
@@ -694,7 +694,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun automaticModeLabel(mode: SdkRecordingMode): String = when (mode) {
-        SdkRecordingMode.SHIZUKU_VOICE_CALL -> "Shizuku VOICE_CALL"
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> "Shizuku VOICE_CALL"
         SdkRecordingMode.SPEAKERPHONE_MIC -> "Speakerphone + MIC acoustic capture"
         else -> mode.name
     }
