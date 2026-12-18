@@ -555,6 +555,7 @@ def emit_ghif_provenance(
     profile_bytes: bytes,
     profile: dict,
     archive_bytes: bytes,
+    capability_catalog_bytes: bytes,
 ) -> Path:
     source_commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -576,6 +577,7 @@ def emit_ghif_provenance(
         apk_path=apk_path,
         output_metadata_path=output_metadata_path,
         toolchain=ghif_provenance.read_toolchain(repository_root),
+        capability_catalog_bytes=capability_catalog_bytes,
     )
     output = ghif_provenance.write_artifacts(repository_root, apk_path, manifest)
     print(
@@ -654,6 +656,7 @@ def main(argv: list[str] | None = None) -> int:
                 profile_bytes,
                 profile,
                 archive_bytes,
+                catalog_bytes,
             )
             return 0
     except CapabilityCatalogError as exc:
