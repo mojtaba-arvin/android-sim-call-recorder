@@ -51,7 +51,7 @@ def read_toolchain(repository_root: Path) -> dict[str, str]:
         raise ProvenanceError("The installed Android platform or build-tools package metadata is missing.")
 
     def package_revision(path: Path) -> str:
-        match = re.search(r"^Pkg\\.Revision\\s*=\\s*([^\\r\\n]+)", path.read_text(encoding="utf-8"), re.MULTILINE)
+        match = re.search(r"^Pkg[.]Revision *= *([^ ]+)", path.read_text(encoding="utf-8"), re.MULTILINE)
         if not match:
             raise ProvenanceError(f"Android SDK package revision is missing from {path.name}.")
         return match.group(1).strip()
