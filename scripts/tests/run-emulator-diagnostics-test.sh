@@ -16,7 +16,7 @@ case "$*" in
   "version") echo "Android Debug Bridge test stub" ;;
   "devices -l") printf 'List of devices attached\nemulator-5554 device product:ci\n' ;;
   "shell getprop sys.boot_completed") echo "1" ;;
-  "shell dumpsys activity instrumentation")
+  "shell dumpsys activity")
     if [[ "${DIAG_SCENARIO:?}" == "command-failure" ]]; then
       echo "instrumentation query unavailable"
       exit 42
@@ -24,7 +24,7 @@ case "$*" in
     echo "INSTRUMENTATION_STATE"
     ;;
   "shell pm list instrumentation") echo "instrumentation:com.mojtaba.simcallrecorder.test/androidx.test.runner.AndroidJUnitRunner" ;;
-  "shell ps -A")
+  "shell ps")
     if [[ "${DIAG_SCENARIO:?}" == "hung-command" ]]; then
       exec python3 -c 'import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)'
     fi
