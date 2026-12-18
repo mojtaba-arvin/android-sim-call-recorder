@@ -1,20 +1,16 @@
 package com.mojtaba.simcallrecorder
 
-import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
-import com.mojtaba.simcallrecorder.sdk.SdkAudioInputStatus
-import com.mojtaba.simcallrecorder.sdk.SdkCallState
+import com.mojtaba.simcallrecorder.domain.model.AudioRoute
+import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
+import com.mojtaba.simcallrecorder.domain.model.SimSlot
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
-internal data class DiagnosticCallEvent(
-    val state: SdkCallState,
-    val observedAtEpochMillis: Long,
-)
-
 /**
- * Builds a shareable support snapshot from an explicit allow-list.
- * It never accepts SIM-slot indexes, subscription models, audio-device names, paths or raw SDK
- * provider diagnostics, so those values cannot accidentally enter a support export.
+ * Builds a shareable support snapshot from an allow-list of diagnostic fields.
+ *
+ * Deliberately accepts slot labels/indexes rather than subscription objects or identifiers and
+ * has no input for phone numbers, call content, file paths, or recording bytes.
  */
 internal fun buildPrivacySafeDiagnosticsReport(
     generatedAtEpochMillis: Long,
@@ -25,9 +21,9 @@ internal fun buildPrivacySafeDiagnosticsReport(
     buildDisplay: String,
     securityPatch: String,
     missingPermissions: List<String>,
-    callEvents: List<DiagnosticCallEvent>,
-    captureStrategySnapshot: CaptureStrategySnapshot,
-    audioInputStatus: SdkAudioInputStatus,
+    activeSimSlots: List<SimSlot>,
+    callEvents: List<CallStateEvent>,
+    audioRoutes: List<AudioRoute>,
     monitoring: Boolean,
     recorderConnected: Boolean,
     recorderActive: Boolean,
@@ -48,27 +44,37 @@ internal fun buildPrivacySafeDiagnosticsReport(
         "Missing runtime permissions: ${missingPermissions.sorted().joinToString(", ")}"
     })
     appendLine()
+    appendLine("[SIM slots]")
+    if (activeSimSlots.isEmpty()) {
+        appendLine("No active SIM slots reported.")
+    } else {
+        activeSimSlots.sortedBy { it.slotIndex }.forEach { sim ->
+            val state = callEvents.lastOrNull { it.simSlotIndex == sim.slotIndex }?.state?.name
+                ?: "NO RECENT CALL EVENT"
+            appendLine("SIM ${sim.slotIndex + 1}: $state")
+        }
+    }
+    appendLine()
     appendLine("[Recent call-state events]")
     if (callEvents.isEmpty()) {
         appendLine("No call-state events captured.")
     } else {
         callEvents.takeLast(MAX_EXPORTED_EVENTS).forEach { event ->
+            val slot = if (event.simSlotIndex >= 0) "SIM ${event.simSlotIndex + 1}" else "Unknown SIM slot"
             val observedAt = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(event.observedAtEpochMillis))
-            appendLine("${event.state.name} at $observedAt")
+            appendLine("$slot: ${event.state.name} at $observedAt")
         }
     }
     appendLine()
-    appendLine("[Capture strategies]")
-    if (captureStrategySnapshot.options.isEmpty()) {
-        appendLine("No capture strategies reported.")
+    appendLine("[Audio endpoints]")
+    if (audioRoutes.isEmpty()) {
+        appendLine("No audio endpoints reported.")
     } else {
-        captureStrategySnapshot.options.forEach { option ->
-            val availability = if (option.available) "available" else "unavailable"
-            val recommendation = if (option.recommended) " (recommended)" else ""
-            appendLine("${option.displayName}: $availability$recommendation")
+        audioRoutes.forEach { route ->
+            val selected = if (route.selectedForCommunication) " (selected communication route)" else ""
+            appendLine("${route.direction}: ${route.deviceType}$selected")
         }
     }
-    appendLine("Microphone input state: ${audioInputStatus.name}")
     appendLine()
     appendLine("[Runtime state]")
     appendLine("Call-state monitoring: ${if (monitoring) "active" else "inactive"}")
@@ -78,7 +84,7 @@ internal fun buildPrivacySafeDiagnosticsReport(
     appendLine()
     appendLine("[Evidence boundary]")
     appendLine("Two-way cellular audio: NOT VERIFIED — physical near-end and far-end WAV review is required.")
-    appendLine("This report excludes phone numbers, subscription IDs, ICCIDs, SIM-slot indexes, device serials, call content, audio samples, recording files, file paths, audio endpoint names and raw provider diagnostics.")
+    appendLine("This report excludes phone numbers, subscription IDs, ICCIDs, device serials, call content, audio samples, recording files, and file paths.")
 }
 
 private const val MAX_EXPORTED_EVENTS = 40

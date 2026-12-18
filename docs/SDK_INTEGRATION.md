@@ -60,7 +60,7 @@ audio behavior.
 
 ## Public facade
 
-See the [SDK API and ABI compatibility policy](SDK_API_COMPATIBILITY.md), [public API inventory](SDK_PUBLIC_API_INVENTORY.md), and [migration guide](SDK_PUBLIC_API_MIGRATION.md) for the exported contracts, privacy boundary, and baseline update procedure.
+See the [SDK API and ABI compatibility policy](SDK_API_COMPATIBILITY.md) for the generated compatibility boundary, legacy DTO status, privacy constraints, and baseline update procedure.
 
 Inject `SimCallRecorderSdk` from the host Hilt graph. For integration code that does not use field injection, the SDK publishes `SimCallRecorderSdkEntryPoint` from its library module; this is the supported Hilt entry point and avoids recreating an app-local entry point:
 
@@ -71,41 +71,21 @@ class RecorderHostActivity : ComponentActivity() {
 }
 ```
 
-The facade exposes SDK-owned recording-mode, recording-status and audio-source values; privacy-safe recording summaries; typed recorder settings; SIM-slot-free call events; permission helpers; and service-intent factories. Shizuku connection and authorization controls are provided only by `ShizukuProviderControl` from the optional artifact; the core facade does not expose Shizuku-specific control methods. Legacy SIM-slot and app-domain DTO methods are not part of the supported public contract. Use opaque call handles, SDK-owned recording summaries/settings, and the explicit migration guide; no compatibility adapters are promised before 1.0.
+The facade exposes read-only StateFlow streams for recording status, automatic-monitoring state, audio-input diagnostics, recent call-state events, recordings, and settings. Legacy Shizuku facade properties and methods remain deprecated compatibility surfaces; use ShizukuProviderControl from the optional artifact when Shizuku is installed. It also provides suspend operations for querying SIM slots, observing/filtering recordings, deleting a recording, and updating settings.
 
 ```kotlin
 val sdk = EntryPointAccessors.fromApplication(
     applicationContext,
     SimCallRecorderSdkEntryPoint::class.java,
 ).simCallRecorderSdk()
-
-val settings: StateFlow<SdkRecorderSettings> = sdk.sdkSettings
-lifecycleScope.launch {
-    sdk.updateRecordingMode(SdkRecordingMode.PRIVILEGED_CALL_AUDIO)
-}
 ```
 
 The sample app's instrumentation test exercises this public entry point against the real application Hilt graph.
 
 ```kotlin
 lifecycleScope.launch {
-    recorderSdk.observeLibraryRecordings(SdkRecordingFilter()).collect { records ->
-        records.forEach { record ->
-            when (record.status) {
-                SdkRecordingStatus.COMPLETED, SdkRecordingStatus.RECOVERED -> {
-                    // Render a privacy-safe summary. No phone number, SIM slot or private path is exposed.
-                }
-                else -> Unit
-            }
-        }
-    }
-}
-
-// Playback/export: open only a finalized, digest-verified stream. The caller owns and closes it.
-lifecycleScope.launch(Dispatchers.IO) {
-    val record = recorderSdk.recordingSummaries.value.firstOrNull() ?: return@launch
-    recorderSdk.openRecording(record.handle)?.use { verifiedWav ->
-        // Stream the verified WAV to the host's player/cache/export destination.
+    recorderSdk.recordedItems.collect { records ->
+        // Render the current recording list.
     }
 }
 ```
@@ -149,7 +129,7 @@ record is visible only after WAV structure and digest verification. Direct
 captureProviderRegistry.start() remains a low-level SPI for consumers that deliberately own
 their own storage/finalization; it does not create an SDK library record.
 
-Capture backends, Room entities/DAOs, repositories, services, platform adapters, and Hilt modules use Kotlin `internal` visibility. The supported integration surface is the `SimCallRecorderSdk` facade and SDK-owned provider-neutral recording/summary types. Deprecated app-domain methods remain a tracked pre-1.0 migration surface and are excluded from new consumer examples. The SDK does not promise a specific cellular audio route: Shizuku `VOICE_CALL` depends on shell/root permission and OEM audio-HAL behavior, while Speakerphone + MIC is acoustic capture.
+Capture backends, Room entities/DAOs, repositories, services, platform adapters, and Hilt modules use Kotlin `internal` visibility. The public integration surface is the `SimCallRecorderSdk` facade and the public domain models/recording-mode enum. The SDK does not promise a specific cellular audio route: Shizuku `VOICE_CALL` depends on shell/root permission and OEM audio-HAL behavior, while Speakerphone + MIC is acoustic capture.
 
 ## Validation
 
@@ -173,13 +153,9 @@ The SDK stores no phone number or SIM subscription identifier in new recording r
 For public API compatibility and release-tag semantics, see [SDK API and versioning policy](SDK_API_VERSIONING.md).
 
 
-## Call-associated and manual recording intents
-
-For call-associated capture, collect `observeCallEvents()` and pass the event's opaque handle while it is still OFFHOOK. SIM-slot indexes are never accepted by the public facade. Manual acoustic microphone capture may omit a call handle; privileged call-audio modes reject a missing or expired handle. The SDK exposes only typed `SdkRecordingServiceState` values; notification text and raw service diagnostics remain private.
-
 ## External consumer smoke test
 
-The `:sdk-consumer-smoke` application is a separate host-app module that consumes the generated Release AAR through a file dependency; it does not use `project(":callrecorder-sdk")` or import implementation packages. It compiles Hilt injection of `SimCallRecorderSdk`, SDK-owned StateFlow/Flow streams, permission helpers, typed recording modes/status/audio sources, opaque recording handles, verified stream access, and service-intent factories without importing legacy domain recording models. Android CI builds the AAR first and then assembles this consumer app.
+The `:sdk-consumer-smoke` application is a separate host-app module that consumes the generated Release AAR through a file dependency; it does not use `project(":callrecorder-sdk")` or import implementation packages. It compiles Hilt injection of `SimCallRecorderSdk`, public StateFlow/Flow streams, permission helpers, public recording modes, domain recording models, and service-intent factories. Android CI builds the AAR first and then assembles this consumer app.
 
 This is an in-repository clean-consumer compile gate. A third-party application in a separately maintained repository remains a useful additional compatibility check.
 

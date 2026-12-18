@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
-    id("io.github.tjokinen.android-bcv-bridge") version "0.2.0"
 }
 
 android {
@@ -34,34 +33,6 @@ android {
     lint {
         abortOnError = true
         checkReleaseBuilds = true
-    }
-}
-
-androidBcvBridge {
-    variant.set("release")
-}
-
-// The optional artifact exports only its explicit Shizuku control contract.
-// Provider implementations, AIDL and Hilt bindings remain outside the public ABI.
-val generatedReleaseAbiFile = layout.buildDirectory.file("bcv/${project.name}.api")
-tasks.matching { it.name == "releaseApiBuild" }.configureEach {
-    doLast {
-        val generated = generatedReleaseAbiFile.get().asFile
-        val blocks = generated.readText().trim().split(Regex("\\n\\s*\\n"))
-        val filtered = blocks.filter { block ->
-            val header = block.lineSequence().firstOrNull().orEmpty()
-            val inScope = header.contains("com/mojtaba/simcallrecorder/sdk/shizuku/")
-            val generatedBinding = listOf(
-                "_Factory",
-                "_MembersInjector",
-                "HiltWrapper_",
-                "_GeneratedInjector",
-                "/BuildConfig",
-                "ShizukuCaptureBindings",
-            ).any(header::contains)
-            inScope && !generatedBinding
-        }
-        generated.writeText(filtered.joinToString("\n\n") + "\n")
     }
 }
 

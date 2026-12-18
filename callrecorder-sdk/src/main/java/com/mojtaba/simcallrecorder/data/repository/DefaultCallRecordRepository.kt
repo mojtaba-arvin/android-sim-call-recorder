@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -108,21 +107,6 @@ internal class DefaultCallRecordRepository @Inject constructor(
             if (partial.exists() && !partial.delete()) return@withContext false
         }
         dao.deleteById(recordId) == 1
-    }
-
-    override suspend fun openVerifiedRecording(recordId: Long): InputStream? = withContext(Dispatchers.IO) {
-        val record = dao.findById(recordId) ?: return@withContext null
-        if (record.status !in setOf("COMPLETED", "RECOVERED")) return@withContext null
-        val expectedDigest = record.fileSha256
-            ?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }
-            ?: return@withContext null
-        val file = resolvePrivateRecordingPath(record.filePath)
-            ?.takeIf { it.isFile && it.extension.equals("wav", ignoreCase = true) }
-            ?: return@withContext null
-        val metadata = runCatching { FinalizedWavInspector.inspect(file, expectedDigest) }.getOrNull()
-            ?: return@withContext null
-        if (metadata.sha256 != expectedDigest) return@withContext null
-        file.inputStream()
     }
 
     override suspend fun enforceStorageLimit(maxBytes: Long): Int = withContext(Dispatchers.IO) {

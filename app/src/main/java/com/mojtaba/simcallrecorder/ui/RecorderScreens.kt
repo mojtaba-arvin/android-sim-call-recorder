@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import com.mojtaba.simcallrecorder.HostRecording
+import com.mojtaba.simcallrecorder.domain.model.CallRecord
+import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
+import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
-import com.mojtaba.simcallrecorder.sdk.SdkRecorderSettings
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import kotlinx.coroutines.Dispatchers
 import com.mojtaba.simcallrecorder.library.ImportedAudioItem
@@ -70,17 +70,17 @@ enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTIN
 
 @Composable
 @androidx.media3.common.util.UnstableApi
-internal fun RecorderRootScreen(
-    records: List<HostRecording>,
-    settings: SdkRecorderSettings,
-    selectedRecord: HostRecording?,
+fun RecorderRootScreen(
+    records: List<CallRecord>,
+    settings: RecorderSettings,
+    selectedRecord: CallRecord?,
     captureStrategySnapshot: CaptureStrategySnapshot,
     diagnosticsContent: @Composable () -> Unit,
     ghifAccountContent: (@Composable () -> Unit)? = null,
-    onFilterChanged: (SdkRecordingFilter) -> Unit,
-    onOpenRecord: (HostRecording) -> Unit,
-    onDeleteRecord: (HostRecording) -> Unit,
-    onExportRecord: (HostRecording) -> Unit = {},
+    onFilterChanged: (CallRecordFilter) -> Unit,
+    onOpenRecord: (CallRecord) -> Unit,
+    onDeleteRecord: (CallRecord) -> Unit,
+    onExportRecord: (CallRecord) -> Unit = {},
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
     onRequestMicrophonePermission: () -> Unit,
@@ -231,23 +231,25 @@ internal fun RecorderRootScreen(
 }
 
 @Composable
-internal fun RecordingsListScreen(
-    records: List<HostRecording>,
+fun RecordingsListScreen(
+    records: List<CallRecord>,
     status: String? = null,
-    onFilterChanged: (SdkRecordingFilter) -> Unit,
-    onOpenRecord: (HostRecording) -> Unit,
-    onExport: (HostRecording) -> Unit = {},
+    onFilterChanged: (CallRecordFilter) -> Unit,
+    onOpenRecord: (CallRecord) -> Unit,
+    onExport: (CallRecord) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
+    var selectedSim by remember { mutableStateOf<Int?>(null) }
     var dateText by remember { mutableStateOf("") }
     var oldestFirst by remember { mutableStateOf(false) }
 
-    fun updateFilter(newQuery: String = query, newDate: String = dateText) {
+    fun updateFilter(newQuery: String = query, newSim: Int? = selectedSim, newDate: String = dateText) {
         val parsedDate = runCatching { LocalDate.parse(newDate, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
         val from = parsedDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
         val to = parsedDate?.plusDays(1)?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
         onFilterChanged(
-            SdkRecordingFilter(
+            CallRecordFilter(
+                simSlotIndex = newSim,
                 fromEpochMillis = from,
                 toEpochMillisExclusive = to,
                 query = newQuery,
@@ -274,7 +276,7 @@ internal fun RecordingsListScreen(
                 updateFilter(newQuery = it)
             },
             modifier = Modifier.fillMaxWidth().testTag("recordings-search"),
-            label = { Text("Search recording or mode") },
+            label = { Text("Search file, phone, or mode") },
             singleLine = true,
         )
         OutlinedTextField(
@@ -287,6 +289,35 @@ internal fun RecordingsListScreen(
             label = { Text("Date (YYYY-MM-DD)") },
             singleLine = true,
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(
+                selected = selectedSim == null,
+                onClick = {
+                    selectedSim = null
+                    updateFilter(newSim = null)
+                },
+                label = { Text("All SIMs") },
+                modifier = Modifier.testTag("sim-filter-all"),
+            )
+            FilterChip(
+                selected = selectedSim == 0,
+                onClick = {
+                    selectedSim = 0
+                    updateFilter(newSim = 0)
+                },
+                label = { Text("SIM 1") },
+                modifier = Modifier.testTag("sim-filter-0"),
+            )
+            FilterChip(
+                selected = selectedSim == 1,
+                onClick = {
+                    selectedSim = 1
+                    updateFilter(newSim = 1)
+                },
+                label = { Text("SIM 2") },
+                modifier = Modifier.testTag("sim-filter-1"),
+            )
+        }
         TextButton(
             onClick = { oldestFirst = !oldestFirst },
             modifier = Modifier.testTag("recordings-sort"),
@@ -313,7 +344,7 @@ internal fun RecordingsListScreen(
 }
 
 @Composable
-private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExport: () -> Unit) {
+private fun RecordingListItem(record: CallRecord, onClick: () -> Unit, onExport: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().testTag("record-list-item-${record.id}"),
@@ -321,14 +352,16 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (record.recordingMode == "EXTERNAL_PROVIDER") "External provider" else "Call recording",
+                    if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}"
+                    else if (record.recordingMode == "EXTERNAL_PROVIDER") "External provider"
+                    else "SIM unknown",
                     color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelLarge,
                 )
                 Text(record.status, style = MaterialTheme.typography.labelLarge)
             }
             Text(
-                record.displayName,
+                record.phoneNumber ?: File(record.filePath).name,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -340,8 +373,8 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
             if (record.isSilent == true) {
                 Text("No usable audio signal detected", color = MaterialTheme.colorScheme.error)
             }
-            if (record.status in setOf("COMPLETED", "RECOVERED") &&
-                record.fileSha256?.matches(Regex("[0-9a-f]{64}")) == true
+            if (record.status == "COMPLETED" ||
+                (record.status == "RECOVERED" && !record.fileSha256.isNullOrBlank())
             ) {
                 OutlinedButton(onClick = onExport) { Text("Export WAV") }
             }
@@ -351,8 +384,8 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
 
 @Composable
 @androidx.media3.common.util.UnstableApi
-internal fun RecordingPlayerScreen(
-    record: HostRecording,
+fun RecordingPlayerScreen(
+    record: CallRecord,
     onBack: () -> Unit,
     onDelete: () -> Unit,
     onExport: () -> Unit = {},
@@ -499,7 +532,7 @@ internal fun RecordingPlayerScreen(
         Text("Recording details", style = MaterialTheme.typography.headlineMedium)
         Text(file.name, style = MaterialTheme.typography.titleMedium)
         Text(
-            (if (record.recordingMode == "EXTERNAL_PROVIDER") "External provider" else "Call recording") +
+            (if (record.simSlotIndex >= 0) "SIM ${record.simSlotIndex + 1}" else "External provider") +
                 " · ${formatRecordDate(record.startedAtEpochMillis)}",
         )
         Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
@@ -556,7 +589,7 @@ internal fun RecordingPlayerScreen(
 
 @Composable
 fun RecorderSettingsScreen(
-    settings: SdkRecorderSettings,
+    settings: RecorderSettings,
     captureStrategySnapshot: CaptureStrategySnapshot,
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
@@ -712,7 +745,7 @@ private fun formatDuration(durationMillis: Long): String {
 
 
 @Composable
-private fun RecordingQualityDetails(record: HostRecording) {
+private fun RecordingQualityDetails(record: CallRecord) {
     HorizontalDivider()
     Text("Audio quality", style = MaterialTheme.typography.titleLarge)
     recordingQualitySummary(record).forEach { line ->

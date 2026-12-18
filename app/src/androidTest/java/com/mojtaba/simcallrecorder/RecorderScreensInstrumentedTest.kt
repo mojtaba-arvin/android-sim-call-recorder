@@ -12,13 +12,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mojtaba.simcallrecorder.domain.model.CallRecord
+import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.library.ImportedAudioItem
 import com.mojtaba.simcallrecorder.library.ImportedAudioOrigin
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
-import com.mojtaba.simcallrecorder.sdk.SdkRecorderSettings
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingTrigger
+import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.ui.RecorderRootScreen
 import com.mojtaba.simcallrecorder.ui.RecordingsListScreen
 import com.mojtaba.simcallrecorder.ui.RecordingPlayerScreen
@@ -44,36 +43,44 @@ class RecorderScreensInstrumentedTest {
     )
 
     @Test
-    fun listDisplaysPrivacySafeRecordsWithoutSimBadges() {
+    fun listDisplaysRecordsAndSimBadges() {
         composeRule.setContent {
             MaterialTheme {
                 RecordingsListScreen(records, onFilterChanged = {}, onOpenRecord = {})
             }
         }
         composeRule.onNodeWithText("Recordings").assertIsDisplayed()
-        composeRule.onAllNodesWithText("SIM 1").assertCountEquals(0)
-        composeRule.onAllNodesWithText("SIM 2").assertCountEquals(0)
-        composeRule.onAllNodesWithText("Call recording").assertCountEquals(2)
+        // Each SIM label appears once in the filter chip and once in its recording card.
+        composeRule.onAllNodesWithText("SIM 1").assertCountEquals(2)
+        composeRule.onAllNodesWithText("SIM 2").assertCountEquals(2)
+        composeRule.onNodeWithTag("sim-filter-0").assertIsDisplayed()
+        composeRule.onNodeWithTag("sim-filter-1").assertIsDisplayed()
         composeRule.onNodeWithTag("record-list-item-1").assertIsDisplayed()
     }
 
     @Test
     fun failedRecordingShowsStructuredFallbackReasonSeparately() {
-        val failedRecord = record(3L, "fallback.wav", 0, 3_000L).copy(status = "FAILED")
+        val failedRecord = record(3L, "fallback.wav", 0, 3_000L).copy(
+            status = "FAILED",
+            fallbackReason = "Shizuku unavailable: user service is not connected.",
+        )
         composeRule.setContent {
             MaterialTheme {
                 RecordingPlayerScreen(failedRecord, onBack = {}, onDelete = {})
             }
         }
 
-        composeRule.onAllNodesWithText("Fallback reason").assertCountEquals(0)
+        composeRule.onNodeWithText("Fallback reason").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Shizuku unavailable: user service is not connected.")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
     fun recordingDetailsDisplayPersistedShizukuStrategyAndActualAudioSource() {
         val shizukuRecord = record(4L, "shizuku-call.wav", 0, 4_000L).copy(
-            recordingMode = "PRIVILEGED_CALL_AUDIO",
-            audioSource = "VOICE_CALL",
+            captureProfile = "api=35; device=Reference Pixel; shizukuAuthorized=true",
+            captureDiagnostics = "strategy=SHIZUKU_VOICE_CALL; source=VOICE_CALL",
         )
         composeRule.setContent {
             MaterialTheme {
@@ -81,10 +88,15 @@ class RecorderScreensInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("PRIVILEGED_CALL_AUDIO · VOICE_CALL · 2 channel(s)")
+        composeRule.onNodeWithText("SHIZUKU_VOICE_CALL · VOICE_CALL · 2 channel(s)")
             .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onAllNodesWithText("Capture strategy and diagnostics").assertCountEquals(0)
+        composeRule.onNodeWithText("Capture strategy and diagnostics")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("strategy=SHIZUKU_VOICE_CALL; source=VOICE_CALL")
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onAllNodesWithText("Fallback reason").assertCountEquals(0)
     }
 
@@ -94,7 +106,7 @@ class RecorderScreensInstrumentedTest {
             writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6))
         }
         val tamperedRecord = record(5L, audioFile.name, 0, 5_000L).copy(
-            cachedFile = audioFile,
+            filePath = audioFile.absolutePath,
             fileSha256 = "0".repeat(64),
         )
         try {
@@ -142,7 +154,7 @@ class RecorderScreensInstrumentedTest {
             .digest(audioFile.readBytes())
             .joinToString("") { "%02x".format(it) }
         val recoveredRecord = record(6L, audioFile.name, 0, 5_000L).copy(
-            cachedFile = audioFile,
+            filePath = audioFile.absolutePath,
             status = "RECOVERED",
             fileSha256 = digest,
             dataBytes = 4L,
@@ -170,7 +182,7 @@ class RecorderScreensInstrumentedTest {
 
     @Test
     fun searchInputUpdatesTheDatabaseFilter() {
-        var filter = SdkRecordingFilter()
+        var filter = CallRecordFilter()
         composeRule.setContent {
             MaterialTheme {
                 RecordingsListScreen(records, onFilterChanged = { filter = it }, onOpenRecord = {})
@@ -182,9 +194,9 @@ class RecorderScreensInstrumentedTest {
 
     @Test
     fun exportActionIsShownOnlyForCompletedOrVerifiedRecoveredRows() {
-        val completed = record(10L, "completed.wav", 0, 10_000L).copy(fileSha256 = "a".repeat(64))
+        val completed = record(10L, "completed.wav", 0, 10_000L)
         val interrupted = record(11L, "interrupted.wav", 0, 11_000L).copy(status = "INTERRUPTED")
-        var exported: HostRecording? = null
+        var exported: CallRecord? = null
         composeRule.setContent {
             MaterialTheme {
                 RecordingsListScreen(
@@ -210,7 +222,7 @@ class RecorderScreensInstrumentedTest {
             status = "RECOVERED",
             fileSha256 = null,
         )
-        var exported: HostRecording? = null
+        var exported: CallRecord? = null
         composeRule.setContent {
             MaterialTheme {
                 RecordingsListScreen(
@@ -224,6 +236,18 @@ class RecorderScreensInstrumentedTest {
         composeRule.onAllNodesWithText("Export WAV").assertCountEquals(1)
         composeRule.onNodeWithText("Export WAV").performClick()
         composeRule.runOnIdle { assertEquals(recovered.id, exported?.id) }
+    }
+
+    @Test
+    fun simChipUpdatesTheSlotFilter() {
+        var filter = CallRecordFilter()
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(records, onFilterChanged = { filter = it }, onOpenRecord = {})
+            }
+        }
+        composeRule.onNodeWithTag("sim-filter-1").performClick()
+        composeRule.runOnIdle { assertEquals(1, filter.simSlotIndex) }
     }
 
     @Test
@@ -251,7 +275,7 @@ class RecorderScreensInstrumentedTest {
             MaterialTheme {
                 RecorderRootScreen(
                     records = emptyList(),
-                    settings = SdkRecorderSettings(512, SdkRecordingMode.PRIVILEGED_CALL_AUDIO, SdkRecordingTrigger.MANUAL),
+                    settings = RecorderSettings(),
                     selectedRecord = null,
                     captureStrategySnapshot = CaptureStrategySnapshot(),
                     diagnosticsContent = {},
@@ -324,12 +348,14 @@ class RecorderScreensInstrumentedTest {
         }.array()
     }
 
-    private fun record(id: Long, name: String, slot: Int, start: Long) = HostRecording(
+    private fun record(id: Long, name: String, slot: Int, start: Long) = CallRecord(
         id = id,
         startedAtEpochMillis = start,
         durationMillis = 12_000L,
-        status = "COMPLETED",
-        recordingMode = "PRIVILEGED_CALL_AUDIO",
+        phoneNumber = null,
+        simSlotIndex = slot,
+        filePath = "/private/recordings/$name",
+        recordingMode = "SHIZUKU_VOICE_CALL",
         audioSource = "VOICE_CALL",
         sampleRate = 48_000,
         channelCount = 2,
@@ -337,7 +363,7 @@ class RecorderScreensInstrumentedTest {
         peakSample = 1200,
         rmsSample = 200,
         isSilent = false,
-        fileSha256 = null,
+        status = "COMPLETED",
+        failureReason = null,
     )
-
 }

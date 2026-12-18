@@ -2,8 +2,7 @@ package com.mojtaba.simcallrecorder.sdk
 
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
-import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
-import com.mojtaba.simcallrecorder.domain.model.RecordingMode
+import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,15 +33,10 @@ class SdkPublicModelsTest {
             fileSha256 = "a".repeat(64),
         ).toSdkRecordingSummary()
 
-        assertEquals(42L, summary.handle.internalRecordingId())
-        assertEquals("SdkRecordingHandle", summary.handle.toString())
+        assertEquals(42L, summary.id)
         assertEquals(48_000, summary.sampleRateHz)
         assertEquals(1_152_000L, summary.byteCount)
-        assertEquals(SdkRecordingStatus.COMPLETED, summary.status)
-        assertEquals(SdkRecordingMode.PRIVILEGED_CALL_AUDIO, summary.recordingMode)
-        assertEquals(SdkAudioSource.VOICE_CALL, summary.audioSource)
-        assertEquals(1200, summary.peakSample)
-        assertEquals(420, summary.rmsSample)
+        assertEquals("COMPLETED", summary.status)
         assertFalse(summary.toString().contains(privatePhone))
         assertFalse(summary.toString().contains(privatePath))
         assertFalse(summary.toString().contains("simSlot"))
@@ -50,46 +44,16 @@ class SdkPublicModelsTest {
 
     @Test
     fun callEventExcludesSimSlotIdentifier() {
-        val registry = SdkCallHandleRegistry()
-        val handle = registry.record(
-            internalSlotIndex = 2,
+        val event = CallStateEvent(
+            simSlotIndex = 2,
             state = CallState.RINGING,
-        )
-        val event = SdkCallEvent(
-            callHandle = handle,
-            state = CallState.RINGING.toSdkCallState(),
             observedAtEpochMillis = 1_700_000_000_123,
-        )
+        ).toSdkCallEvent()
 
         assertEquals(SdkCallState.RINGING, event.state)
         assertEquals(1_700_000_000_123, event.observedAtEpochMillis)
         assertFalse(event.toString().contains("simSlot"))
-        assertFalse(event.toString().contains("subscriptionId"))
         assertTrue(event.toString().contains("RINGING"))
-    }
-
-    @Test
-    fun recorderSettingsUseSdkOwnedEnumsAndNoAppDomainTypes() {
-        val settings = RecorderSettings(
-            storageLimitMb = 1024,
-            recordingMode = RecordingMode.SHIZUKU_VOICE_CALL,
-        ).toSdkRecorderSettings()
-
-        assertEquals(1024, settings.storageLimitMb)
-        assertEquals(SdkRecordingMode.PRIVILEGED_CALL_AUDIO, settings.recordingMode)
-        assertEquals(SdkRecordingTrigger.MANUAL, settings.recordingTrigger)
-    }
-
-    @Test
-    fun recordingServiceStatusMapsPermissionRejectionsToTypedErrors() {
-        assertEquals(
-            SdkRecordingServiceState.ERROR,
-            "Automatic recording not armed · notification permission is required.".toSdkRecordingServiceState(),
-        )
-        assertEquals(
-            SdkRecordingServiceState.RECORDING,
-            "Recording active".toSdkRecordingServiceState(),
-        )
     }
 
     @Test

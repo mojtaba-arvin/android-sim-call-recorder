@@ -80,6 +80,7 @@ internal class CallRecordingForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
+        Log.i(TAG, "SERVICE_COMMAND action=${intent?.action} startId=$startId state=${stateMachine.state}")
 
         // Promote immediately, before profile discovery or backend selection. Android 14+
         // enforces the foreground-service startup deadline for microphone capture.
@@ -319,6 +320,11 @@ internal class CallRecordingForegroundService : Service() {
 
     private fun startCapture(intent: Intent) {
         val automaticTrigger = intent.getBooleanExtra(EXTRA_AUTOMATIC_TRIGGER, false)
+        Log.i(
+            TAG,
+            "START_CAPTURE_REQUEST mode=${intent.getStringExtra(EXTRA_RECORDING_MODE)} " +
+                "automaticTrigger=$automaticTrigger automaticArmed=$automaticArmed state=${stateMachine.state}",
+        )
         if (automaticTrigger && !automaticArmed) return
         if (automaticArmed && !automaticTrigger) {
             rejectStart("Automatic ${automaticWaitingLabel()} is armed; disable it before manual capture.")
@@ -551,6 +557,12 @@ internal class CallRecordingForegroundService : Service() {
                 }
                 throw cancelled
             } catch (exception: Exception) {
+                Log.e(
+                    TAG,
+                    "CAPTURE_START_FAILED mode=${request.mode} state=${stateMachine.state} " +
+                        "automaticArmed=$automaticArmed startedMode=$startedMode recordInserted=${insertedRecordId != null}",
+                    exception,
+                )
                 // A failure after recordingStarted() must claim the same STOPPING transition
                 // as user/call-end teardown. If another path already owns STOPPING, leave its
                 // backend finalization and Room commit untouched.

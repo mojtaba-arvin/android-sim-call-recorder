@@ -33,15 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.mojtaba.simcallrecorder.domain.model.AudioRoute
+import com.mojtaba.simcallrecorder.domain.model.CallState
+import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
+import com.mojtaba.simcallrecorder.domain.model.SimSlot
+import com.mojtaba.simcallrecorder.domain.model.CallRecord
+import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
+import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
-import com.mojtaba.simcallrecorder.sdk.SdkCallEvent
-import com.mojtaba.simcallrecorder.sdk.SdkCallHandle
-import com.mojtaba.simcallrecorder.sdk.SdkCallState
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingServiceState
-import com.mojtaba.simcallrecorder.sdk.SdkAudioInputStatus
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
-import com.mojtaba.simcallrecorder.sdk.SdkRecorderSettings
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingTrigger
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
@@ -104,28 +103,27 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var secureRecordingStateStore: SecureRecordingStateStore
     private lateinit var importedAudioStore: ImportedAudioStore
-    private lateinit var verifiedRecordingCache: VerifiedRecordingCache
     private var importedAudioItems by mutableStateOf(emptyList<ImportedAudioItem>())
     private var selectedImportedAudio by mutableStateOf<ImportedAudioItem?>(null)
     private var selectedImportedAudioFile by mutableStateOf<File?>(null)
     private var importedAudioStatus by mutableStateOf<String?>(null)
     private var missingPermissions by mutableStateOf(emptyList<String>())
-    private var callEvents by mutableStateOf(emptyList<SdkCallEvent>())
-    private var activeCallHandles by mutableStateOf(emptyMap<SdkCallHandle, Long>())
+    private var activeSims by mutableStateOf(emptyList<SimSlot>())
+    private var callEvents by mutableStateOf(emptyList<CallStateEvent>())
+    private var audioRoutes by mutableStateOf(emptyList<AudioRoute>())
     private var monitoring by mutableStateOf(false)
     private var diagnosticsError by mutableStateOf<String?>(null)
     private var recorderConnectionStatus by mutableStateOf("Checking Shizuku status…")
     private var recorderServiceUid by mutableStateOf<Int?>(null)
     private var recorderCaptureStatus by mutableStateOf("Idle")
-    private var recordingServiceState by mutableStateOf(SdkRecordingServiceState.IDLE)
     private var speakerphoneConsentConfirmed by mutableStateOf(false)
     private var shizukuConsentConfirmed by mutableStateOf(false)
     private var automaticRecordingArmed by mutableStateOf(false)
     // Hilt injects the SDK and optional Shizuku controls after Activity construction.
-    private var audioInputDiagnostics by mutableStateOf(SdkAudioInputStatus.IDLE)
-    private var callRecords by mutableStateOf(emptyList<HostRecording>())
-    private var selectedRecord by mutableStateOf<HostRecording?>(null)
-    private var recorderSettings by mutableStateOf(SdkRecorderSettings(512, SdkRecordingMode.PRIVILEGED_CALL_AUDIO, SdkRecordingTrigger.MANUAL))
+    private var audioInputDiagnostics by mutableStateOf("No microphone capture active")
+    private var callRecords by mutableStateOf(emptyList<CallRecord>())
+    private var selectedRecord by mutableStateOf<CallRecord?>(null)
+    private var recorderSettings by mutableStateOf(RecorderSettings())
     private var captureStrategySnapshot by mutableStateOf(CaptureStrategySnapshot())
     private var recordsJob: Job? = null
     private var ghifIntegration: OptionalGhifIntegration? = null
@@ -194,7 +192,7 @@ class MainActivity : ComponentActivity() {
                 if (!callStateGranted) {
                     recorderCaptureStatus = "Automatic recording requires call-state permission."
                 } else if (microphoneDenied) {
-                    if (recorderSdk.isRecordingModeAvailable(SdkRecordingMode.PRIVILEGED_CALL_AUDIO)) {
+                    if (recorderSdk.isRecordingModeAvailable(SdkRecordingMode.SHIZUKU_VOICE_CALL)) {
                         requestArmAutomaticRecording()
                     } else {
                         recorderCaptureStatus = "Microphone permission was denied and no ready Shizuku capture path is available."
@@ -295,19 +293,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         lifecycleScope.launch {
-            recorderSdk.recordingStatus.collect { state ->
-                recordingServiceState = state
-                recorderCaptureStatus = when (state) {
-                    SdkRecordingServiceState.IDLE -> "Idle"
-                    SdkRecordingServiceState.STARTING -> "Starting recording"
-                    SdkRecordingServiceState.RECORDING -> "Recording active"
-                    SdkRecordingServiceState.MONITORING_ARMED -> "Automatic recording armed"
-                    SdkRecordingServiceState.FINALIZING -> "Finalizing recording"
-                    SdkRecordingServiceState.CANCELLING -> "Cancelling recording"
-                    SdkRecordingServiceState.ERROR -> "Recording service reported an error"
-                    SdkRecordingServiceState.UNKNOWN -> "Recording status unavailable"
-                }
-            }
+            recorderSdk.recordingStatus.collect { recorderCaptureStatus = it }
         }
         lifecycleScope.launch {
             recorderSdk.audioInputDiagnostics.collect { audioInputDiagnostics = it }
@@ -320,9 +306,9 @@ class MainActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            recorderSdk.sdkSettings.collect { recorderSettings = it }
+            recorderSdk.settings.collect { recorderSettings = it }
         }
-        refreshRecords(SdkRecordingFilter())
+        refreshRecords(CallRecordFilter())
 
         setContent {
             RecorderAppTheme {
@@ -337,17 +323,7 @@ class MainActivity : ComponentActivity() {
                         selectedImportedAudioFile = selectedImportedAudioFile,
                         importedAudioStatus = importedAudioStatus,
                         onImportAudio = { importAudioLauncher.launch(arrayOf("audio/*")) },
-                        onExportRecord = { record ->
-                            lifecycleScope.launch {
-                                val summary = record.summary ?: return@launch
-                                val cached = verifiedRecordingCache.materialize(recorderSdk, summary)
-                                if (cached != null) {
-                                    requestCapturedAudioExport(record.copy(cachedFile = cached))
-                                } else {
-                                    importedAudioStatus = "The SDK could not provide a finalized recording with a matching SHA-256."
-                                }
-                            }
-                        },
+                        onExportRecord = ::requestCapturedAudioExport,
                         onExportImportedAudio = ::requestImportedAudioExport,
                         onOpenImportedAudio = { item ->
                             selectedImportedAudio = item
@@ -390,27 +366,12 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onFilterChanged = ::refreshRecords,
-                        onOpenRecord = { record ->
-                            lifecycleScope.launch {
-                                val summary = record.summary ?: run {
-                                    importedAudioStatus = "Recording metadata is unavailable."
-                                    return@launch
-                                }
-                                val cached = verifiedRecordingCache.materialize(recorderSdk, summary)
-                                if (cached != null) {
-                                    selectedRecord = record.copy(cachedFile = cached)
-                                    importedAudioStatus = null
-                                } else {
-                                    selectedRecord = null
-                                    importedAudioStatus = "The SDK could not provide a finalized recording with a matching SHA-256."
-                                }
-                            }
-                        },
+                        onOpenRecord = { selectedRecord = it },
                         onDeleteRecord = { record ->
                             lifecycleScope.launch {
-                                record.summary?.let { recorderSdk.deleteRecording(it.handle) } ?: false
+                                recorderSdk.deleteRecording(record.id)
                                 selectedRecord = null
-                                refreshRecords(SdkRecordingFilter())
+                                refreshRecords(CallRecordFilter())
                             }
                         },
                         onStorageLimitChanged = { limit ->
@@ -420,7 +381,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onRecordingModeChanged = { mode ->
                             lifecycleScope.launch(Dispatchers.IO) {
-                                recorderSdk.updateRecordingMode(mode)
+                                recorderSdk.updateRecordingMode(mode.name)
                             }
                         },
                         ghifAccountContent = ghifIntegration?.let { integration -> { integration.Content() } },
@@ -430,17 +391,17 @@ class MainActivity : ComponentActivity() {
                         diagnosticsContent = {
                             DiagnosticsScreen(
                                 missingPermissions = missingPermissions,
+                                activeSims = activeSims,
                                 callEvents = callEvents,
-                                captureStrategySnapshot = captureStrategySnapshot,
+                                audioRoutes = audioRoutes,
                                 monitoring = monitoring,
                                 diagnosticsError = diagnosticsError,
                                 recorderConnectionStatus = recorderConnectionStatus,
                                 recorderCaptureStatus = recorderCaptureStatus,
                                 audioInputDiagnostics = audioInputDiagnostics,
                                 recorderConnected = recorderServiceUid == 2_000 || recorderServiceUid == 0,
-                                recorderActive = recordingServiceState == SdkRecordingServiceState.RECORDING ||
-                                    recordingServiceState == SdkRecordingServiceState.FINALIZING,
-                                activeCallHandleAvailable = activeCallHandle() != null,
+                                recorderActive = recorderCaptureStatus.startsWith("Recording active"),
+                                activeCallSlotIndex = activeCallSlotIndex(),
                                 speakerphoneConsentConfirmed = speakerphoneConsentConfirmed,
                                 shizukuConsentConfirmed = shizukuConsentConfirmed,
                                 manualRecordingConsentConfirmed = hasConsentFor(recorderSettings.recordingMode),
@@ -448,7 +409,7 @@ class MainActivity : ComponentActivity() {
                                 onSpeakerphoneConsentChanged = { confirmed ->
                                     speakerphoneConsentConfirmed = confirmed
                                     secureRecordingStateStore.setConsent(
-                                        SdkRecordingMode.SPEAKERPHONE_MIC,
+                                        com.mojtaba.simcallrecorder.domain.model.RecordingMode.SPEAKERPHONE_MIC,
                                         confirmed,
                                     )
                                     if (!confirmed && consentProtectedCaptureActive()) stopForConsentWithdrawal()
@@ -456,7 +417,7 @@ class MainActivity : ComponentActivity() {
                                 onShizukuConsentChanged = { confirmed ->
                                     shizukuConsentConfirmed = confirmed
                                     secureRecordingStateStore.setConsent(
-                                        SdkRecordingMode.PRIVILEGED_CALL_AUDIO,
+                                        com.mojtaba.simcallrecorder.domain.model.RecordingMode.SHIZUKU_VOICE_CALL,
                                         confirmed,
                                     )
                                     if (!confirmed && consentProtectedCaptureActive()) stopForConsentWithdrawal()
@@ -514,7 +475,7 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun requestCapturedAudioExport(record: HostRecording) {
+    private fun requestCapturedAudioExport(record: CallRecord) {
         if (audioExportInProgress || pendingAudioExport != null) {
             importedAudioStatus = "Finish or cancel the current export before starting another."
             return
@@ -527,13 +488,14 @@ class MainActivity : ComponentActivity() {
             importedAudioStatus = "Recovered WAV has no verified digest and cannot be exported."
             return
         }
-        val expectedRoot = File(cacheDir, "verified-recordings").canonicalFile
-        val candidate = record.cachedFile
-        val source = candidate?.let { runCatching { it.canonicalFile }.getOrNull() }
+        val expectedRoot = File(filesDir, "recordings").canonicalFile
+        val supplied = File(record.filePath)
+        val candidate = if (supplied.isAbsolute) supplied else File(expectedRoot, record.filePath)
+        val source = runCatching { candidate.canonicalFile }.getOrNull()
         if (source == null || candidate.absoluteFile != source || source.parentFile != expectedRoot ||
             !source.isFile || !source.canRead() || !source.extension.equals("wav", ignoreCase = true)
         ) {
-            importedAudioStatus = "The verified recording cache is missing or unsafe; no export was started."
+            importedAudioStatus = "The app-private recording source is missing or unsafe; no export was started."
             return
         }
         val duration = record.durationMillis
@@ -544,7 +506,8 @@ class MainActivity : ComponentActivity() {
         val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }.format(Date(record.startedAtEpochMillis))
-        val suggestedName = "recording-${timestamp}.wav"
+        val simSuffix = if (record.simSlotIndex >= 0) "-sim${record.simSlotIndex + 1}" else ""
+        val suggestedName = "recording-${timestamp}${simSuffix}.wav"
         pendingAudioExport = PendingAudioExport(
             source = source,
             expectedSha256 = record.fileSha256,
@@ -601,12 +564,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun refreshRecords(filter: SdkRecordingFilter) {
+    private fun refreshRecords(filter: CallRecordFilter) {
         recordsJob?.cancel()
         recordsJob = lifecycleScope.launch {
-            recorderSdk.observeLibraryRecordings(filter).collect { summaries ->
-                callRecords = summaries.map(HostRecording::fromSdk)
-            }
+            recorderSdk.observeRecordings(filter).collect { callRecords = it }
         }
     }
 
@@ -616,8 +577,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshDiagnostics() {
+        audioRoutes = recorderSdk.audioRoutes()
         captureStrategySnapshot = recorderSdk.captureStrategySnapshot()
-        diagnosticsError = null
+        if (!recorderSdk.hasCallStatePermission()) {
+            activeSims = emptyList()
+            return
+        }
+
+        lifecycleScope.launch {
+            try {
+                activeSims = recorderSdk.activeSimSlots()
+                diagnosticsError = null
+            } catch (exception: Exception) {
+                diagnosticsError = exception.message ?: "Could not inspect SIM subscriptions."
+            }
+        }
     }
 
     private fun startMonitoring() {
@@ -630,18 +604,13 @@ class MainActivity : ComponentActivity() {
 
         monitorJob?.cancel()
         callEvents = emptyList()
-        activeCallHandles = emptyMap()
         diagnosticsError = null
         monitorJob = lifecycleScope.launch {
             monitoring = true
             try {
-                recorderSdk.observeCallEvents().collect { event ->
+                activeSims = recorderSdk.activeSimSlots()
+                recorderSdk.observeCallStateEvents().collect { event ->
                     callEvents = (callEvents + event).takeLast(MAX_VISIBLE_EVENTS)
-                    activeCallHandles = if (event.state == SdkCallState.OFFHOOK) {
-                        activeCallHandles + (event.callHandle to event.observedAtEpochMillis)
-                    } else {
-                        activeCallHandles - event.callHandle
-                    }
                 }
             } catch (exception: Exception) {
                 diagnosticsError = exception.message ?: "Call-state monitoring failed."
@@ -654,7 +623,6 @@ class MainActivity : ComponentActivity() {
     private fun stopMonitoring() {
         monitorJob?.cancel()
         monitorJob = null
-        activeCallHandles = emptyMap()
         monitoring = false
     }
 
@@ -708,7 +676,7 @@ class MainActivity : ComponentActivity() {
 
     private fun hasConsentFor(mode: SdkRecordingMode): Boolean = when (mode) {
         SdkRecordingMode.SPEAKERPHONE_MIC -> speakerphoneConsentConfirmed
-        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> shizukuConsentConfirmed
+        SdkRecordingMode.SHIZUKU_VOICE_CALL -> shizukuConsentConfirmed
         else -> false
     }
 
@@ -727,7 +695,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun automaticModeLabel(mode: SdkRecordingMode): String = when (mode) {
-        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> "Shizuku VOICE_CALL"
+        SdkRecordingMode.SHIZUKU_VOICE_CALL -> "Shizuku VOICE_CALL"
         SdkRecordingMode.SPEAKERPHONE_MIC -> "Speakerphone + MIC acoustic capture"
         else -> mode.name
     }
@@ -759,8 +727,8 @@ class MainActivity : ComponentActivity() {
             permissionLauncher.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO))
             return
         }
-        if (activeCallHandle() == null) {
-            recorderCaptureStatus = "No active call is available. Start call-state monitoring and try again during a call."
+        if (activeCallSlotIndex() == null) {
+            recorderCaptureStatus = "No active OFFHOOK SIM call. Start call-state monitoring and try again during a call."
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -773,20 +741,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchRecordingForegroundService() {
-        val callHandle = activeCallHandle() ?: run {
-            recorderCaptureStatus = "No active call was detected."
+        val slotIndex = activeCallSlotIndex() ?: run {
+            recorderCaptureStatus = "No active SIM call was detected."
             return
         }
         val intent = recorderSdk.createStartRecordingIntent(
             mode = recorderSettings.recordingMode,
-            callHandle = callHandle,
+            simSlotIndex = slotIndex,
+            callState = CallState.OFFHOOK,
             participantConsentConfirmed = hasConsentFor(recorderSettings.recordingMode),
         )
         ContextCompat.startForegroundService(this, intent)
     }
 
-    private fun activeCallHandle(): SdkCallHandle? =
-        activeCallHandles.maxByOrNull { it.value }?.key
+    private fun activeCallSlotIndex(): Int? = callEvents
+        .groupBy { it.simSlotIndex }
+        .values
+        .mapNotNull { events -> events.maxByOrNull { it.observedAtEpochMillis } }
+        .filter { it.state == CallState.OFFHOOK && it.simSlotIndex >= 0 }
+        .maxByOrNull { it.observedAtEpochMillis }
+        ?.simSlotIndex
 
     private fun stopRecording() {
         startService(
@@ -802,16 +776,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun DiagnosticsScreen(
     missingPermissions: List<String>,
-    callEvents: List<SdkCallEvent>,
-    captureStrategySnapshot: CaptureStrategySnapshot,
+    activeSims: List<SimSlot>,
+    callEvents: List<CallStateEvent>,
+    audioRoutes: List<AudioRoute>,
     monitoring: Boolean,
     diagnosticsError: String?,
     recorderConnectionStatus: String,
     recorderCaptureStatus: String,
-    audioInputDiagnostics: SdkAudioInputStatus,
+    audioInputDiagnostics: String,
     recorderConnected: Boolean,
     recorderActive: Boolean,
-    activeCallHandleAvailable: Boolean,
+    activeCallSlotIndex: Int?,
     speakerphoneConsentConfirmed: Boolean,
     shizukuConsentConfirmed: Boolean,
     manualRecordingConsentConfirmed: Boolean,
@@ -855,11 +830,9 @@ private fun DiagnosticsScreen(
                     buildDisplay = Build.DISPLAY,
                     securityPatch = Build.VERSION.SECURITY_PATCH,
                     missingPermissions = missingPermissions,
-                    callEvents = callEvents.map {
-                        DiagnosticCallEvent(it.state, it.observedAtEpochMillis)
-                    },
-                    captureStrategySnapshot = captureStrategySnapshot,
-                    audioInputStatus = audioInputDiagnostics,
+                    activeSimSlots = activeSims,
+                    callEvents = callEvents,
+                    audioRoutes = audioRoutes,
                     monitoring = monitoring,
                     recorderConnected = recorderConnected,
                     recorderActive = recorderActive,
@@ -890,17 +863,21 @@ private fun DiagnosticsScreen(
             )
         }
 
-        DiagnosticCard(title = "Call-state monitoring") {
+        DiagnosticCard(title = "SIM subscriptions") {
             if (missingPermissions.isNotEmpty()) {
-                Text("Call-state permission is required to observe call transitions.")
+                Text("READ_PHONE_STATE is required to inspect active SIM slots.")
                 Button(onClick = onRequestPermissions) {
                     Text("Grant call-state permission")
                 }
-            } else if (callEvents.isEmpty()) {
-                Text("No call-state transitions captured in this session.")
+            } else if (activeSims.isEmpty()) {
+                Text("No active SIM subscriptions are currently visible.")
             } else {
-                val latest = callEvents.maxByOrNull { it.observedAtEpochMillis }
-                DiagnosticLine("Latest state", latest?.state?.name ?: "UNKNOWN")
+                activeSims.forEach { sim ->
+                    val state = callEvents.lastOrNull {
+                        it.simSlotIndex == sim.slotIndex
+                    }?.state
+                    DiagnosticLine(sim.label, state?.name ?: "WAITING FOR CALL EVENT")
+                }
             }
             Spacer(modifier = Modifier.height(4.dp))
             if (monitoring) {
@@ -913,8 +890,8 @@ private fun DiagnosticsScreen(
                 }
             }
             Text(
-                "Call-state events are shown without SIM-slot or subscription identifiers. " +
-                    "The SDK keeps routing details private and resolves opaque call handles internally.",
+                "Diagnostics monitoring runs while this screen is open. During recording, the foreground service " +
+                    "keeps a SIM-scoped listener and stops the capture when the selected SIM returns to IDLE.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -924,26 +901,38 @@ private fun DiagnosticsScreen(
                 Text("No call-state transitions captured in this session.")
             } else {
                 callEvents.asReversed().forEach { event ->
+                    val label = if (event.simSlotIndex >= 0) {
+                        "SIM " + (event.simSlotIndex + 1)
+                    } else {
+                        "Unknown SIM slot"
+                    }
                     DiagnosticLine(
-                        event.state.name,
-                        formatTime(event.observedAtEpochMillis),
+                        label,
+                        event.state.name + " · " + formatTime(event.observedAtEpochMillis),
                     )
                 }
             }
         }
 
-        DiagnosticCard(title = "Available capture strategies") {
-            if (captureStrategySnapshot.options.isEmpty()) {
-                Text("No capture strategies were reported.")
+        DiagnosticCard(title = "Available audio devices") {
+            if (audioRoutes.isEmpty()) {
+                Text("No audio input/output devices were reported.")
             } else {
-                captureStrategySnapshot.options.forEach { option ->
-                    val availability = if (option.available) "available" else "unavailable"
-                    val recommendation = if (option.recommended) " · recommended" else ""
-                    DiagnosticLine(option.displayName, availability + recommendation)
+                audioRoutes.forEach { route ->
+                    val selected = if (route.selectedForCommunication) {
+                        " · communication route"
+                    } else {
+                        ""
+                    }
+                    DiagnosticLine(
+                        route.direction + " · " + route.deviceType,
+                        route.displayName + selected,
+                    )
                 }
             }
             Text(
-                "Strategy availability is not proof that cellular call audio is accessible or that both participants are recorded.",
+                "This is an inventory of audio endpoints, not proof that a device exposes " +
+                    "cellular call audio. The selected communication route is reported separately.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -961,7 +950,7 @@ private fun DiagnosticsScreen(
                     "acoustic capture and may miss the remote participant. Neither is marked two-way verified without device evidence.",
                 style = MaterialTheme.typography.bodySmall,
             )
-            Text("Microphone input state: ${audioInputDiagnostics.name.replace("_", " ")}", style = MaterialTheme.typography.bodySmall)
+            Text("Microphone input diagnostics: $audioInputDiagnostics", style = MaterialTheme.typography.bodySmall)
             Text(
                 "clientSilenced=false only means Android did not report framework silencing for this capture session; " +
                     "it does not prove that the remote participant is present in the recording.",
@@ -992,7 +981,7 @@ private fun DiagnosticsScreen(
             Text("Advanced mode · Shizuku")
             Text("Connection: $recorderConnectionStatus")
             Text("Capture: $recorderCaptureStatus")
-            DiagnosticLine("Call state", if (activeCallHandleAvailable) "OFFHOOK" else "No active call detected")
+            DiagnosticLine("Call state", activeCallSlotIndex?.let { "OFFHOOK · SIM ${it + 1}" } ?: "No active call detected")
             androidx.compose.foundation.layout.Row {
                 Checkbox(
                     checked = speakerphoneConsentConfirmed,
@@ -1026,7 +1015,7 @@ private fun DiagnosticsScreen(
                 Button(
                     onClick = onStartRecording,
                     enabled = recorderConnected &&
-                        activeCallHandleAvailable &&
+                        activeCallSlotIndex != null &&
                         manualRecordingConsentConfirmed &&
                         !automaticRecordingArmed &&
                         !recorderCaptureStatus.startsWith("Preparing"),

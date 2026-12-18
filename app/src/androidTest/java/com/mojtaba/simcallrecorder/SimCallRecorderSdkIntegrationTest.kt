@@ -7,7 +7,6 @@ import com.mojtaba.simcallrecorder.sdk.CaptureAudioFormat
 import com.mojtaba.simcallrecorder.sdk.CaptureAuthorization
 import com.mojtaba.simcallrecorder.sdk.CaptureRequest
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdkEntryPoint
-import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import dagger.hilt.android.EntryPointAccessors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -43,13 +42,12 @@ class SimCallRecorderSdkIntegrationTest {
         ).simCallRecorderSdk()
 
         assertNotNull(sdk)
-        assertNotNull(sdk.recordingStatus.value)
+        assertTrue(sdk.recordingStatus.value.isNotBlank())
         assertNotNull(sdk.automaticRecordingArmed.value)
         assertNotNull(sdk.audioInputDiagnostics.value)
-        assertNotNull(sdk.captureProviderRegistry)
-        assertNotNull(sdk.recordingSummaries.value)
-        assertNotNull(sdk.observeLibraryRecordings())
-        assertNotNull(sdk.observeCallEvents())
+        assertNotNull(sdk.shizukuConnectionStatus.value)
+        assertNotNull(sdk.recordedItems.value)
+        assertNotNull(sdk.callStates.value)
     }
     @Test
     fun debugProcessDeathHarnessRequiresShellDumpPermission() {
@@ -75,37 +73,6 @@ class SimCallRecorderSdkIntegrationTest {
         )
         assertTrue(receiver.exported)
         org.junit.Assert.assertEquals(Manifest.permission.DUMP, receiver.permission)
-    }
-
-    @Test
-    fun manualSpeakerphoneCaptureDoesNotRequireCallHandleButPrivilegedModeDoes() {
-        val context = androidx.test.platform.app.InstrumentationRegistry
-            .getInstrumentation().targetContext.applicationContext
-        val sdk = EntryPointAccessors.fromApplication(
-            context,
-            SimCallRecorderSdkEntryPoint::class.java,
-        ).simCallRecorderSdk()
-
-        val manual = sdk.createStartRecordingIntent(
-            mode = SdkRecordingMode.SPEAKERPHONE_MIC,
-            callHandle = null,
-            participantConsentConfirmed = true,
-        )
-        assertTrue(manual.component?.className?.endsWith("CallRecordingForegroundService") == true)
-        assertEquals(-1, manual.getIntExtra("com.mojtaba.simcallrecorder.extra.SIM_SLOT_INDEX", -2))
-        assertEquals("OFFHOOK", manual.getStringExtra("com.mojtaba.simcallrecorder.extra.CALL_STATE"))
-        assertTrue(manual.getBooleanExtra("com.mojtaba.simcallrecorder.extra.PARTICIPANT_CONSENT", false))
-
-        try {
-            sdk.createStartRecordingIntent(
-                mode = SdkRecordingMode.PRIVILEGED_CALL_AUDIO,
-                callHandle = null,
-                participantConsentConfirmed = true,
-            )
-            throw AssertionError("Privileged call audio must reject a missing call handle.")
-        } catch (_: IllegalStateException) {
-            // Expected: privileged call audio requires a live opaque call capability.
-        }
     }
 
     @Test
