@@ -45,7 +45,7 @@ class SimCallRecorderSdkIntegrationTest {
         assertTrue(sdk.recordingStatus.value.isNotBlank())
         assertNotNull(sdk.automaticRecordingArmed.value)
         assertNotNull(sdk.audioInputDiagnostics.value)
-        assertNotNull(sdk.shizukuConnectionStatus.value)
+        assertNotNull(sdk.captureProviderRegistry)
         assertNotNull(sdk.recordedItems.value)
         assertNotNull(sdk.callStates.value)
     }

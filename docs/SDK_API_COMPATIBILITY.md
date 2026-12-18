@@ -18,9 +18,9 @@ The optional `:callrecorder-sdk-shizuku` artifact is independently packaged. Its
 
 ## Privacy and migration boundary
 
-The current legacy facade still exposes domain types such as `CallRecord`, `CallStateEvent`, `SimSlot`, and `RecordingMode`, and retains deprecated Shizuku compatibility methods. They remain tracked only to make compatibility changes explicit during the pre-1.0 migration. They are not a precedent for new APIs.
+The current legacy facade still exposes domain types such as `CallRecord`, `CallStateEvent`, `AudioRoute`, `CallRecordFilter`, `RecorderSettings`, and `SimSlot`. Shizuku control properties and methods have been removed from the core facade; consumers use `ShizukuProviderControl` from the optional artifact. `SdkRecordingMode` is now an SDK-owned enum; its `PRIVILEGED_CALL_AUDIO` value deliberately avoids exposing the Shizuku implementation name. They remain tracked only to make compatibility changes explicit during the pre-1.0 migration. They are not a precedent for new APIs.
 
-New stable provider APIs must not expose phone numbers, subscriber identifiers, SIM-slot identifiers, absolute filesystem paths, provider credentials, Shizuku implementation types, or raw provider payloads. Prefer opaque recording handles, typed status/error values, provider-neutral capability descriptors, and app-private output abstractions. The legacy DTO/facade migration remains an open follow-up under issue #171.
+New stable provider APIs must not expose phone numbers, subscriber identifiers, SIM-slot identifiers, absolute filesystem paths, provider credentials, Shizuku implementation types, or raw provider payloads. Prefer opaque recording handles, typed status/error values, provider-neutral capability descriptors, and app-private output abstractions. The remaining legacy DTO/facade migration is tracked by issue #338. The provider-neutral recording-mode enum is an initial ABI boundary improvement, not completion of that migration.
 
 ## Compatibility policy
 

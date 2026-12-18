@@ -25,6 +25,19 @@ data class SdkRecordingFilter(
 }
 
 /**
+ * Opaque SDK-owned reference to a locally stored recording.
+ *
+ * The backing database identifier is never exposed through this public value or its string form.
+ * Handles are process-independent and remain valid while the corresponding library row exists.
+ */
+class SdkRecordingHandle internal constructor(private val opaqueValue: String) {
+    internal fun internalRecordingId(): Long =
+        opaqueValue.toLongOrNull() ?: throw IllegalStateException("Recording handle is invalid.")
+
+    override fun toString(): String = "SdkRecordingHandle"
+}
+
+/**
  * Privacy-safe recording metadata exposed to independent SDK consumers.
  *
  * Phone numbers, SIM-slot identifiers, private filesystem paths, raw diagnostics and call content
@@ -32,7 +45,7 @@ data class SdkRecordingFilter(
  * establish that both call participants are intelligible.
  */
 data class SdkRecordingSummary(
-    val id: Long,
+    val handle: SdkRecordingHandle,
     val startedAtEpochMillis: Long,
     val durationMillis: Long?,
     val status: String,
@@ -59,7 +72,7 @@ data class SdkCallEvent(
 )
 
 internal fun CallRecord.toSdkRecordingSummary() = SdkRecordingSummary(
-    id = id,
+    handle = SdkRecordingHandle(id.toString()),
     startedAtEpochMillis = startedAtEpochMillis,
     durationMillis = durationMillis,
     status = status,

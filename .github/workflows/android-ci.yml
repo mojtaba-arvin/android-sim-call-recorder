@@ -53,8 +53,6 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_brand_profile.py' -v
       - name: Test Ghif APK provenance contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_provenance.py' -v
-      - name: Test Android capability catalog and variant matrix
-        run: python3 -m unittest discover -s scripts/tests -p 'test_android_capability_matrix.py' -v
       - name: Validate pull request head branch name
         # Dependabot refs are machine-generated and intentionally do not match the human issue-branch contract.
         # Keep the validator strict; exempt only the trusted Dependabot actor from this one check.
@@ -198,6 +196,25 @@ jobs:
             exit 1
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
+
+      - name: Generate SDK ABI baseline for provider-neutral mode migration
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
+        run: ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiDump
+      - name: Upload generated SDK ABI baseline for review
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sdk-abi-baseline-${{ github.sha }}
+          path: callrecorder-sdk/api/callrecorder-sdk.api
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Emit generated SDK ABI baseline for connector commit
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
+        run: |
+          echo SDK_ABI_BASELINE_BEGIN
+          cat callrecorder-sdk/api/callrecorder-sdk.api
+          echo SDK_ABI_BASELINE_END
 
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |

@@ -71,7 +71,7 @@ class RecorderHostActivity : ComponentActivity() {
 }
 ```
 
-The facade exposes read-only StateFlow streams for recording status, automatic-monitoring state, audio-input diagnostics, recent call-state events, recordings, and settings. Legacy Shizuku facade properties and methods remain deprecated compatibility surfaces; use ShizukuProviderControl from the optional artifact when Shizuku is installed. It also provides suspend operations for querying SIM slots, observing/filtering recordings, deleting a recording, and updating settings.
+The facade exposes SDK-owned recording-mode values and read-only StateFlow streams for recording status, automatic-monitoring state, audio-input diagnostics, recent call-state events, recordings, and settings. Shizuku connection and authorization controls are provided only by `ShizukuProviderControl` from the optional artifact; the core facade does not expose Shizuku-specific control methods. Legacy SIM-slot, recording DTO, and settings methods are still part of the pre-1.0 migration surface and must not be used in new integrations.
 
 ```kotlin
 val sdk = EntryPointAccessors.fromApplication(
@@ -129,7 +129,7 @@ record is visible only after WAV structure and digest verification. Direct
 captureProviderRegistry.start() remains a low-level SPI for consumers that deliberately own
 their own storage/finalization; it does not create an SDK library record.
 
-Capture backends, Room entities/DAOs, repositories, services, platform adapters, and Hilt modules use Kotlin `internal` visibility. The public integration surface is the `SimCallRecorderSdk` facade and the public domain models/recording-mode enum. The SDK does not promise a specific cellular audio route: Shizuku `VOICE_CALL` depends on shell/root permission and OEM audio-HAL behavior, while Speakerphone + MIC is acoustic capture.
+Capture backends, Room entities/DAOs, repositories, services, platform adapters, and Hilt modules use Kotlin `internal` visibility. The public integration surface is the `SimCallRecorderSdk` facade and SDK-owned provider-neutral recording-mode enum. Legacy app-domain models remain a tracked pre-1.0 migration surface. The SDK does not promise a specific cellular audio route: Shizuku `VOICE_CALL` depends on shell/root permission and OEM audio-HAL behavior, while Speakerphone + MIC is acoustic capture.
 
 ## Validation
 
