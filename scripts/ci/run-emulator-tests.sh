@@ -110,10 +110,13 @@ fi
 echo "==> Emulator ready: API $api_level"
 source scripts/ci/clear-logcat-fail-closed.sh
 echo "==> Establishing logcat diagnostic boundary"
-if ! clear_logcat_fail_closed; then
-  echo "Unable to establish a clean logcat boundary after emulator readiness; refusing to run instrumentation with ambiguous diagnostics." >&2
+if clear_logcat_fail_closed; then
+  :
+else
+  adb_status=$?
+  echo "Unable to establish a clean logcat boundary after emulator readiness; refusing to run instrumentation (exit status $adb_status)." >&2
   adb_diagnostics
-  exit 1
+  exit "$adb_status"
 fi
 echo "==> Logcat diagnostic boundary established"
 source scripts/ci/gradle-maven-retry.sh

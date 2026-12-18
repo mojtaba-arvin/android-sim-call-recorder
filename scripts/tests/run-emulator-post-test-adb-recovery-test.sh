@@ -79,9 +79,9 @@ GRADLE
   fi
   elapsed=$((SECONDS - started))
 
-  [[ "$status" -eq 137 ]] || {
+  [[ "$status" -eq 124 || "$status" -eq 137 ]] || {
     cat "$case_dir/output.log" >&2
-    echo "FAIL: expected SIGKILL timeout status 137 for post-test $hanging_command, received $status." >&2
+    echo "FAIL: expected bounded timeout status 124 or 137 for post-test $hanging_command, received $status." >&2
     exit 1
   }
   [[ "$elapsed" -lt 10 ]] || {
@@ -90,7 +90,7 @@ GRADLE
     exit 1
   }
   grep -Fq "BUILD SUCCESSFUL" "$case_dir/output.log"
-  grep -Fq "exit status 137" "$case_dir/output.log"
+  grep -Eq "exit status (124|137)" "$case_dir/output.log"
   [[ "$(wc -l < "$case_dir/gradle-calls.log" | tr -d ' ')" == "1" ]] || {
     cat "$case_dir/gradle-calls.log" >&2
     echo "FAIL: the harness continued to another instrumentation phase after ADB recovery failed." >&2
