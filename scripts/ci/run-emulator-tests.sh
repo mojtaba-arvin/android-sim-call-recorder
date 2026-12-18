@@ -162,7 +162,6 @@ fi
 cat "$test_log"
 if [[ -f "$ghif_test_log" ]]; then cat "$ghif_test_log"; fi
 if [[ "$test_exit_code" -eq 0 && -n "$run_marker" ]]; then touch "$run_marker"; fi
-run_bounded_timeout 10 adb logcat -d -t 5000 > app/build/reports/emulator/logcat.txt || true
-run_bounded_timeout 10 adb shell dumpsys activity services > app/build/reports/emulator/services.txt || true
-run_bounded_timeout 10 adb shell dumpsys audio > app/build/reports/emulator/audio.txt || true
+ADB_DIAGNOSTIC_TIMEOUT_SECONDS="${ADB_DIAGNOSTIC_TIMEOUT_SECONDS:-10}" \
+  bash scripts/ci/capture-emulator-diagnostics.sh app/build/reports/emulator || true
 exit "$test_exit_code"
