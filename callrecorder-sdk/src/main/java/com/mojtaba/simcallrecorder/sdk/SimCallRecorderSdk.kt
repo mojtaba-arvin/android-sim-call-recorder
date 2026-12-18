@@ -105,7 +105,12 @@ class SimCallRecorderSdk @Inject internal constructor(
     val recordedItems: StateFlow<List<CallRecord>> = callRecords.observeRecords()
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    @Deprecated("Use the typed settings API in a future SDK migration; RecorderSettings is an app-domain model.")
+    /** SDK-owned settings contract; no app-domain enums or DTOs cross this surface. */
+    val sdkSettings: StateFlow<SdkRecorderSettings> = settingsRepository.settings
+        .map { it.toSdkRecorderSettings() }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), settingsRepository.settings.value.toSdkRecorderSettings())
+
+    @Deprecated("Use sdkSettings; RecorderSettings is an app-domain model.")
     val settings: StateFlow<RecorderSettings> = settingsRepository.settings
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), RecorderSettings())
 
@@ -149,6 +154,10 @@ class SimCallRecorderSdk @Inject internal constructor(
     @Deprecated("Use deleteRecording(SdkRecordingHandle) from SdkRecordingSummary.")
     suspend fun deleteRecording(recordId: Long): Boolean = callRecords.deleteRecording(recordId)
     suspend fun updateStorageLimit(megabytes: Int) = settingsRepository.updateStorageLimit(megabytes)
+    suspend fun updateRecordingMode(mode: SdkRecordingMode) =
+        settingsRepository.updateRecordingMode(mode.toInternalRecordingMode().name)
+
+    @Deprecated("Use updateRecordingMode(SdkRecordingMode).")
     suspend fun updateRecordingMode(modeName: String) = settingsRepository.updateRecordingMode(modeName)
 
     fun missingPermissions(purpose: SdkPermissionPurpose): List<String> =
