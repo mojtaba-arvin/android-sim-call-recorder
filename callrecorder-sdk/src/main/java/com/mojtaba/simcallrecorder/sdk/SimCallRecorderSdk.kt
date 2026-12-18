@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -136,6 +137,14 @@ class SimCallRecorderSdk @Inject internal constructor(
     fun audioRoutes(): List<AudioRoute> = diagnostics.getAudioRoutes()
     suspend fun deleteRecording(handle: SdkRecordingHandle): Boolean =
         callRecords.deleteRecording(handle.internalRecordingId())
+
+    /**
+     * Opens a finalized WAV only after its persisted SHA-256 and WAV structure are verified.
+     * The returned stream is caller-owned and must be closed. Active, failed, missing or legacy
+     * recordings without a persisted digest are not exposed.
+     */
+    suspend fun openRecording(handle: SdkRecordingHandle): InputStream? =
+        callRecords.openVerifiedRecording(handle.internalRecordingId())
 
     @Deprecated("Use deleteRecording(SdkRecordingHandle) from SdkRecordingSummary.")
     suspend fun deleteRecording(recordId: Long): Boolean = callRecords.deleteRecording(recordId)
