@@ -209,6 +209,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Emit generated SDK ABI baseline for connector commit
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
+        run: |
+          echo SDK_ABI_BASELINE_BEGIN
+          cat callrecorder-sdk/api/callrecorder-sdk.api
+          echo SDK_ABI_BASELINE_END
+
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
