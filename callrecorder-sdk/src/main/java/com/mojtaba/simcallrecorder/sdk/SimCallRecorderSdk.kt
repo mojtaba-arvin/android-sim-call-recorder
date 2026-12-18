@@ -216,7 +216,7 @@ class SimCallRecorderSdk @Inject internal constructor(
     fun createArmAutomaticRecordingIntent(mode: SdkRecordingMode, participantConsentConfirmed: Boolean): Intent =
         Intent(context, CallRecordingForegroundService::class.java)
             .setAction(CallRecordingForegroundService.ACTION_ARM_AUTOMATIC)
-            .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.name)
+            .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.toInternalRecordingMode().name)
             .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
 
     /** Cancels an active external-provider recording and discards its uncommitted output. */
