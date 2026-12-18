@@ -163,11 +163,11 @@ def build_manifest(
             "sha256": sha256(capability_catalog_bytes),
         },
         "capabilities": {
-            "coreRecording": {"packaged": True, "runtimeEnabled": True},
+            "coreRecording": {"packaged": True, "runtimeEnabled": "consent-permission-and-provider-gated"},
             "shizukuIntegration": {"packaged": True, "runtimeEnabled": "user-authorized"},
             "ghifIdentityDevice": {"packaged": True, "runtimeEnabled": features["identityDevice"]},
             "telemetry": {"packaged": True, "runtimeEnabled": False},
-            "push": {"packaged": True, "runtimeEnabled": False},
+            "push": {"packaged": False, "runtimeEnabled": False},
             "remoteVault": {"packaged": False, "runtimeEnabled": False},
         },
         "variant": output_metadata["variantName"],
