@@ -27,6 +27,7 @@ import zipfile
 from pathlib import Path
 
 import ghif_provenance
+from android_capability_catalog import CapabilityCatalogError, load_capability_catalog
 
 
 STANDALONE_APPLICATION_ID = "com.mojtaba.simcallrecorder"
@@ -613,6 +614,15 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         repository_root = Path(__file__).resolve().parents[1]
+        catalog, catalog_bytes = load_capability_catalog(
+            repository_root / "config/android-capability-matrix.json",
+            profile,
+        )
+        print(
+            f"Validated Android capability catalog {catalog['schemaVersion']} "
+            f"({len(catalog['capabilities'])} capabilities; "
+            f"{len(catalog['variantMatrix'])} variants)."
+        )
         build_root = repository_root / "build"
         build_root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="ghif-brand-profile-", dir=build_root) as temporary:
@@ -646,6 +656,9 @@ def main(argv: list[str] | None = None) -> int:
                 archive_bytes,
             )
             return 0
+    except CapabilityCatalogError as exc:
+        print(f"GHIF_CAPABILITY_CATALOG_INVALID: {exc}", file=sys.stderr)
+        return 2
     except ghif_provenance.ProvenanceError as exc:
         print(f"GHIF_PROVENANCE_INVALID: {exc}", file=sys.stderr)
         return 2
