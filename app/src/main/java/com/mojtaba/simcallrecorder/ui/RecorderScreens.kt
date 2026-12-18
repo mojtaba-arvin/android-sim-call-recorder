@@ -49,6 +49,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
+import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
+
+private fun RecordingMode.toSdkRecordingMode(): SdkRecordingMode = when (this) {
+    RecordingMode.STANDARD -> SdkRecordingMode.STANDARD
+    RecordingMode.SPEAKERPHONE_MIC -> SdkRecordingMode.SPEAKERPHONE_MIC
+    RecordingMode.OEM_VOICE_RECOGNITION -> SdkRecordingMode.OEM_VOICE_RECOGNITION
+    RecordingMode.ACCESSIBILITY_VOICE_RECOGNITION -> SdkRecordingMode.ACCESSIBILITY_VOICE_RECOGNITION
+    RecordingMode.SHIZUKU_VOICE_CALL -> SdkRecordingMode.PRIVILEGED_CALL_AUDIO
+    RecordingMode.EXTERNAL_PROVIDER -> SdkRecordingMode.EXTERNAL_PROVIDER
+}
 
 enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTINGS, GHIF_ACCOUNT, PLAYER, IMPORTED_PLAYER }
 
@@ -639,10 +649,10 @@ fun RecorderSettingsScreen(
                     Text(option.capability, style = MaterialTheme.typography.bodySmall)
                     Text(option.reason, style = MaterialTheme.typography.bodySmall)
                     FilterChip(
-                        selected = settings.recordingMode == option.mode,
+                        selected = settings.recordingMode.toSdkRecordingMode() == option.mode,
                         enabled = option.available,
                         onClick = { onRecordingModeChanged(option.mode) },
-                        label = { Text(if (settings.recordingMode == option.mode) "Selected" else "Select strategy") },
+                        label = { Text(if (settings.recordingMode.toSdkRecordingMode() == option.mode) "Selected" else "Select strategy") },
                         modifier = Modifier.testTag("capture-mode-${option.mode.name.lowercase()}"),
                     )
                 }
