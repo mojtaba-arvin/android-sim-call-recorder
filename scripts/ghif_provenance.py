@@ -108,6 +108,7 @@ def build_manifest(
     apk_path: Path,
     output_metadata_path: Path,
     toolchain: dict[str, str],
+    capability_catalog_bytes: bytes,
 ) -> dict:
     if not re.fullmatch(r"[0-9a-f]{40}", android_source_commit):
         raise ProvenanceError("Android source commit must be a full immutable Git SHA.")
@@ -155,6 +156,11 @@ def build_manifest(
             "profileSha256": sha256(profile_bytes),
             "androidArchivePath": profile["assets"]["android"]["archivePath"],
             "androidArchiveSha256": expected_archive_digest,
+        },
+        "capabilityCatalog": {
+            "path": "config/android-capability-matrix.json",
+            "schemaVersion": "android.capability-catalog/v1",
+            "sha256": sha256(capability_catalog_bytes),
         },
         "capabilities": {
             "coreRecording": {"packaged": True, "runtimeEnabled": True},
