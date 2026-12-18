@@ -4,11 +4,8 @@ import android.content.Context
 import android.content.Intent
 import com.mojtaba.simcallrecorder.core.permissions.CallPermissionManager
 import com.mojtaba.simcallrecorder.domain.model.AudioRoute
-import com.mojtaba.simcallrecorder.domain.model.CallRecord
-import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
-import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.domain.model.SimSlot
 import com.mojtaba.simcallrecorder.domain.repository.CallRecordRepository
 import com.mojtaba.simcallrecorder.domain.repository.DeviceDiagnosticsRepository
@@ -100,19 +97,10 @@ class SimCallRecorderSdk @Inject internal constructor(
         .scan(emptyList<CallStateEvent>()) { events, event -> (events + event).takeLast(100) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Legacy model stream. Use [recordingSummaries] for the privacy-safe consumer contract. */
-    @Deprecated("Use recordingSummaries; CallRecord exposes phone numbers, SIM slots and private paths.")
-    val recordedItems: StateFlow<List<CallRecord>> = callRecords.observeRecords()
-        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
     /** SDK-owned settings contract; no app-domain enums or DTOs cross this surface. */
     val sdkSettings: StateFlow<SdkRecorderSettings> = settingsRepository.settings
         .map { it.toSdkRecorderSettings() }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), RecorderSettings().toSdkRecorderSettings())
-
-    @Deprecated("Use sdkSettings; RecorderSettings is an app-domain model.")
-    val settings: StateFlow<RecorderSettings> = settingsRepository.settings
-        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), RecorderSettings())
 
     /** Filtered privacy-safe recording stream. SIM-slot filtering is intentionally not public. */
     fun observeLibraryRecordings(filter: SdkRecordingFilter = SdkRecordingFilter()): Flow<List<SdkRecordingSummary>> =
@@ -127,10 +115,6 @@ class SimCallRecorderSdk @Inject internal constructor(
     /** Telephony state stream without SIM-slot or subscription identifiers. */
     fun observeCallEvents(): Flow<SdkCallEvent> =
         diagnostics.observeCallStateEvents().map { it.toSdkCallEvent() }
-
-    @Deprecated("Use observeLibraryRecordings(); CallRecord exposes phone numbers, SIM slots and private paths.")
-    fun observeRecordings(filter: CallRecordFilter = CallRecordFilter()): Flow<List<CallRecord>> =
-        callRecords.observeRecords(filter)
 
     @Deprecated("Use observeCallEvents(); CallStateEvent exposes a SIM-slot identifier.")
     fun observeCallStateEvents(): Flow<CallStateEvent> = diagnostics.observeCallStateEvents()
@@ -151,14 +135,10 @@ class SimCallRecorderSdk @Inject internal constructor(
     suspend fun openRecording(handle: SdkRecordingHandle): InputStream? =
         callRecords.openVerifiedRecording(handle.internalRecordingId())
 
-    @Deprecated("Use deleteRecording(SdkRecordingHandle) from SdkRecordingSummary.")
-    suspend fun deleteRecording(recordId: Long): Boolean = callRecords.deleteRecording(recordId)
     suspend fun updateStorageLimit(megabytes: Int) = settingsRepository.updateStorageLimit(megabytes)
     suspend fun updateRecordingMode(mode: SdkRecordingMode) =
         settingsRepository.updateRecordingMode(mode.toInternalRecordingMode().name)
 
-    @Deprecated("Use updateRecordingMode(SdkRecordingMode).")
-    suspend fun updateRecordingMode(modeName: String) = settingsRepository.updateRecordingMode(modeName)
 
     fun missingPermissions(purpose: SdkPermissionPurpose): List<String> =
         permissions.missingPermissions(purpose.toInternal())
