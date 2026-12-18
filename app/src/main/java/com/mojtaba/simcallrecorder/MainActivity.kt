@@ -392,7 +392,7 @@ class MainActivity : ComponentActivity() {
                             lifecycleScope.launch {
                                 recorderSdk.deleteRecording(record.summary.handle)
                                 selectedRecord = null
-                                refreshRecords(CallRecordFilter())
+                                refreshRecords(SdkRecordingFilter())
                             }
                         },
                         onStorageLimitChanged = { limit ->
