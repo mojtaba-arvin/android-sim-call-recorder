@@ -1,51 +1,51 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bounded-timeout.sh"
 
-# Clear the logcat buffers only after the caller has established emulator readiness.
-# ADB/logd can transiently reject a clear immediately after boot or an ADB restart.
-# Restart the ADB server once, then use a bounded retry window; fail closed if the
-# diagnostic boundary still cannot be established.
 clear_logcat_buffers() {
   local timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
-  timeout "$timeout_seconds" adb logcat -c || timeout "$timeout_seconds" adb logcat -b all -c
+  run_bounded_timeout "$timeout_seconds" adb logcat -c || run_bounded_timeout "$timeout_seconds" adb logcat -b all -c
 }
 
 clear_logcat_fail_closed() {
   local adb_timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
+  local start_timeout_seconds="${ADB_START_SERVER_TIMEOUT_SECONDS:-30}"
+  local wait_timeout_seconds="${ADB_WAIT_FOR_DEVICE_TIMEOUT_SECONDS:-120}"
   local device_inventory
-
-  if [[ ! "$adb_timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
-    echo "Invalid ADB preflight timeout; expected a positive integer number of seconds." >&2
-    return 2
-  fi
-
-  if clear_logcat_buffers; then
-    return 0
-  fi
-
+  local adb_status
+  for value in "$adb_timeout_seconds" "$start_timeout_seconds" "$wait_timeout_seconds"; do
+    if [[ ! "$value" =~ ^[1-9][0-9]*$ ]]; then
+      echo "Invalid ADB timeout; expected positive integer seconds." >&2
+      return 2
+    fi
+  done
+  if clear_logcat_buffers; then return 0; fi
   echo "Logcat clear failed; restarting the ADB server once before refusing instrumentation." >&2
-  timeout 15 adb kill-server || true
-  if ! timeout 30 adb start-server; then
-    echo "ADB server did not restart after logcat clear failure." >&2
-    return 1
+  run_bounded_timeout 15 adb kill-server || true
+  if run_bounded_timeout "$start_timeout_seconds" adb start-server; then :; else
+    adb_status=$?
+    echo "ADB server did not restart within ${start_timeout_seconds}s (+${ADB_COMMAND_TIMEOUT_KILL_AFTER_SECONDS:-5}s hard-kill grace; exit status $adb_status)." >&2
+    return "$adb_status"
   fi
-  if ! timeout 120 adb wait-for-device; then
-    echo "Emulator did not reconnect after the ADB server restart." >&2
-    return 1
+  if run_bounded_timeout "$wait_timeout_seconds" adb wait-for-device; then :; else
+    adb_status=$?
+    echo "Emulator did not reconnect within ${wait_timeout_seconds}s (+${ADB_COMMAND_TIMEOUT_KILL_AFTER_SECONDS:-5}s hard-kill grace; exit status $adb_status)." >&2
+    return "$adb_status"
   fi
-  if ! timeout "$adb_timeout_seconds" adb get-state >/dev/null 2>&1; then
-    echo "ADB default target did not return to device state within ${adb_timeout_seconds}s after restart." >&2
-    return 1
+  if run_bounded_timeout "$adb_timeout_seconds" adb get-state >/dev/null 2>&1; then :; else
+    adb_status=$?
+    echo "ADB default target did not return to device state within ${adb_timeout_seconds}s (exit status $adb_status)." >&2
+    return "$adb_status"
   fi
-  if ! device_inventory="$(timeout "$adb_timeout_seconds" adb devices -l)"; then
-    echo "ADB device inventory did not respond within ${adb_timeout_seconds}s after restart." >&2
-    return 1
+  if device_inventory="$(run_bounded_timeout "$adb_timeout_seconds" adb devices -l)"; then :; else
+    adb_status=$?
+    echo "ADB device inventory did not respond within ${adb_timeout_seconds}s (exit status $adb_status)." >&2
+    return "$adb_status"
   fi
   if ! awk 'NR > 1 && $1 ~ /^emulator-/ && $2 == "device" { count++ } END { exit (count == 1 ? 0 : 1) }' <<< "$device_inventory"; then
     echo "Expected exactly one online emulator after the ADB server restart." >&2
     return 1
   fi
-
   for attempt in 1 2 3; do
     if clear_logcat_buffers; then
       echo "Logcat buffers cleared after the one-time ADB server restart (attempt $attempt)." >&2
@@ -56,7 +56,6 @@ clear_logcat_fail_closed() {
       sleep 2
     fi
   done
-
   echo "Unable to clear logcat after the bounded ADB server restart and retries; refusing to continue." >&2
   return 1
 }
