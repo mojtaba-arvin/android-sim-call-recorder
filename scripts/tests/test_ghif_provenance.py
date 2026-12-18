@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 from pathlib import Path
 
@@ -98,6 +100,42 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual(manifest["capabilities"]["remoteVault"]["packaged"], False)
         self.assertNotIn(str(self.root), json.dumps(manifest))
         self.assertNotIn("token", json.dumps(manifest).lower())
+
+    def test_toolchain_records_only_the_installed_sdk_package_revision_tokens(self) -> None:
+        root = self.root / "toolchain"
+        (root / "gradle/wrapper").mkdir(parents=True)
+        (root / "gradle/wrapper/gradle-wrapper.properties").write_text(
+            "distributionUrl=https://services.gradle.org/distributions/gradle-9.9.4-bin.zip\\n",
+            encoding="utf-8",
+        )
+        (root / "gradle/libs.versions.toml").write_text(
+            '[versions]\\nagp = "9.5.3"\\nkotlin = "2.5.0"\\n',
+            encoding="utf-8",
+        )
+        (root / "app").mkdir()
+        (root / "app/build.gradle.kts").write_text(
+            "compileSdk { version = release(37) { minorApiLevel = 2 } }\\n",
+            encoding="utf-8",
+        )
+        sdk = self.root / "android-sdk"
+        platform = sdk / "platforms/android-37.2"
+        build_tools = sdk / "build-tools/37.0.0"
+        platform.mkdir(parents=True)
+        build_tools.mkdir(parents=True)
+        (platform / "source.properties").write_text(
+            "Pkg.Revision = 2\\nAndroidVersion.ApiLevel=37.2\\nAndroidVersion.ExtensionLevel=24\\n",
+            encoding="utf-8",
+        )
+        (build_tools / "source.properties").write_text("Pkg.Revision = 37.0.0\\n", encoding="utf-8")
+        with patch.dict(os.environ, {"ANDROID_HOME": str(sdk)}):
+            with patch.object(
+                provenance.subprocess,
+                "run",
+                return_value=SimpleNamespace(returncode=0, stderr='openjdk version "21.0.5"', stdout=""),
+            ):
+                toolchain = provenance.read_toolchain(root)
+        self.assertEqual(toolchain["androidPlatformRevision"], "2")
+        self.assertEqual(toolchain["androidBuildToolsRevision"], "37.0.0")
 
     def test_aapt_badging_parser_extracts_package_label_and_version(self) -> None:
         parsed = provenance.parse_aapt_badging(
