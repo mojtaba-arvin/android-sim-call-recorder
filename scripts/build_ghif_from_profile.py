@@ -547,6 +547,31 @@ def gradle_command(repository_root: Path, properties: dict[str, str]) -> list[st
     return command
 
 
+def verify_reproducible_apk(
+    command: list[str],
+    repository_root: Path,
+    apk_path: Path,
+) -> str:
+    if not apk_path.is_file() or apk_path.stat().st_size == 0:
+        raise ProfileError("The first Ghif build did not produce a non-empty APK for reproducibility verification.")
+    first_digest = hashlib.sha256(apk_path.read_bytes()).hexdigest()
+    repeated_command = [*command, "--rerun-tasks"]
+    print("Repeating the exact pinned Ghif build inputs to verify APK reproducibility.")
+    repeated = subprocess.run(repeated_command, cwd=repository_root, check=False)
+    if repeated.returncode != 0:
+        raise ProfileError(f"The repeated Ghif build failed with exit code {repeated.returncode}.")
+    if not apk_path.is_file() or apk_path.stat().st_size == 0:
+        raise ProfileError("The repeated Ghif build did not produce a non-empty APK.")
+    second_digest = hashlib.sha256(apk_path.read_bytes()).hexdigest()
+    if not hmac.compare_digest(first_digest, second_digest):
+        raise ProfileError(
+            "GHIF_APK_NON_REPRODUCIBLE: identical pinned inputs produced different APK SHA-256 values "
+            f"({first_digest} versus {second_digest})."
+        )
+    print(f"Verified byte-identical repeated Ghif APK builds: {first_digest}.")
+    return first_digest
+
+
 def emit_ghif_provenance(
     repository_root: Path,
     ghif_repository: str,
@@ -594,6 +619,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repository", required=True, help="Public Ghif repository in owner/name form.")
     parser.add_argument("--commit", required=True, help="Full immutable 40-character Git commit SHA.")
     parser.add_argument("--profile-path", required=True, help="Repository-relative JSON profile path at that commit.")
+    parser.add_argument(
+        "--verify-reproducibility",
+        action="store_true",
+        help="Repeat the exact pinned build and require a byte-identical APK SHA-256.",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -648,6 +678,12 @@ def main(argv: list[str] | None = None) -> int:
             result = subprocess.run(command, cwd=repository_root, check=False)
             if result.returncode != 0:
                 return result.returncode
+            if args.verify_reproducibility:
+                verify_reproducible_apk(
+                    command,
+                    repository_root,
+                    repository_root / "app/build/outputs/apk/ghif/debug/app-ghif-debug.apk",
+                )
             emit_ghif_provenance(
                 repository_root,
                 repository,
