@@ -21,7 +21,7 @@ grep -Fq "package: name='com.mojtaba.simcallrecorder.ghiflocal'" <<< "$local_bad
 grep -Fq "application-label:'Ghif Local'" <<< "$local_badging"
 
 release_output="$(./gradlew --no-daemon --console=plain :app:assembleGhifLocalRelease 2>&1 || true)"
-if ! grep -Fq "Task ':app:assembleGhifLocalRelease' not found" <<< "$release_output"; then
+if ! grep -Fq "Task 'assembleGhifLocalRelease' not found" <<< "$release_output"; then
   echo "ghifLocalRelease was not rejected as an unavailable variant." >&2
   printf '%s\\n' "$release_output" >&2
   exit 1
