@@ -37,7 +37,6 @@ import com.mojtaba.simcallrecorder.domain.model.AudioRoute
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import com.mojtaba.simcallrecorder.domain.model.SimSlot
-import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
 import com.mojtaba.simcallrecorder.sdk.SdkRecorderSettings
@@ -426,7 +425,7 @@ class MainActivity : ComponentActivity() {
                                 activeCallSlotIndex = activeCallSlotIndex(),
                                 speakerphoneConsentConfirmed = speakerphoneConsentConfirmed,
                                 shizukuConsentConfirmed = shizukuConsentConfirmed,
-                                manualRecordingConsentConfirmed = hasConsentFor(recorderSettings.recordingMode.toSdkRecordingMode()),
+                                manualRecordingConsentConfirmed = hasConsentFor(recorderSettings.recordingMode),
                                 automaticRecordingArmed = automaticRecordingArmed,
                                 onSpeakerphoneConsentChanged = { confirmed ->
                                     speakerphoneConsentConfirmed = confirmed
@@ -696,15 +695,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun RecordingMode.toSdkRecordingMode(): SdkRecordingMode = when (this) {
-        RecordingMode.STANDARD -> SdkRecordingMode.STANDARD
-        RecordingMode.SPEAKERPHONE_MIC -> SdkRecordingMode.SPEAKERPHONE_MIC
-        RecordingMode.OEM_VOICE_RECOGNITION -> SdkRecordingMode.OEM_VOICE_RECOGNITION
-        RecordingMode.ACCESSIBILITY_VOICE_RECOGNITION -> SdkRecordingMode.ACCESSIBILITY_VOICE_RECOGNITION
-        RecordingMode.SHIZUKU_VOICE_CALL -> SdkRecordingMode.PRIVILEGED_CALL_AUDIO
-        RecordingMode.EXTERNAL_PROVIDER -> SdkRecordingMode.EXTERNAL_PROVIDER
-    }
-
     private fun hasConsentFor(mode: SdkRecordingMode): Boolean = when (mode) {
         SdkRecordingMode.SPEAKERPHONE_MIC -> speakerphoneConsentConfirmed
         SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> shizukuConsentConfirmed
@@ -741,7 +731,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestStartRecording() {
-        if (!hasConsentFor(recorderSettings.recordingMode.toSdkRecordingMode())) {
+        if (!hasConsentFor(recorderSettings.recordingMode)) {
             recorderCaptureStatus = "Confirm the separate consent for ${recorderSettings.recordingMode.name} before recording."
             return
         }
@@ -750,7 +740,7 @@ class MainActivity : ComponentActivity() {
             SdkRecordingMode.OEM_VOICE_RECOGNITION,
             SdkRecordingMode.ACCESSIBILITY_VOICE_RECOGNITION,
         )
-        if (recorderSettings.recordingMode.toSdkRecordingMode() in microphoneStrategies &&
+        if (recorderSettings.recordingMode in microphoneStrategies &&
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -777,10 +767,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         val intent = recorderSdk.createStartRecordingIntent(
-            mode = recorderSettings.recordingMode.toSdkRecordingMode(),
+            mode = recorderSettings.recordingMode,
             simSlotIndex = slotIndex,
             callState = CallState.OFFHOOK,
-            participantConsentConfirmed = hasConsentFor(recorderSettings.recordingMode.toSdkRecordingMode()),
+            participantConsentConfirmed = hasConsentFor(recorderSettings.recordingMode),
         )
         ContextCompat.startForegroundService(this, intent)
     }
