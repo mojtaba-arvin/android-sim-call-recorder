@@ -108,7 +108,7 @@ class SimCallRecorderSdk @Inject internal constructor(
     /** SDK-owned settings contract; no app-domain enums or DTOs cross this surface. */
     val sdkSettings: StateFlow<SdkRecorderSettings> = settingsRepository.settings
         .map { it.toSdkRecorderSettings() }
-        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), settingsRepository.settings.value.toSdkRecorderSettings())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), RecorderSettings().toSdkRecorderSettings())
 
     @Deprecated("Use sdkSettings; RecorderSettings is an app-domain model.")
     val settings: StateFlow<RecorderSettings> = settingsRepository.settings
