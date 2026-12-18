@@ -21,6 +21,9 @@ internal class ProcessDeathHarnessReceiver : BroadcastReceiver() {
             app,
             SimCallRecorderSdkEntryPoint::class.java,
         ).simCallRecorderSdk()
+        check(!sdk.automaticRecordingArmed.value) {
+            "The background FGS probe requires automatic monitoring to be disarmed before the request."
+        }
         val beforeRows = sdk.recordingSummaries.value
             .map { it.startedAtEpochMillis to it.status }
             .toSet()
@@ -51,8 +54,12 @@ internal class ProcessDeathHarnessReceiver : BroadcastReceiver() {
             .map { it.startedAtEpochMillis to it.status }
             .toSet()
         val afterFiles = captureFileSnapshot(app.filesDir)
-        if (afterRows != beforeRows || afterFiles != beforeFiles) {
-            Log.e(TAG, "FGS_START_DENIAL_SIDE_EFFECT rowsChanged=${afterRows != beforeRows} filesChanged=${afterFiles != beforeFiles}")
+        if (afterRows != beforeRows || afterFiles != beforeFiles || sdk.automaticRecordingArmed.value) {
+            Log.e(
+                TAG,
+                "FGS_START_DENIAL_SIDE_EFFECT rowsChanged=${afterRows != beforeRows} " +
+                    "filesChanged=${afterFiles != beforeFiles} armed=${sdk.automaticRecordingArmed.value}",
+            )
             return
         }
         Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM reason=$denialReason")
