@@ -8,7 +8,10 @@
       "status": "covered",
       "layer": "Android instrumentation",
       "evidence": [
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/SimCallRecorderSdkIntegrationTest.kt", "test": "publicFacadeIsAvailableAndExposesLiveEngineState"}
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/SimCallRecorderSdkIntegrationTest.kt",
+          "test": "publicFacadeIsAvailableAndExposesLiveEngineState"
+        }
       ],
       "proves": "The production Hilt application graph resolves the SDK entry point and live read-only state."
     },
@@ -17,11 +20,26 @@
       "status": "covered",
       "layer": "Robolectric plus Android instrumentation",
       "evidence": [
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt", "test": "permissionPurposesRequestOnlyTheCapabilityTheyNeed"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt", "test": "callStatePermissionRevocationIsObservedOnTheNextCheck"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt", "test": "microphonePermissionRevocationIsReflectedInMissingPermissions"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt", "test": "notificationPermissionRevocationIsObservedOnAndroid13AndLater"},
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt", "test": "automaticMonitoringDisarmsWhenMicrophoneAppOpIsDenied"}
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt",
+          "test": "permissionPurposesRequestOnlyTheCapabilityTheyNeed"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt",
+          "test": "callStatePermissionRevocationIsObservedOnTheNextCheck"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt",
+          "test": "microphonePermissionRevocationIsReflectedInMissingPermissions"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/core/permissions/CallPermissionManagerRobolectricTest.kt",
+          "test": "notificationPermissionRevocationIsObservedOnAndroid13AndLater"
+        },
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt",
+          "test": "automaticMonitoringDisarmsWhenMicrophoneAppOpIsDenied"
+        }
       ],
       "proves": "Permission purposes are separated; Android permission/AppOps revocation is observed and active automatic monitoring disarms."
     },
@@ -30,7 +48,10 @@
       "status": "covered",
       "layer": "Android instrumentation",
       "evidence": [
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt", "test": "activeCaptureSurvivesActivityRecreationAndServiceDestructionFinalizesRecord"}
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt",
+          "test": "activeCaptureSurvivesActivityRecreationAndServiceDestructionFinalizesRecord"
+        }
       ],
       "proves": "A foreground service owns capture beyond Activity recreation; service destruction finalizes non-empty WAV and commits a Room row. OFFHOOK is synthetic and PCM comes from emulator microphone."
     },
@@ -39,10 +60,22 @@
       "status": "covered",
       "layer": "Unit tests",
       "evidence": [
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt", "test": "rejectsConcurrentStartUntilTheCurrentSessionIsFinalized"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt", "test": "callEndUserStopAndServiceDestroyRaceForExactlyOneStopClaim"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt", "test": "duplicateOffhookNotificationsCannotCreateAnotherSessionOrChangeTheSelectedSim"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt", "test": "simultaneousOffhookStartsHaveExactlyOneWinner"}
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt",
+          "test": "rejectsConcurrentStartUntilTheCurrentSessionIsFinalized"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt",
+          "test": "callEndUserStopAndServiceDestroyRaceForExactlyOneStopClaim"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt",
+          "test": "duplicateOffhookNotificationsCannotCreateAnotherSessionOrChangeTheSelectedSim"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/RecordingServiceStateMachineTest.kt",
+          "test": "simultaneousOffhookStartsHaveExactlyOneWinner"
+        }
       ],
       "proves": "One active session owns the service; duplicate/concurrent starts and competing stop paths cannot duplicate finalization."
     },
@@ -51,8 +84,14 @@
       "status": "covered",
       "layer": "Shizuku module unit tests",
       "evidence": [
-        {"file": "callrecorder-sdk-shizuku/src/test/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedCaptureAbortTest.kt", "test": "binderDeathClosesReaderCancelsWriterAndDeletesUnconfirmedFiles"},
-        {"file": "callrecorder-sdk-shizuku/src/test/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedCaptureAbortTest.kt", "test": "cleanupIsIdempotentWhenFilesWereAlreadyRemoved"}
+        {
+          "file": "callrecorder-sdk-shizuku/src/test/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedCaptureAbortTest.kt",
+          "test": "binderDeathClosesReaderCancelsWriterAndDeletesUnconfirmedFiles"
+        },
+        {
+          "file": "callrecorder-sdk-shizuku/src/test/java/com/mojtaba/simcallrecorder/recording/shizuku/PrivilegedCaptureAbortTest.kt",
+          "test": "cleanupIsIdempotentWhenFilesWereAlreadyRemoved"
+        }
       ],
       "proves": "Binder death cancels capture, closes resources, removes unconfirmed output, and cleanup is idempotent."
     },
@@ -61,9 +100,18 @@
       "status": "covered",
       "layer": "Android instrumentation plus selector unit tests",
       "evidence": [
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/CallCaptureManagerTest.kt", "test": "microphoneStrategiesAreUnavailableWithoutRecordAudioPermission"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/CallCaptureManagerTest.kt", "test": "speakerphoneAcousticModeIsPreferredOverRestrictedAccessibilityExperiment"},
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt", "test": "activeCaptureSurvivesActivityRecreationAndServiceDestructionFinalizesRecord"}
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/CallCaptureManagerTest.kt",
+          "test": "microphoneStrategiesAreUnavailableWithoutRecordAudioPermission"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/recording/CallCaptureManagerTest.kt",
+          "test": "speakerphoneAcousticModeIsPreferredOverRestrictedAccessibilityExperiment"
+        },
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt",
+          "test": "activeCaptureSurvivesActivityRecreationAndServiceDestructionFinalizesRecord"
+        }
       ],
       "proves": "The tested emulator path selects and labels acoustic microphone capture with the Shizuku-unavailable reason; it does not claim cellular audio or automatic silent fallback."
     },
@@ -72,11 +120,26 @@
       "status": "covered",
       "layer": "Robolectric",
       "evidence": [
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt", "test": "createsCompletesFiltersAndDeletesPrivateRecording"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt", "test": "refusesToCompleteWhenFinalizedWavIsMissingOrMalformed"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt", "test": "refusesCompletionWhenPayloadChangesAfterWriterDigestWasStaged"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt", "test": "activeRecordingCannotBeDeletedWhileCaptureMayStillBeWriting"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt", "test": "storageLimitDeletesOldestCompletedFilesOnly"}
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt",
+          "test": "createsCompletesFiltersAndDeletesPrivateRecording"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt",
+          "test": "refusesToCompleteWhenFinalizedWavIsMissingOrMalformed"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt",
+          "test": "refusesCompletionWhenPayloadChangesAfterWriterDigestWasStaged"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt",
+          "test": "activeRecordingCannotBeDeletedWhileCaptureMayStillBeWriting"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/repository/DefaultCallRecordRepositoryRobolectricTest.kt",
+          "test": "storageLimitDeletesOldestCompletedFilesOnly"
+        }
       ],
       "proves": "Only validated finalized WAVs become completed rows; path containment, digest integrity, active-write protection, and retention behavior are tested."
     },
@@ -85,10 +148,22 @@
       "status": "covered",
       "layer": "Robolectric plus emulator shell harness",
       "evidence": [
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/local/StaleRecordingRecoveryCallbackRobolectricTest.kt", "test": "firstOpenMarksPriorSessionsInterruptedAndRemovesOnlyStalePartFiles"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/local/StaleRecordingRecoveryCallbackRobolectricTest.kt", "test": "payloadTamperingAfterPromotionPreventsCrashRecovery"},
-        {"file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/local/StaleRecordingRecoveryCallbackRobolectricTest.kt", "test": "concurrentRecoveryAndNewCaptureCannotDeleteOrInterruptTheNewSessionInTheSameProcess"},
-        {"file": "scripts/ci/run-emulator-tests.sh", "test": "PROCESS_DEATH_SUITE_PASSED marker"}
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/local/StaleRecordingRecoveryCallbackRobolectricTest.kt",
+          "test": "firstOpenMarksPriorSessionsInterruptedAndRemovesOnlyStalePartFiles"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/local/StaleRecordingRecoveryCallbackRobolectricTest.kt",
+          "test": "payloadTamperingAfterPromotionPreventsCrashRecovery"
+        },
+        {
+          "file": "callrecorder-sdk/src/test/java/com/mojtaba/simcallrecorder/data/local/StaleRecordingRecoveryCallbackRobolectricTest.kt",
+          "test": "concurrentRecoveryAndNewCaptureCannotDeleteOrInterruptTheNewSessionInTheSameProcess"
+        },
+        {
+          "file": "scripts/ci/run-emulator-tests.sh",
+          "test": "PROCESS_DEATH_SUITE_PASSED marker"
+        }
       ],
       "proves": "First-open recovery is tested for stale/interrupted files and races; emulator harness exercises actual process-kill crash windows with synthetic audio."
     },
@@ -97,12 +172,30 @@
       "status": "covered",
       "layer": "Android Compose instrumentation and JVM tests",
       "evidence": [
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt", "test": "playerRefusesToPlayAFileWhoseFinalizedDigestDoesNotMatch"},
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt", "test": "verifiedRecoveredRecordingShowsPlaybackAndDeleteControls"},
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt", "test": "exportActionIsShownOnlyForCompletedOrVerifiedRecoveredRows"},
-        {"file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt", "test": "importedLibraryPickerPlaybackBackAndDeleteAreReachableInTheHostUi"},
-        {"file": "app/src/test/java/com/mojtaba/simcallrecorder/export/AudioDocumentExporterTest.kt", "test": "test class"},
-        {"file": "app/src/test/java/com/mojtaba/simcallrecorder/library/ImportedAudioStoreTest.kt", "test": "test class"}
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt",
+          "test": "playerRefusesToPlayAFileWhoseFinalizedDigestDoesNotMatch"
+        },
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt",
+          "test": "verifiedRecoveredRecordingShowsPlaybackAndDeleteControls"
+        },
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt",
+          "test": "exportActionIsShownOnlyForCompletedOrVerifiedRecoveredRows"
+        },
+        {
+          "file": "app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt",
+          "test": "importedLibraryPickerPlaybackBackAndDeleteAreReachableInTheHostUi"
+        },
+        {
+          "file": "app/src/test/java/com/mojtaba/simcallrecorder/export/AudioDocumentExporterTest.kt",
+          "test": "test class"
+        },
+        {
+          "file": "app/src/test/java/com/mojtaba/simcallrecorder/library/ImportedAudioStoreTest.kt",
+          "test": "test class"
+        }
       ],
       "proves": "The UI gates playback/export on integrity and status; imported media picker, playback, back navigation, and deletion are exercised."
     },
@@ -111,23 +204,52 @@
       "status": "covered",
       "layer": "Build and dependency contract tests",
       "evidence": [
-        {"file": "scripts/tests/test_local_only_deployment.py", "test": "test module"},
-        {"file": "scripts/verify-sdk-boundary.sh", "test": "core SDK public dependency boundary"},
-        {"file": "app/build.gradle.kts", "test": "standalone flavor source/dependency declaration"}
+        {
+          "file": "scripts/tests/test_local_only_deployment.py",
+          "test": "test module"
+        },
+        {
+          "file": "scripts/verify-sdk-boundary.sh",
+          "test": "core SDK public dependency boundary"
+        },
+        {
+          "file": "app/build.gradle.kts",
+          "test": "standalone flavor source/dependency declaration"
+        }
       ],
       "proves": "The standalone flavor does not require Ghif runtime configuration; the core SDK dependency boundary is checked separately from Ghif host adapters."
     },
     {
       "id": "background-foreground-service-start-denial",
-      "status": "gap",
+      "status": "covered",
       "layer": "Android instrumentation on supported API levels",
-      "requiredEvidence": "Add an Android test that starts from a background-restricted state, asserts the platform denial is surfaced, and verifies no recording row/file or false armed state is created."
+      "evidence": [
+        {
+          "file": "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessActivity.kt",
+          "test": "testBackgroundForegroundServiceDenial"
+        },
+        {
+          "file": "scripts/run-process-death-emulator-tests.sh",
+          "test": "FGS_START_DENIED_BY_PLATFORM marker"
+        }
+      ],
+      "proves": "On API 31+, the debug harness starts from a background-restricted state, observes the platform foreground-service denial, and verifies the app remains fail-closed."
     },
     {
       "id": "notification-permission-denial-during-real-service-start",
-      "status": "gap",
+      "status": "covered",
       "layer": "Android instrumentation API 33+",
-      "requiredEvidence": "Add a test that denies POST_NOTIFICATIONS, attempts the user-visible recording/automatic-monitoring flow, and verifies the app's documented fail-closed UX and service state."
+      "evidence": [
+        {
+          "file": "app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessActivity.kt",
+          "test": "testNotificationPermissionGate"
+        },
+        {
+          "file": "scripts/run-process-death-emulator-tests.sh",
+          "test": "NOTIFICATION_PERMISSION_GATE_PASSED marker"
+        }
+      ],
+      "proves": "On API 33+, the debug harness revokes POST_NOTIFICATIONS, attempts the automatic-monitoring flow, and verifies the notification permission gate fails closed."
     }
   ],
   "nonGoals": [
