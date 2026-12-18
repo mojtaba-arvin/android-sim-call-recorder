@@ -182,7 +182,7 @@ class RecorderScreensInstrumentedTest {
 
     @Test
     fun exportActionIsShownOnlyForCompletedOrVerifiedRecoveredRows() {
-        val completed = record(10L, "completed.wav", 0, 10_000L)
+        val completed = record(10L, "completed.wav", 0, 10_000L).copy(fileSha256 = "a".repeat(64))
         val interrupted = record(11L, "interrupted.wav", 0, 11_000L).copy(status = "INTERRUPTED")
         var exported: HostRecording? = null
         composeRule.setContent {
