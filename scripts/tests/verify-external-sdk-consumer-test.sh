@@ -14,7 +14,7 @@ printf 'artifact_version=%s\nsource_sha=0123456789abcdef0123456789abcdef01234567
 (cd "$valid/libs" && sha256sum *.aar > SHA256SUMS.txt)
 cp "$source/core-consumer/build.gradle.kts" "$valid/core-consumer/"
 cp "$source/shizuku-consumer/build.gradle.kts" "$valid/shizuku-consumer/"
-expect_fail() { if "$@"; then echo "Expected failure did not occur: $1" >&2; exit 1; fi; }
+expect_fail() { local label="$1"; shift; if "$@"; then echo "Expected failure did not occur: $label" >&2; exit 1; fi; }
 bash "$verify" --artifacts-only "$valid"
 bash "$verify" --contract-only "$valid"
 missing="$tmp/missing"; cp -R "$valid" "$missing"; rm "$missing/libs/callrecorder-sdk-shizuku-release.aar"
@@ -25,4 +25,15 @@ mismatch="$tmp/mismatch"; cp -R "$valid" "$mismatch"; sed -i 's/^shizuku_version
 expect_fail version-mismatch bash "$verify" --artifacts-only "$mismatch"
 invalid="$tmp/invalid"; cp -R "$valid" "$invalid"; printf '\nimplementation("dev.rikka.shizuku:api:13.1.5")\n' >> "$invalid/core-consumer/build.gradle.kts"
 expect_fail invalid-core-dependency bash "$verify" --contract-only "$invalid"
+duplicate="$tmp/duplicate"
+mkdir -p "$duplicate/libs" "$tmp/core-classes/com/example" "$tmp/shizuku-classes/com/example" "$tmp/core-aar" "$tmp/shizuku-aar"
+printf 'core-class' > "$tmp/core-classes/com/example/Shared.class"
+printf 'shizuku-class' > "$tmp/shizuku-classes/com/example/Shared.class"
+jar cf "$tmp/core-classes.jar" -C "$tmp/core-classes" .
+jar cf "$tmp/shizuku-classes.jar" -C "$tmp/shizuku-classes" .
+cp "$tmp/core-classes.jar" "$tmp/core-aar/classes.jar"
+cp "$tmp/shizuku-classes.jar" "$tmp/shizuku-aar/classes.jar"
+(cd "$tmp/core-aar" && zip -q "$duplicate/libs/callrecorder-sdk-release.aar" classes.jar)
+(cd "$tmp/shizuku-aar" && zip -q "$duplicate/libs/callrecorder-sdk-shizuku-release.aar" classes.jar)
+expect_fail duplicate-class bash "$verify" --class-overlap-only "$duplicate"
 echo "External AAR consumer negative cases passed."
