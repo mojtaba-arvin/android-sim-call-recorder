@@ -81,8 +81,12 @@ class ForegroundServiceLifecycleInstrumentedTest {
                 activeNotificationText.contains("Speakerphone + MIC acoustic capture"),
             )
             assertTrue(
-                "The notification must retain why Shizuku was not selected.",
-                activeNotificationText.contains("fallback: Shizuku"),
+                "The notification must identify this as manual acoustic capture.",
+                activeNotificationText.contains("Manual acoustic capture"),
+            )
+            assertFalse(
+                "An explicitly selected manual capture must not be misrepresented as a fallback.",
+                activeNotificationText.contains("fallback:"),
             )
             val activeRecord = sdk.observeLibraryRecordings(SdkRecordingFilter()).first { records ->
                 records.any { it.status == SdkRecordingStatus.RECORDING }
