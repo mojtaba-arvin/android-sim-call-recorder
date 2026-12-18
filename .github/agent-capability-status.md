@@ -54,17 +54,22 @@ GH-022 completed successfully for this target on 2026-12-18.
 
 Qualification is read-only and is not authorization for an unrelated future mutation. Each privileged operation still requires its own explicit user intent, exact preflight, and post-operation read-back.
 
-## Pending branch lifecycle operation
+## Completed branch lifecycle operation
 
 - Gateway Inbox Issue: [#9009](https://github.com/mojtaba-arvin/github-agent-gateway/issues/9009)
-- Request ID: `android-sim-call-recorder-retire-old-338-branch-20261218-01`
+- Request ID: `android-sim-call-recorder-retire-old-338-branch-20261218-02`
 - Operation: `rest.refs.delete` (GH-005)
 - Ref: `heads/feat/issue-338-sdk-public-contract-v2`
-- Expected branch SHA: `d0a1b83a1c0b046e04d0dbb217f43dbc659ef5d4`
-- Expected default-branch SHA: `b09c5f1dfe931fd71974899b39a1d15942ff1189`
-- Disposition: explicit `DISCARD` of superseded old blob versions after PR #357 merged and PR #354 closed.
-- Status: `PENDING`; do not claim deletion until the terminal Gateway result and an independent target ref read-back both confirm absence.
-- The replacement PR #357 is merged; its branch was automatically deleted. PR #354 is closed as superseded. No open PR or active workflow references the old branch at submission time.
+- Previous branch SHA: `d0a1b83a1c0b046e04d0dbb217f43dbc659ef5d4`
+- Default-branch SHA checked: `b09c5f1dfe931fd71974899b39a1d15942ff1189`
+- Disposition: explicit `DISCARD`, authorized by the repository owner.
+- Terminal result: `status=ok`, Gateway execution run [#50354467152](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50354467152).
+- Preview run: [#50354252513](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50354252513); queue run: [#50354382119](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50354382119).
+- Mutation evidence: GitHub DELETE returned HTTP 204. Gateway read-back returned HTTP 404 `not_found`; a separate target ref lookup also returned 404.
+- Gateway's bounded tree audit reported five discarded paths: `.github/workflows/android-ci.yml`, `app/src/androidTest/java/com/mojtaba/simcallrecorder/SimCallRecorderSdkIntegrationTest.kt`, `app/src/debug/java/com/mojtaba/simcallrecorder/ProcessDeathHarnessActivity.kt`, `callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/sdk/SdkPublicModels.kt`, and `callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/sdk/SimCallRecorderSdk.kt`.
+- Post-deletion source review against main confirmed the old differences were superseded: the workflow's old branch-specific conditions were replaced by the new PR #357 path; the integration test now covers manual microphone capture and rejects privileged capture without a handle; process-death recovery now removes stale partials while retaining the active capture partial; the SDK model file is text-identical; and the SDK facade now permits a missing handle only for manual speakerphone capture while requiring a live opaque handle for privileged modes.
+- Gateway reported `changed_path_count=31`, `ahead_by=4`, `behind_by=19`, `unique_content_discarded=true`, `transferred_to_open_pr=false`, and `merged_pr_content_preserved=false`. No old branch history or content is claimed to have been preserved. The post-deletion review found no remaining unique behavior requiring transfer.
+- Replacement PR #357 is merged at `b09c5f1dfe931fd71974899b39a1d15942ff1189`; superseded PR #354 is closed. PR #357's branch was automatically deleted on merge.
 
 ## Task-v1 is separate
 
