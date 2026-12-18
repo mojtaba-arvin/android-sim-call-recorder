@@ -176,6 +176,7 @@ class ForegroundServiceLifecycleInstrumentedTest {
                         participantConsentConfirmed = true,
                     )
                         .putExtra("com.mojtaba.simcallrecorder.extra.SIM_SLOT_INDEX", 0)
+                        .putExtra("com.mojtaba.simcallrecorder.extra.CALL_STATE", "OFFHOOK")
                         .putExtra(
                             "com.mojtaba.simcallrecorder.extra.AUTOMATIC_TRIGGER",
                             true,
