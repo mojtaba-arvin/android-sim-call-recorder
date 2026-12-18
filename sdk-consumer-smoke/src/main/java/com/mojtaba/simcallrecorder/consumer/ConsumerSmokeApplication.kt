@@ -55,7 +55,7 @@ class ConsumerSmokeActivity : ComponentActivity() {
         val filtered: Flow<List<CallRecord>> = sdk.observeRecordings()
         val permissionNames: List<String> = sdk.permissionsFor(SdkPermissionPurpose.CALL_STATE)
         val missing: List<String> = sdk.missingPermissions(SdkPermissionPurpose.CALL_STATE)
-        val mode: SdkRecordingMode = SdkRecordingMode.SHIZUKU_VOICE_CALL
+        val mode: SdkRecordingMode = SdkRecordingMode.PRIVILEGED_CALL_AUDIO
         val strategy = sdk.captureStrategySnapshot()
         val stopIntent = sdk.createStopRecordingIntent()
         val startIntent = sdk.createStartRecordingIntent(
