@@ -26,7 +26,7 @@ internal data class CallRecord(
     val fileSha256: String? = null,
 )
 
-data class CallRecordFilter(
+internal data class CallRecordFilter(
     val simSlotIndex: Int? = null,
     val fromEpochMillis: Long? = null,
     /** Exclusive upper bound, normally midnight after the selected end date. */
