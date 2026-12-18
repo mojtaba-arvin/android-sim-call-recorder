@@ -173,6 +173,8 @@ jobs:
         run: bash scripts/tests/run-adb-logcat-restart-test.sh
       - name: Test hard-bounded post-test ADB recovery
         run: bash scripts/tests/run-emulator-post-test-adb-recovery-test.sh
+      - name: Test bounded emulator instrumentation diagnostics
+        run: bash scripts/tests/run-emulator-diagnostics-test.sh
 
       - name: Test Gradle Maven rate-limit retry behavior
         run: bash scripts/tests/run-gradle-maven-retry-test.sh
