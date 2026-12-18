@@ -458,18 +458,6 @@ public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingHandle {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingStatus : java/lang/Enum {
-	public static final field COMPLETED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-	public static final field FAILED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-	public static final field INTERRUPTED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-	public static final field RECORDING Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-	public static final field RECOVERED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-	public static final field UNKNOWN Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
-}
-
 public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingMode : java/lang/Enum {
 	public static final field ACCESSIBILITY_VOICE_RECOGNITION Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;
 	public static final field EXTERNAL_PROVIDER Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;
@@ -482,11 +470,16 @@ public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingMode : java/lang/
 	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;
 }
 
-public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger : java/lang/Enum {
-	public static final field MANUAL Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger;
+public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingStatus : java/lang/Enum {
+	public static final field COMPLETED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
+	public static final field FAILED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
+	public static final field INTERRUPTED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
+	public static final field RECORDING Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
+	public static final field RECOVERED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
+	public static final field UNKNOWN Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger;
-	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger;
+	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
+	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
 }
 
 public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingSummary {
@@ -522,6 +515,13 @@ public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingSummary {
 	public fun hashCode ()I
 	public final fun isSilent ()Ljava/lang/Boolean;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger : java/lang/Enum {
+	public static final field MANUAL Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger;
+	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger;
 }
 
 public final class com/mojtaba/simcallrecorder/sdk/SimCallRecorderSdk {
