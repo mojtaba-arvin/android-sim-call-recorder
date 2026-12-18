@@ -1,0 +1,138 @@
+{
+  "schemaVersion": "android.capability-catalog/v1",
+  "catalogOwner": "mojtaba-arvin/android-sim-call-recorder",
+  "profileContract": "ghif.brand-profile/v1",
+  "defaultDistribution": "standalone",
+  "capabilities": [
+    {
+      "id": "coreRecording",
+      "owner": "android-sim-call-recorder",
+      "module": ":callrecorder-sdk",
+      "profileField": null,
+      "default": "included",
+      "packaging": "Included in standalone, ghif, and ghifLocal host variants.",
+      "runtimeGate": "Explicit recording authorization and participant consent, required Android permissions, foreground-service eligibility, and a provider reporting ready.",
+      "permissionsAndComponents": "The SDK library manifest contributes the recording permissions, telephony observation, foreground recording service, and related host components; the host app owns runtime permission and consent UX.",
+      "failClosedConditions": "Missing consent, permission denial/revocation, foreground-service restriction, or unavailable selected provider prevents capture; no automatic microphone fallback is permitted.",
+      "evidence": [
+        "callrecorder-sdk/src/main/AndroidManifest.xml",
+        "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/CallRecordingForegroundService.kt",
+        "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt"
+      ]
+    },
+    {
+      "id": "shizukuIntegration",
+      "owner": "android-sim-call-recorder",
+      "module": ":callrecorder-sdk-shizuku",
+      "profileField": null,
+      "default": "Included in this repository's sample host app; opt-in for independent SDK consumers.",
+      "packaging": "The sample app currently declares the optional module as an unconditional dependency in app/build.gradle.kts. Third-party consumers can use the core AAR without it and add the separate Shizuku AAR only when desired.",
+      "runtimeGate": "Shizuku server available, explicit user authorization, accepted privileged UID, and provider readiness.",
+      "permissionsAndComponents": "Shizuku provider declaration and runtime dependency belong to :callrecorder-sdk-shizuku, not :callrecorder-sdk.",
+      "failClosedConditions": "Missing optional artifact, unavailable server, denied authorization, or helper/provider failure must not silently switch to microphone capture.",
+      "evidence": [
+        "callrecorder-sdk-shizuku/build.gradle.kts",
+        "callrecorder-sdk-shizuku/src/main/AndroidManifest.xml",
+        "callrecorder-sdk-shizuku/src/main/java/com/mojtaba/simcallrecorder/sdk/shizuku/ShizukuProviderControl.kt",
+        "scripts/verify-shizuku-artifact-isolation.sh"
+      ]
+    },
+    {
+      "id": "ghifIdentityDevice",
+      "owner": "Ghif product adapter in Android host app",
+      "module": ":app (ghif flavor)",
+      "profileField": "features.identityDevice",
+      "default": false,
+      "packaging": "Ghif adapter code is part of the ghif host flavor; a profile does not add Ghif networking to the provider-neutral recording SDK.",
+      "runtimeGate": "The profile may enable identity/device only when runtime.ghifApiBaseUrl and runtime.ghifClientId are both present and valid.",
+      "permissionsAndComponents": "No hardware identifier permission is required for the app-installation identity contract; only public runtime configuration is embedded.",
+      "failClosedConditions": "Profile/runtime mismatch, missing public runtime pair, or invalid endpoint/client identifier rejects the profile before Gradle packaging.",
+      "evidence": [
+        "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifSessionStore.kt",
+        "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifIntegrationImpl.kt",
+        "scripts/build_ghif_from_profile.py"
+      ]
+    },
+    {
+      "id": "telemetry",
+      "owner": "Ghif product adapter in Android host app",
+      "module": ":app (ghif flavor)",
+      "profileField": "features.telemetry",
+      "default": false,
+      "packaging": "Telemetry adapter code is present in the Ghif flavor; packaging does not imply activation.",
+      "runtimeGate": "Disabled for profile-driven builds until deployment-managed operator key/configuration and owner-approved activation are available.",
+      "permissionsAndComponents": "No call content, phone numbers, audio bytes, raw filenames, or subscriber identifiers may be sent.",
+      "failClosedConditions": "The Android profile validator rejects telemetry=true; transient network/telemetry failure must never block local recording.",
+      "evidence": [
+        "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifTelemetry.kt",
+        "app/src/testGhif/java/com/mojtaba/simcallrecorder/ghif/GhifTelemetryTest.kt",
+        "scripts/build_ghif_from_profile.py"
+      ]
+    },
+    {
+      "id": "push",
+      "owner": "Ghif product adapter in Android host app",
+      "module": ":app (ghif flavor)",
+      "profileField": "features.push",
+      "default": false,
+      "packaging": "The Ghif API client contains push-token lifecycle contract code; FCM token acquisition/refresh and notification delivery handling are not an enabled end-to-end host capability.",
+      "runtimeGate": "Disabled until the host owns a verified FCM token lifecycle, notification channel/permission UX, and delivery handling.",
+      "permissionsAndComponents": "No Firebase messaging service or notification-delivery component is enabled by this profile contract.",
+      "failClosedConditions": "The Android profile validator rejects push=true; token registration API availability is not evidence of push delivery.",
+      "evidence": [
+        "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifApiClient.kt",
+        "scripts/build_ghif_from_profile.py"
+      ]
+    },
+    {
+      "id": "remoteVault",
+      "owner": "Separate Remote Vault contract; not implemented by this Android host",
+      "module": null,
+      "profileField": "features.remoteVault.enabled",
+      "default": false,
+      "packaging": "Not packaged in the Android application.",
+      "runtimeGate": "Unavailable.",
+      "permissionsAndComponents": "No Android service, storage provider, or backup/restore component is contributed.",
+      "failClosedConditions": "The Android profile validator rejects remoteVault.enabled=true even when baseUrl and contractVersion are supplied.",
+      "evidence": [
+        "scripts/build_ghif_from_profile.py",
+        "docs/architecture/ghif-white-label-integration.md"
+      ]
+    }
+  ],
+  "variantMatrix": [
+    {
+      "variant": "standalone",
+      "applicationIdentity": "com.mojtaba.simcallrecorder",
+      "brandingInputs": "None; standalone resources and application identity remain unchanged.",
+      "ghifRuntime": "Absent",
+      "shizukuModule": "Included in the sample app by current Gradle dependency declaration",
+      "releaseAvailability": "Debug and Release variants are configured; production signing remains owner-controlled."
+    },
+    {
+      "variant": "ghif",
+      "applicationIdentity": "Required from the pinned ghif.brand-profile/v1 profile",
+      "brandingInputs": "Profile plus Android archive fetched from the same immutable Ghif commit and verified by SHA-256.",
+      "ghifRuntime": "Only public API URL/client ID; required as a pair when identityDevice is enabled.",
+      "shizukuModule": "Included in the sample app by current Gradle dependency declaration",
+      "releaseAvailability": "Debug and Release variants are configured; production signing remains owner-controlled."
+    },
+    {
+      "variant": "ghifLocal",
+      "applicationIdentity": "Standalone application ID with .ghiflocal suffix",
+      "brandingInputs": "Local fixed identity/assets; no production profile is used.",
+      "ghifRuntime": "Emulator-only http://10.0.2.2:8080 endpoint and local public client ID.",
+      "shizukuModule": "Included in the sample app by current Gradle dependency declaration",
+      "releaseAvailability": "Debug only; ghifLocalRelease is explicitly disabled."
+    }
+  ],
+  "profilePolicy": {
+    "unknownFields": "Reject",
+    "unknownSchemaVersions": "Reject",
+    "identityDevice": "May be enabled only with the paired public runtime configuration.",
+    "telemetry": "Reject activation until deployment-managed operator configuration is ready.",
+    "push": "Reject activation until end-to-end FCM acquisition and notification delivery are implemented.",
+    "remoteVault": "Reject activation until the Android client and contract are implemented.",
+    "runtimeConsent": "Build-time packaging never bypasses runtime participant consent, Android permissions, or foreground-service requirements."
+  }
+}

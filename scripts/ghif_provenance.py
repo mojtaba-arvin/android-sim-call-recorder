@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -39,14 +40,61 @@ def read_toolchain(repository_root: Path) -> dict[str, str]:
     java_match = re.search(r'version\s+"(\d+)(?:\.[^"]*)?"', java_text)
     if java.returncode != 0 or not java_match:
         raise ProvenanceError("The active Java toolchain version could not be resolved.")
+    sdk_root_value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    if not sdk_root_value:
+        raise ProvenanceError("ANDROID_HOME or ANDROID_SDK_ROOT is required to identify the installed Android SDK.")
+    sdk_root = Path(sdk_root_value)
+    platform_id = f"android-{compile_match.group(1)}.{compile_match.group(2)}"
+    platform_properties = sdk_root / "platforms" / platform_id / "source.properties"
+    build_tools_properties = sdk_root / "build-tools" / "37.0.0" / "source.properties"
+    if not platform_properties.is_file() or not build_tools_properties.is_file():
+        raise ProvenanceError("The installed Android platform or build-tools package metadata is missing.")
+
+    def package_revision(path: Path) -> str:
+        match = re.search(r"^Pkg[.]Revision *= *([^\s]+)", path.read_text(encoding="utf-8"), re.MULTILINE)
+        if not match:
+            raise ProvenanceError(f"Android SDK package revision is missing from {path.name}.")
+        return match.group(1).strip()
+
     return {
         "gradle": wrapper_match.group(1),
         "agp": agp_match.group(1),
         "kotlin": kotlin_match.group(1),
         "jdkMajor": java_match.group(1),
         "compileSdk": f"{compile_match.group(1)}.{compile_match.group(2)}",
+        "androidPlatformRevision": package_revision(platform_properties),
+        "androidBuildToolsRevision": package_revision(build_tools_properties),
     }
 
+
+
+def parse_aapt_badging(output: str) -> dict[str, str]:
+    package = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']*)'", output, re.MULTILINE)
+    label = re.search(r"^application-label:'([^']*)'", output, re.MULTILINE)
+    if not package or not label or not label.group(1):
+        raise ProvenanceError("aapt did not report a package identity and application label.")
+    return {
+        "applicationId": package.group(1),
+        "versionCode": package.group(2),
+        "versionName": package.group(3),
+        "applicationLabel": label.group(1),
+    }
+
+
+def inspect_apk_badging(apk_path: Path, expected_application_id: str) -> dict[str, str]:
+    sdk_root_value = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    if not sdk_root_value:
+        raise ProvenanceError("ANDROID_HOME or ANDROID_SDK_ROOT is required to inspect the APK package metadata.")
+    aapt = Path(sdk_root_value) / "build-tools" / "37.0.0" / "aapt"
+    if not aapt.is_file():
+        raise ProvenanceError("The installed Android build-tools aapt executable is missing.")
+    result = subprocess.run([str(aapt), "dump", "badging", str(apk_path)], check=False, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise ProvenanceError("aapt could not inspect the built Ghif APK.")
+    metadata = parse_aapt_badging(result.stdout)
+    if metadata["applicationId"] != expected_application_id:
+        raise ProvenanceError("APK package identity does not match the pinned Ghif profile.")
+    return metadata
 
 def build_manifest(
     *,
@@ -85,6 +133,11 @@ def build_manifest(
     application_id = output_metadata.get("applicationId")
     if application_id != profile["platforms"]["android"]["applicationId"]:
         raise ProvenanceError("APK application ID does not match the pinned Ghif profile.")
+    package_metadata = inspect_apk_badging(apk_path, application_id)
+    if package_metadata["applicationLabel"] != profile["displayName"]:
+        raise ProvenanceError("APK application label does not match the pinned Ghif profile.")
+    if package_metadata["versionCode"] != str(element.get("versionCode")) or package_metadata["versionName"] != str(element.get("versionName")):
+        raise ProvenanceError("APK package version metadata does not match the AGP output metadata.")
     features = profile["features"]
     apk_bytes = apk_path.read_bytes()
     return {
@@ -107,12 +160,13 @@ def build_manifest(
             "coreRecording": {"packaged": True, "runtimeEnabled": True},
             "shizukuIntegration": {"packaged": True, "runtimeEnabled": "user-authorized"},
             "ghifIdentityDevice": {"packaged": True, "runtimeEnabled": features["identityDevice"]},
-            "telemetry": {"packaged": False, "runtimeEnabled": False},
-            "push": {"packaged": False, "runtimeEnabled": False},
+            "telemetry": {"packaged": True, "runtimeEnabled": False},
+            "push": {"packaged": True, "runtimeEnabled": False},
             "remoteVault": {"packaged": False, "runtimeEnabled": False},
         },
         "variant": output_metadata["variantName"],
         "applicationId": application_id,
+        "applicationLabel": package_metadata["applicationLabel"],
         "displayName": profile["displayName"],
         "versionCode": element.get("versionCode"),
         "versionName": element.get("versionName"),

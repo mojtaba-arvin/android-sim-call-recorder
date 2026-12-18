@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -67,6 +70,19 @@ class GhifProvenanceTests(unittest.TestCase):
             "output_metadata_path": self.metadata,
             "toolchain": {"agp": "9.5.3", "gradle": "9.6.0", "jdkMajor": "21", "kotlin": "2.5.0"},
         }
+        self.package_metadata = {
+            "applicationId": "com.example.ghif",
+            "applicationLabel": "Ghif Test",
+            "versionCode": "12",
+            "versionName": "0.1.0-test",
+        }
+        self.badging_patcher = patch.object(
+            provenance,
+            "inspect_apk_badging",
+            return_value=self.package_metadata,
+        )
+        self.badging_patcher.start()
+        self.addCleanup(self.badging_patcher.stop)
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
@@ -78,9 +94,70 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual(manifest["ghifSource"]["profileSha256"], hashlib.sha256(self.profile_bytes).hexdigest())
         self.assertEqual(manifest["apk"]["sha256"], hashlib.sha256(self.apk.read_bytes()).hexdigest())
         self.assertEqual(manifest["capabilities"]["telemetry"]["runtimeEnabled"], False)
+        self.assertEqual(manifest["capabilities"]["telemetry"]["packaged"], True)
+        self.assertEqual(manifest["capabilities"]["push"]["packaged"], True)
+        self.assertEqual(manifest["capabilities"]["push"]["runtimeEnabled"], False)
         self.assertEqual(manifest["capabilities"]["remoteVault"]["packaged"], False)
         self.assertNotIn(str(self.root), json.dumps(manifest))
         self.assertNotIn("token", json.dumps(manifest).lower())
+
+    def test_toolchain_records_only_the_installed_sdk_package_revision_tokens(self) -> None:
+        root = self.root / "toolchain"
+        (root / "gradle/wrapper").mkdir(parents=True)
+        (root / "gradle/wrapper/gradle-wrapper.properties").write_text(
+            "distributionUrl=https://services.gradle.org/distributions/gradle-9.9.4-bin.zip\n",
+            encoding="utf-8",
+        )
+        (root / "gradle/libs.versions.toml").write_text(
+            '[versions]\nagp = "9.5.3"\nkotlin = "2.5.0"\n',
+            encoding="utf-8",
+        )
+        (root / "app").mkdir()
+        (root / "app/build.gradle.kts").write_text(
+            "compileSdk { version = release(37) { minorApiLevel = 2 } }\n",
+            encoding="utf-8",
+        )
+        sdk = self.root / "android-sdk"
+        platform = sdk / "platforms/android-37.2"
+        build_tools = sdk / "build-tools/37.0.0"
+        platform.mkdir(parents=True)
+        build_tools.mkdir(parents=True)
+        (platform / "source.properties").write_text(
+            "Pkg.Revision = 2\nAndroidVersion.ApiLevel=37.2\nAndroidVersion.ExtensionLevel=24\n",
+            encoding="utf-8",
+        )
+        (build_tools / "source.properties").write_text("Pkg.Revision = 37.0.0\n", encoding="utf-8")
+        with patch.dict(os.environ, {"ANDROID_HOME": str(sdk)}):
+            with patch.object(
+                provenance.subprocess,
+                "run",
+                return_value=SimpleNamespace(returncode=0, stderr='openjdk version "21.0.5"', stdout=""),
+            ):
+                toolchain = provenance.read_toolchain(root)
+        self.assertEqual(toolchain["androidPlatformRevision"], "2")
+        self.assertEqual(toolchain["androidBuildToolsRevision"], "37.0.0")
+
+    def test_aapt_badging_parser_extracts_package_label_and_version(self) -> None:
+        parsed = provenance.parse_aapt_badging(
+            "package: name='com.example.ghif' versionCode='12' versionName='0.1.0-test'\n"
+            "application-label:'Ghif Test'\n"
+        )
+        self.assertEqual(parsed, self.package_metadata)
+
+    def test_manifest_binds_actual_apk_label_and_is_deterministic(self) -> None:
+        first = provenance.build_manifest(**self.arguments)
+        second = provenance.build_manifest(**self.arguments)
+        self.assertEqual(first["applicationLabel"], "Ghif Test")
+        self.assertEqual(first, second)
+
+    def test_apk_label_mismatch_is_rejected(self) -> None:
+        with patch.object(
+            provenance,
+            "inspect_apk_badging",
+            return_value={**self.package_metadata, "applicationLabel": "Wrong Brand"},
+        ):
+            with self.assertRaisesRegex(provenance.ProvenanceError, "application label"):
+                provenance.build_manifest(**self.arguments)
 
     def test_archive_digest_mismatch_is_rejected(self) -> None:
         arguments = dict(self.arguments)
