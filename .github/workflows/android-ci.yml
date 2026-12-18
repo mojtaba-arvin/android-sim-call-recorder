@@ -54,7 +54,9 @@ jobs:
       - name: Test Ghif APK provenance contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_provenance.py' -v
       - name: Test Android capability catalog and variant matrix
-        run: python3 -m unittest discover -s scripts/tests -p 'test_android_capability_matrix.py' -v
+        run: python3 -m unittest discover -s scripts/tests -p 'test_android_capability_*.py' -v
+      - name: Test repeated Ghif APK reproducibility gate
+        run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_reproducibility.py' -v
       - name: Test host application integration traceability matrix
         run: python3 -m unittest discover -s scripts/tests -p 'test_host_integration_matrix.py' -v
       - name: Validate pull request head branch name
@@ -265,7 +267,7 @@ jobs:
           exit "$status"
 
       - name: Run app unit tests, lint, and assemble artifacts
-        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
+        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :app:assembleGhifLocalDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
 
       - name: Verify Ghif telemetry contract tests executed
         shell: bash
@@ -277,13 +279,10 @@ jobs:
 
       - name: Verify Ghif variant requires explicit brand inputs
         run: bash scripts/tests/verify-ghif-brand-variant.sh
+      - name: Verify standalone and Ghif Local APK identities and variant boundary
+        run: bash scripts/verify-android-variant-matrix.sh
       - name: Build branded Ghif flavor from canonical immutable profile
-        run: |
-          python3 scripts/build_ghif_from_profile.py \
-            --repository mojtaba-arvin/ghif \
-            --commit 4eb74d58a70a7996153b8bffe8316c5f9430c0a7 \
-            --profile-path docs/white-label/brand-profile.json
-
+        run: python3 scripts/build_ghif_from_profile.py --repository mojtaba-arvin/ghif --commit 4eb74d58a70a7996153b8bffe8316c5f9430c0a7 --profile-path docs/white-label/brand-profile.json --verify-reproducibility
       - name: Verify core-only and optional Shizuku artifact isolation
         run: bash scripts/verify-shizuku-artifact-isolation.sh
 

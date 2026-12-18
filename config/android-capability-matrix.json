@@ -18,6 +18,30 @@
         "callrecorder-sdk/src/main/AndroidManifest.xml",
         "callrecorder-sdk/src/main/java/com/mojtaba/simcallrecorder/recording/CallRecordingForegroundService.kt",
         "app/src/androidTest/java/com/mojtaba/simcallrecorder/ForegroundServiceLifecycleInstrumentedTest.kt"
+      ],
+      "buildTimeSelection": "Always packaged in standalone, ghif and ghifLocal. It is not removable from a host build that claims recording support.",
+      "runtimeEnablement": "Requires explicit recording authorization, participant consent, the selected provider's readiness, Android permissions and foreground-service eligibility.",
+      "gradleDependencies": [
+        ":callrecorder-sdk"
+      ],
+      "androidPermissions": [
+        "RECORD_AUDIO only for microphone capture",
+        "READ_PHONE_STATE only for telephony observation",
+        "FOREGROUND_SERVICE and the applicable foreground-service type permissions"
+      ],
+      "manifestComponents": [
+        "SDK-owned recording foreground service",
+        "SDK-owned telephony observation receiver/service components"
+      ],
+      "conflicts": [],
+      "unsupportedCombinations": [
+        "Capture must not start when consent or permissions are absent",
+        "No implicit microphone fallback after privileged-provider failure"
+      ],
+      "verification": [
+        "SDK unit tests",
+        "ForegroundServiceLifecycleInstrumentedTest",
+        "Release AAR manifest inspection"
       ]
     },
     {
@@ -35,6 +59,31 @@
         "callrecorder-sdk-shizuku/src/main/AndroidManifest.xml",
         "callrecorder-sdk-shizuku/src/main/java/com/mojtaba/simcallrecorder/sdk/shizuku/ShizukuProviderControl.kt",
         "scripts/verify-shizuku-artifact-isolation.sh"
+      ],
+      "buildTimeSelection": "The sample host currently packages the optional module unconditionally; independent Core-only consumers must omit it. No Ghif profile toggle exists in ghif.brand-profile/v1.",
+      "runtimeEnablement": "Only after Shizuku server readiness, explicit user authorization and provider readiness; never inferred from package presence.",
+      "gradleDependencies": [
+        ":callrecorder-sdk-shizuku",
+        "rikka.shizuku:api",
+        "rikka.shizuku:provider"
+      ],
+      "androidPermissions": [
+        "Shizuku user authorization; no Shizuku implementation permission is added to the core SDK"
+      ],
+      "manifestComponents": [
+        "Optional Shizuku provider declaration from :callrecorder-sdk-shizuku"
+      ],
+      "conflicts": [
+        "Core-only distribution must not resolve the Shizuku artifact"
+      ],
+      "unsupportedCombinations": [
+        "A Core-only variant with Shizuku classes or provider declaration",
+        "Automatic fallback to microphone after Shizuku denial"
+      ],
+      "verification": [
+        "verify-shizuku-artifact-isolation.sh",
+        "Core-only external consumer fixture",
+        "Core plus optional Shizuku external consumer fixture"
       ]
     },
     {
@@ -51,6 +100,29 @@
         "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifSessionStore.kt",
         "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifIntegrationImpl.kt",
         "scripts/build_ghif_from_profile.py"
+      ],
+      "buildTimeSelection": "Ghif flavor packages the Ghif adapter; profile identityDevice controls whether public runtime configuration is supplied. Standalone flavor remains independent.",
+      "runtimeEnablement": "Enabled only when profile.features.identityDevice is true and the paired public Ghif API URL/client ID are present.",
+      "gradleDependencies": [
+        ":app (ghif source set)"
+      ],
+      "androidPermissions": [
+        "No hardware-identifier permission; installation-scoped identity only"
+      ],
+      "manifestComponents": [
+        "No additional Android component is enabled by identityDevice"
+      ],
+      "conflicts": [
+        "Standalone flavor must retain its own application ID, label and resources"
+      ],
+      "unsupportedCombinations": [
+        "identityDevice=true without both runtime configuration values",
+        "Runtime configuration present while identityDevice=false"
+      ],
+      "verification": [
+        "Ghif profile parser tests",
+        "Ghif flavor package metadata inspection",
+        "Ghif identity integration tests"
       ]
     },
     {
@@ -67,6 +139,27 @@
         "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifTelemetry.kt",
         "app/src/testGhif/java/com/mojtaba/simcallrecorder/ghif/GhifTelemetryTest.kt",
         "scripts/build_ghif_from_profile.py"
+      ],
+      "buildTimeSelection": "Adapter code may be present in the Ghif source set; the production telemetry capability is not activated or advertised as supported.",
+      "runtimeEnablement": "Always disabled in profile-driven Android builds until the deployment-managed configuration and owner authorization contract is implemented.",
+      "gradleDependencies": [
+        "Existing Ghif host adapter only; no new dependency is introduced by this catalog"
+      ],
+      "androidPermissions": [
+        "No additional permission is granted by profile selection"
+      ],
+      "manifestComponents": [
+        "No telemetry service or receiver is enabled by profile selection"
+      ],
+      "conflicts": [
+        "Must never block local recording"
+      ],
+      "unsupportedCombinations": [
+        "features.telemetry=true"
+      ],
+      "verification": [
+        "Negative profile validator test",
+        "Ghif telemetry contract tests"
       ]
     },
     {
@@ -82,6 +175,27 @@
       "evidence": [
         "app/src/ghif/java/com/mojtaba/simcallrecorder/ghif/GhifApiClient.kt",
         "scripts/build_ghif_from_profile.py"
+      ],
+      "buildTimeSelection": "No FCM messaging service or notification-delivery component is packaged by the current profile contract.",
+      "runtimeEnablement": "Always disabled until token acquisition/refresh, notification channel and permission UX, and delivery handling are implemented end-to-end.",
+      "gradleDependencies": [
+        "No Firebase Messaging dependency is selected by the profile"
+      ],
+      "androidPermissions": [
+        "POST_NOTIFICATIONS remains an app runtime permission; profile selection cannot grant it"
+      ],
+      "manifestComponents": [
+        "No Firebase messaging service or push receiver is enabled"
+      ],
+      "conflicts": [
+        "Push delivery cannot be inferred from token-registration API methods"
+      ],
+      "unsupportedCombinations": [
+        "features.push=true"
+      ],
+      "verification": [
+        "Negative profile validator test",
+        "Notification permission lifecycle tests"
       ]
     },
     {
@@ -97,6 +211,19 @@
       "evidence": [
         "scripts/build_ghif_from_profile.py",
         "docs/architecture/ghif-white-label-integration.md"
+      ],
+      "buildTimeSelection": "Not packaged; no Android Remote Vault client module exists.",
+      "runtimeEnablement": "Unavailable and always disabled.",
+      "gradleDependencies": [],
+      "androidPermissions": [],
+      "manifestComponents": [],
+      "conflicts": [],
+      "unsupportedCombinations": [
+        "features.remoteVault.enabled=true"
+      ],
+      "verification": [
+        "Negative profile validator test",
+        "Absence of Remote Vault module and manifest components"
       ]
     }
   ],
@@ -134,5 +261,15 @@
     "push": "Reject activation until end-to-end FCM acquisition and notification delivery are implemented.",
     "remoteVault": "Reject activation until the Android client and contract are implemented.",
     "runtimeConsent": "Build-time packaging never bypasses runtime participant consent, Android permissions, or foreground-service requirements."
+  },
+  "schemaCompatibility": {
+    "profileSchema": "ghif.brand-profile/v1",
+    "supportedSchemaVersions": [
+      "ghif.brand-profile/v1"
+    ],
+    "unknownSchemaVersions": "Reject before Gradle packaging",
+    "unknownProfileFields": "Reject before Gradle packaging",
+    "catalogVersion": "android.capability-catalog/v1",
+    "ownerBoundary": "Ghif owns the canonical brand profile; this repository owns the Android capability catalog and consumer validation. Cross-repository schema changes require a separate Ghif PR."
   }
 }
