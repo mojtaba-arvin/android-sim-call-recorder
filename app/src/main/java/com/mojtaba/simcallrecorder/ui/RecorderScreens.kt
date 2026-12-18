@@ -337,8 +337,8 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
             if (record.isSilent == true) {
                 Text("No usable audio signal detected", color = MaterialTheme.colorScheme.error)
             }
-            if (record.status == "COMPLETED" ||
-                (record.status == "RECOVERED" && !record.fileSha256.isNullOrBlank())
+            if (record.status in setOf("COMPLETED", "RECOVERED") &&
+                record.fileSha256?.matches(Regex("[0-9a-f]{64}")) == true
             ) {
                 OutlinedButton(onClick = onExport) { Text("Export WAV") }
             }
