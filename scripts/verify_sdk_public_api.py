@@ -6,7 +6,7 @@ import argparse
 import re
 from pathlib import Path
 
-TYPE_RE = re.compile(r"^public .*? class (com/[A-Za-z0-9_/$]+)(?:\\s|:)", re.MULTILINE)
+TYPE_RE = re.compile(r"^public .*? class (com/[A-Za-z0-9_/$]+)(?:\s|:)", re.MULTILINE)
 
 
 def public_types(api_text: str) -> list[str]:

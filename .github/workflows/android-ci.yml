@@ -292,7 +292,7 @@ jobs:
           }
           trap restore_baseline EXIT
 
-          printf '\\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\\n}\\n' >> "$baseline"
+          printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$baseline"
           if ./gradlew --no-build-cache --console=plain :callrecorder-sdk-shizuku:releaseApiCheck; then
             echo "Optional Shizuku ABI check accepted an unapproved public signature change." >&2
             exit 1
