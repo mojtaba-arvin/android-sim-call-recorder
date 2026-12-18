@@ -3,12 +3,9 @@ package com.mojtaba.simcallrecorder.sdk
 import android.content.Context
 import android.content.Intent
 import com.mojtaba.simcallrecorder.core.permissions.CallPermissionManager
-import com.mojtaba.simcallrecorder.domain.model.AudioRoute
 import com.mojtaba.simcallrecorder.domain.model.CallState
-import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
 import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
-import com.mojtaba.simcallrecorder.domain.model.SimSlot
 import com.mojtaba.simcallrecorder.domain.repository.CallRecordRepository
 import com.mojtaba.simcallrecorder.domain.repository.DeviceDiagnosticsRepository
 import com.mojtaba.simcallrecorder.domain.repository.RecorderSettingsRepository
@@ -24,7 +21,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import java.io.InputStream
 import javax.inject.Inject
@@ -69,6 +68,7 @@ class SimCallRecorderSdk @Inject internal constructor(
     private val providerRegistry: CaptureProviderRegistry,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val callHandleRegistry = SdkCallHandleRegistry()
 
     /** Public registry for third-party providers contributed through Hilt multibindings. */
     val captureProviderRegistry: CaptureProviderRegistry get() = providerRegistry
@@ -84,19 +84,33 @@ class SimCallRecorderSdk @Inject internal constructor(
     suspend fun startCapture(providerId: String, request: CaptureRequest): CaptureSession =
         providerRegistry.start(providerId, request)
 
-    val recordingStatus: StateFlow<String> = CallRecordingForegroundService.serviceStatus
+    /** Typed state only; notification text and exception/provider strings remain internal. */
+    val recordingStatus: StateFlow<SdkRecordingServiceState> = CallRecordingForegroundService.serviceStatus
+        .map { it.toSdkRecordingServiceState() }
+        .stateIn(scope, SharingStarted.Eagerly, SdkRecordingServiceState.IDLE)
     val automaticRecordingArmed: StateFlow<Boolean> = CallRecordingForegroundService.automaticMonitoringState
-    val audioInputDiagnostics: StateFlow<String> = AudioRecordingDiagnostics.status
+    /** Sanitized state only; raw AudioRecordingCallback and device details remain internal. */
+    val audioInputDiagnostics: StateFlow<SdkAudioInputStatus> = AudioRecordingDiagnostics.status
+        .map { it.toSdkAudioInputStatus() }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SdkAudioInputStatus.IDLE)
+
+    private val callEvents: SharedFlow<SdkCallEvent> by lazy {
+        diagnostics.observeCallStateEvents()
+            .map { event ->
+                val handle = callHandleRegistry.record(event.simSlotIndex, event.state)
+                SdkCallEvent(
+                    callHandle = handle,
+                    state = event.state.toSdkCallState(),
+                    observedAtEpochMillis = event.observedAtEpochMillis,
+                )
+            }
+            .onCompletion { callHandleRegistry.clear() }
+            .shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), replay = 0)
+    }
 
     /** Privacy-safe recording summaries; identifiers and implementation details are not exposed. */
     val recordingSummaries: StateFlow<List<SdkRecordingSummary>> = callRecords.observeRecords()
         .map { records -> records.map { it.toSdkRecordingSummary() } }
-        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    /** Recent telephony events, retained as a bounded, read-only state stream. */
-    @Deprecated("Use observeCallEvents(); it omits SIM-slot identifiers.")
-    val callStates: StateFlow<List<CallStateEvent>> = diagnostics.observeCallStateEvents()
-        .scan(emptyList<CallStateEvent>()) { events, event -> (events + event).takeLast(100) }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** SDK-owned settings contract; no app-domain enums or DTOs cross this surface. */
@@ -114,18 +128,8 @@ class SimCallRecorderSdk @Inject internal constructor(
             ),
         ).map { records -> records.map { it.toSdkRecordingSummary() } }
 
-    /** Telephony state stream without SIM-slot or subscription identifiers. */
-    fun observeCallEvents(): Flow<SdkCallEvent> =
-        diagnostics.observeCallStateEvents().map { it.toSdkCallEvent() }
-
-    @Deprecated("Use observeCallEvents(); CallStateEvent exposes a SIM-slot identifier.")
-    fun observeCallStateEvents(): Flow<CallStateEvent> = diagnostics.observeCallStateEvents()
-
-    @Deprecated("Use provider-neutral diagnostics; SimSlot exposes a device-specific slot identifier.")
-    suspend fun activeSimSlots(): List<SimSlot> = diagnostics.getActiveSimSlots()
-
-    @Deprecated("Use provider-neutral diagnostics; AudioRoute is an app-domain model.")
-    fun audioRoutes(): List<AudioRoute> = diagnostics.getAudioRoutes()
+    /** Telephony events expose opaque call handles; routing identifiers remain private to the SDK. */
+    fun observeCallEvents(): Flow<SdkCallEvent> = callEvents
     suspend fun deleteRecording(handle: SdkRecordingHandle): Boolean =
         callRecords.deleteRecording(handle.internalRecordingId())
 
@@ -176,18 +180,25 @@ class SimCallRecorderSdk @Inject internal constructor(
         coordinator.isAvailable(mode.toInternalRecordingMode(), profileProvider.snapshot())
     fun audioSourceLabel(mode: SdkRecordingMode): String = coordinator.audioSourceLabel(mode.toInternalRecordingMode())
 
-    @Deprecated("Legacy sample integration only; the stable provider SPI does not expose SIM-slot identifiers.")
+    /**
+     * Starts a recording for a call handle previously emitted by [observeCallEvents].
+     * Handles are process-local and are rejected as soon as the corresponding call is no longer
+     * OFFHOOK. SIM-slot routing remains private to the SDK.
+     */
     fun createStartRecordingIntent(
         mode: SdkRecordingMode,
-        simSlotIndex: Int,
-        callState: CallState,
+        callHandle: SdkCallHandle,
         participantConsentConfirmed: Boolean,
-    ): Intent = Intent(context, CallRecordingForegroundService::class.java)
-        .setAction(CallRecordingForegroundService.ACTION_START)
-        .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.toInternalRecordingMode().name)
-        .putExtra(CallRecordingForegroundService.EXTRA_CALL_STATE, callState.name)
-        .putExtra(CallRecordingForegroundService.EXTRA_SIM_SLOT_INDEX, simSlotIndex)
-        .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
+    ): Intent {
+        val internalSlotIndex = callHandleRegistry.activeInternalSlot(callHandle)
+            ?: throw IllegalStateException("The selected call is no longer active.")
+        return Intent(context, CallRecordingForegroundService::class.java)
+            .setAction(CallRecordingForegroundService.ACTION_START)
+            .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.toInternalRecordingMode().name)
+            .putExtra(CallRecordingForegroundService.EXTRA_CALL_STATE, CallState.OFFHOOK.name)
+            .putExtra(CallRecordingForegroundService.EXTRA_SIM_SLOT_INDEX, internalSlotIndex)
+            .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
+    }
 
     /**
      * Starts a registered third-party provider through the SDK-owned foreground recording service.
