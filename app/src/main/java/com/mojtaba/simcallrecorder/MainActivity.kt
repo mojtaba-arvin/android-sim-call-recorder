@@ -392,7 +392,11 @@ class MainActivity : ComponentActivity() {
                         onFilterChanged = ::refreshRecords,
                         onOpenRecord = { record ->
                             lifecycleScope.launch {
-                                val cached = verifiedRecordingCache.materialize(recorderSdk, record.summary)
+                                val summary = record.summary ?: run {
+                                    importedAudioStatus = "Recording metadata is unavailable."
+                                    return@launch
+                                }
+                                val cached = verifiedRecordingCache.materialize(recorderSdk, summary)
                                 if (cached != null) {
                                     selectedRecord = record.copy(cachedFile = cached)
                                     importedAudioStatus = null

@@ -81,6 +81,18 @@ class SdkPublicModelsTest {
     }
 
     @Test
+    fun recordingServiceStatusMapsPermissionRejectionsToTypedErrors() {
+        assertEquals(
+            SdkRecordingServiceState.ERROR,
+            "Automatic recording not armed · notification permission is required.".toSdkRecordingServiceState(),
+        )
+        assertEquals(
+            SdkRecordingServiceState.RECORDING,
+            "Recording active".toSdkRecordingServiceState(),
+        )
+    }
+
+    @Test
     fun recordingFilterRejectsAnEmptyOrReversedTimeRange() {
         try {
             SdkRecordingFilter(fromEpochMillis = 20, toEpochMillisExclusive = 20)

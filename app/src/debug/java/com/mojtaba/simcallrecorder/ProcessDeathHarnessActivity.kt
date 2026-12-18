@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingServiceState
 import com.mojtaba.simcallrecorder.sdk.testing.SdkDebugTestController
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingStatus
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingSummary
@@ -138,7 +139,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         check(String(promotedBytes, 0, 4, Charsets.US_ASCII) == "RIFF") {
             "Crash-window-2 preserved stream does not have a RIFF header."
         }
-        check(windowTwo.dataBytes > 0L && (windowTwo.durationMillis ?: 0L) > 0L) {
+        check(windowTwo.byteCount > 0L && (windowTwo.durationMillis ?: 0L) > 0L) {
             "Crash-window-2 recovered metadata does not describe the WAV payload."
         }
         val expectedDigest = windowTwo.sha256
@@ -170,7 +171,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
                 records.any {
                     it.startedAtEpochMillis == active.startedAtEpochMillis &&
                         it.status == SdkRecordingStatus.COMPLETED &&
-                        it.dataBytes > 0L
+                        it.byteCount > 0L
                 }
             }
         }
@@ -186,12 +187,12 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         ContextCompat.startForegroundService(
             this,
             sdk.createArmAutomaticRecordingIntent(
-                SdkSdkRecordingMode.SPEAKERPHONE_MIC,
+                SdkRecordingMode.SPEAKERPHONE_MIC,
                 participantConsentConfirmed = true,
             ),
         )
         val status = withTimeout(15_000) {
-            sdk.recordingStatus.first { it.contains("notification permission is required") }
+            sdk.recordingStatus.first { it == SdkRecordingServiceState.ERROR }
         }
         check(!sdk.automaticRecordingArmed.value) {
             "Automatic monitoring unexpectedly armed without POST_NOTIFICATIONS: $status"
@@ -220,7 +221,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         ContextCompat.startForegroundService(
             this,
             sdk.createArmAutomaticRecordingIntent(
-                SdkSdkRecordingMode.SPEAKERPHONE_MIC,
+                SdkRecordingMode.SPEAKERPHONE_MIC,
                 participantConsentConfirmed = true,
             ),
         )
