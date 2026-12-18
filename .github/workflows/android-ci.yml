@@ -282,13 +282,7 @@ jobs:
       - name: Verify standalone and Ghif Local APK identities and variant boundary
         run: bash scripts/verify-android-variant-matrix.sh
       - name: Build branded Ghif flavor from canonical immutable profile
-        run: |
-          python3 scripts/build_ghif_from_profile.py \
-            --repository mojtaba-arvin/ghif \
-            --commit 4eb74d58a70a7996153b8bffe8316c5f9430c0a7 \
-            --profile-path docs/white-label/brand-profile.json \\
-            --verify-reproducibility
-
+        run: python3 scripts/build_ghif_from_profile.py --repository mojtaba-arvin/ghif --commit 4eb74d58a70a7996153b8bffe8316c5f9430c0a7 --profile-path docs/white-label/brand-profile.json --verify-reproducibility
       - name: Verify core-only and optional Shizuku artifact isolation
         run: bash scripts/verify-shizuku-artifact-isolation.sh
 
