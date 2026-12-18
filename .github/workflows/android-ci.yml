@@ -177,6 +177,8 @@ jobs:
 
       - name: Test production APK signature verifier
         run: bash scripts/tests/test-apk-signature-verifier.sh
+      - name: Test standalone debug artifact verifier
+        run: python3 -m unittest discover -s scripts/tests -p 'test_install_standalone_artifact.py' -v
 
       - name: Verify production APK signing fails closed without secrets
         shell: bash
@@ -487,6 +489,55 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  standalone-artifact-smoke:
+    name: Install and launch uploaded standalone APK (API 24)
+    needs: [changes, verify]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXPECTED_REPOSITORY: ${{ github.repository }}
+      EXPECTED_SOURCE_SHA: ${{ github.sha }}
+      EXPECTED_RUN_ID: ${{ github.run_id }}
+      EXPECTED_RUN_ATTEMPT: ${{ github.run_attempt }}
+      EXPECTED_RUN_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+
+      - name: Download exact standalone debug APK artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: standalone-debug-apk-${{ github.sha }}
+          path: standalone-debug-artifact
+
+      - name: Verify artifact checksum and provenance
+        run: python3 scripts/ci/install_standalone_artifact.py --verify-only
+
+      - name: Enable KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Install and launch exact uploaded APK on API 24
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 24
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          disable-animations: true
+          script: python3 scripts/ci/install_standalone_artifact.py
+
   android16-permission-probe:
     name: Android 16 Shell call-audio permission probe
     needs: [changes]
@@ -551,7 +602,7 @@ jobs:
   required:
     name: Android CI / Required checks
     if: always()
-    needs: [changes, verify, instrumented, android16-permission-probe, commit-message]
+    needs: [changes, verify, instrumented, android16-permission-probe, commit-message, standalone-artifact-smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -564,7 +615,9 @@ jobs:
           AUDIO_CHANGED: ${{ needs.changes.outputs.audio }}
           ANDROID16_RESULT: ${{ needs.android16-permission-probe.result }}
           COMMIT_MESSAGE_RESULT: ${{ needs.commit-message.result }}
+          ARTIFACT_SMOKE_RESULT: ${{ needs.standalone-artifact-smoke.result }}
           EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
         shell: bash
         run: |
           set -euo pipefail
@@ -595,6 +648,13 @@ jobs:
           if [[ "$AUDIO_CHANGED" == "true" ]]; then
             [[ "$ANDROID16_RESULT" == "success" ]] || {
               echo "Android 16 Shell call-audio permission probe did not succeed: $ANDROID16_RESULT"
+              exit 1
+            }
+          fi
+
+          if [[ "$EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            [[ "$ARTIFACT_SMOKE_RESULT" == "success" ]] || {
+              echo "Standalone debug APK artifact install/launch smoke did not succeed: $ARTIFACT_SMOKE_RESULT"
               exit 1
             }
           fi
