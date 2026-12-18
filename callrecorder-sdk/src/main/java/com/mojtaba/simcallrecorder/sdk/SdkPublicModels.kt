@@ -152,17 +152,17 @@ internal fun CallState.toSdkCallState(): SdkCallState = when (this) {
 }
 
 internal fun String.toSdkRecordingServiceState(): SdkRecordingServiceState = when {
+    contains("failed", ignoreCase = true) || contains("could not", ignoreCase = true) ||
+        contains("refused", ignoreCase = true) || contains("cannot", ignoreCase = true) ||
+        contains("not armed", ignoreCase = true) || contains("required", ignoreCase = true) ||
+        contains("not finalized", ignoreCase = true) ->
+        SdkRecordingServiceState.ERROR
     contains("recording active", ignoreCase = true) -> SdkRecordingServiceState.RECORDING
     contains("starting", ignoreCase = true) -> SdkRecordingServiceState.STARTING
     contains("finalizing", ignoreCase = true) -> SdkRecordingServiceState.FINALIZING
     contains("cancelling", ignoreCase = true) -> SdkRecordingServiceState.CANCELLING
     contains("armed", ignoreCase = true) || contains("waiting for a SIM call", ignoreCase = true) ->
         SdkRecordingServiceState.MONITORING_ARMED
-    contains("failed", ignoreCase = true) || contains("could not", ignoreCase = true) ||
-        contains("refused", ignoreCase = true) || contains("cannot", ignoreCase = true) ||
-        contains("not armed", ignoreCase = true) || contains("required", ignoreCase = true) ||
-        contains("not finalized", ignoreCase = true) ->
-        SdkRecordingServiceState.ERROR
     contains("saved", ignoreCase = true) || contains("stopped", ignoreCase = true) ||
         contains("disabled", ignoreCase = true) || contains("cancelled", ignoreCase = true) ||
         contains("call ended", ignoreCase = true) || equals("idle", ignoreCase = true) ->

@@ -185,18 +185,28 @@ class SimCallRecorderSdk @Inject internal constructor(
      * Handles are process-local and are rejected as soon as the corresponding call is no longer
      * OFFHOOK. SIM-slot routing remains private to the SDK.
      */
+    /**
+     * Starts a call-associated recording when [callHandle] is supplied. Acoustic microphone
+     * capture may also be started manually without a live call handle; all other modes require
+     * an active opaque call handle.
+     */
     fun createStartRecordingIntent(
         mode: SdkRecordingMode,
-        callHandle: SdkCallHandle,
+        callHandle: SdkCallHandle? = null,
         participantConsentConfirmed: Boolean,
     ): Intent {
-        val internalSlotIndex = callHandleRegistry.activeInternalSlot(callHandle)
-            ?: throw IllegalStateException("The selected call is no longer active.")
+        val internalSlotIndex = callHandle?.let(callHandleRegistry::activeInternalSlot)
+        if (callHandle != null && internalSlotIndex == null) {
+            throw IllegalStateException("The selected call is no longer active.")
+        }
+        if (internalSlotIndex == null && mode != SdkRecordingMode.SPEAKERPHONE_MIC) {
+            throw IllegalStateException("This recording mode requires an active call handle.")
+        }
         return Intent(context, CallRecordingForegroundService::class.java)
             .setAction(CallRecordingForegroundService.ACTION_START)
             .putExtra(CallRecordingForegroundService.EXTRA_RECORDING_MODE, mode.toInternalRecordingMode().name)
             .putExtra(CallRecordingForegroundService.EXTRA_CALL_STATE, CallState.OFFHOOK.name)
-            .putExtra(CallRecordingForegroundService.EXTRA_SIM_SLOT_INDEX, internalSlotIndex)
+            .putExtra(CallRecordingForegroundService.EXTRA_SIM_SLOT_INDEX, internalSlotIndex ?: -1)
             .putExtra(CallRecordingForegroundService.EXTRA_PARTICIPANT_CONSENT, participantConsentConfirmed)
     }
 
