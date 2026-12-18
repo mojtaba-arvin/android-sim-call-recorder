@@ -71,13 +71,18 @@ class RecorderHostActivity : ComponentActivity() {
 }
 ```
 
-The facade exposes SDK-owned recording-mode, recording-status and audio-source values; privacy-safe recording summaries; SIM-slot-free call events; permission helpers; and service-intent factories. Shizuku connection and authorization controls are provided only by `ShizukuProviderControl` from the optional artifact; the core facade does not expose Shizuku-specific control methods. Legacy SIM-slot, recording DTO, and settings methods remain deprecated solely for the sample host's ongoing migration and must not be used by new integrations.
+The facade exposes SDK-owned recording-mode, recording-status and audio-source values; privacy-safe recording summaries; typed recorder settings; SIM-slot-free call events; permission helpers; and service-intent factories. Shizuku connection and authorization controls are provided only by `ShizukuProviderControl` from the optional artifact; the core facade does not expose Shizuku-specific control methods. Legacy SIM-slot, recording DTO, and settings methods remain deprecated solely for the sample host's ongoing migration and must not be used by new integrations.
 
 ```kotlin
 val sdk = EntryPointAccessors.fromApplication(
     applicationContext,
     SimCallRecorderSdkEntryPoint::class.java,
 ).simCallRecorderSdk()
+
+val settings: StateFlow<SdkRecorderSettings> = sdk.sdkSettings
+lifecycleScope.launch {
+    sdk.updateRecordingMode(SdkRecordingMode.PRIVILEGED_CALL_AUDIO)
+}
 ```
 
 The sample app's instrumentation test exercises this public entry point against the real application Hilt graph.
