@@ -18,7 +18,7 @@ This debug build is for development and controlled testing only. It is not a sig
 
 ## Download the latest eligible debug tester artifact
 
-After a successful push to `main`, open the repository's **Actions** tab, select the successful **Android CI** run for the current main commit, and download the artifact named `standalone-debug-apk-<commit-sha>`. The ZIP contains:
+After a successful push to `main`, open the repository's **Actions** tab, select the successful **Android CI** run for the current main commit, and download the artifact named `standalone-debug-apk-<commit-sha>-attempt-<run-attempt>`. The ZIP contains:
 
 - `app-standalone-debug.apk` — the standalone debug build;
 - `provenance.json` — repository, exact source commit, workflow run/attempt, build time, variant, application ID, version and APK SHA-256;
@@ -27,7 +27,7 @@ After a successful push to `main`, open the repository's **Actions** tab, select
 Verify the checksum before installation:
 
 ```bash
-unzip standalone-debug-apk-<commit-sha>.zip -d standalone-debug-apk
+unzip standalone-debug-apk-<commit-sha>-attempt-<run-attempt>.zip -d standalone-debug-apk
 cd standalone-debug-apk
 sha256sum --check SHA256SUMS.txt
 adb install -r app-standalone-debug.apk
