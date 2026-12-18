@@ -69,6 +69,7 @@ class GhifProvenanceTests(unittest.TestCase):
             "apk_path": self.apk,
             "output_metadata_path": self.metadata,
             "toolchain": {"agp": "9.5.3", "gradle": "9.6.0", "jdkMajor": "21", "kotlin": "2.5.0"},
+            "capability_catalog_bytes": b'{"schemaVersion":"android.capability-catalog/v1"}',
         }
         self.package_metadata = {
             "applicationId": "com.example.ghif",
@@ -92,6 +93,10 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual(manifest["androidSource"]["commit"], "a" * 40)
         self.assertEqual(manifest["ghifSource"]["commit"], "b" * 40)
         self.assertEqual(manifest["ghifSource"]["profileSha256"], hashlib.sha256(self.profile_bytes).hexdigest())
+        self.assertEqual(
+            manifest["capabilityCatalog"]["sha256"],
+            hashlib.sha256(self.arguments["capability_catalog_bytes"]).hexdigest(),
+        )
         self.assertEqual(manifest["apk"]["sha256"], hashlib.sha256(self.apk.read_bytes()).hexdigest())
         self.assertEqual(manifest["capabilities"]["telemetry"]["runtimeEnabled"], False)
         self.assertEqual(manifest["capabilities"]["telemetry"]["packaged"], True)
