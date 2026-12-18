@@ -28,18 +28,22 @@ surface to the current SDK-owned contracts.
 
 ## Baseline update procedure
 
-The Android CI workflow generates candidate ABI dumps only on the dedicated public-contract migration
-PR. It uploads both generated files and emits their contents for review. After reviewing the diff:
+The committed Release ABI files are authoritative and are checked on every Android CI run. CI must
+never overwrite a committed baseline before checking it.
 
-1. Commit the generated core and optional Shizuku `.api` files.
-2. Run both `releaseApiCheck` tasks on the exact candidate SHA.
-3. Verify that the negative-drift probes fail when an unapproved public symbol is appended.
-4. Run `scripts/verify_sdk_public_api.py` to enforce package ownership and inventory completeness.
-5. Keep API changes, migration notes and consumer-fixture changes in the same reviewed PR.
+For an intentional public API change:
 
-For an intentional public API change after this migration, regenerate only the affected module baseline
-with its `releaseApiDump` task, inspect the diff, and commit it with the code change. Never update a
-baseline merely to silence a check.
+1. Run the affected module's `releaseApiDump` task against the exact candidate SHA.
+2. Review the complete generated diff and verify that it contains only the owning SDK package.
+3. Commit the generated core and/or optional Shizuku `.api` file in the same PR as the API change.
+4. Run both affected `releaseApiCheck` tasks on the exact candidate SHA.
+5. Verify that the negative-drift probes fail when an unapproved public symbol is appended.
+6. Run `scripts/verify_sdk_public_api.py` to enforce package ownership and inventory completeness.
+7. Update migration notes and consumer-fixture coverage in the same reviewed change.
+
+For a core-only change, do not modify the optional Shizuku baseline. For an optional-provider change,
+update only the optional baseline unless the core contract also changes. Never regenerate a baseline
+merely to silence a check or accept a generated diff without reviewing every changed signature.
 
 ## Verification boundary
 
