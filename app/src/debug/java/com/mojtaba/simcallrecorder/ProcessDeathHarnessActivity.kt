@@ -13,7 +13,6 @@ import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdkEntryPoint
 import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
