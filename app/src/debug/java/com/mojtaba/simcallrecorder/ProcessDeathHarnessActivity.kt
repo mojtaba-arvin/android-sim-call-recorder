@@ -201,6 +201,17 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         finish()
     }
 
+@android.annotation.SuppressLint("NewApi")
+    private fun captureFileSnapshot(): Set<String> = filesDir.walkTopDown()
+        .filter { file ->
+            file.isFile && (
+                file.extension == "wav" ||
+                    file.name.endsWith(".wav.part") ||
+                    file.name.endsWith(".wav.sha256")
+                )
+        }
+        .map { it.relativeTo(filesDir).path }
+        .toSet()
     private suspend fun startAutomaticCapture(): SdkRecordingSummary {
         SecureRecordingStateStore(this).apply {
             setConsent(SdkRecordingMode.SPEAKERPHONE_MIC, true)

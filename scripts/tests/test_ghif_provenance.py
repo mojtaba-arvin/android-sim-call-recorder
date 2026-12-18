@@ -69,6 +69,7 @@ class GhifProvenanceTests(unittest.TestCase):
             "apk_path": self.apk,
             "output_metadata_path": self.metadata,
             "toolchain": {"agp": "9.5.3", "gradle": "9.6.0", "jdkMajor": "21", "kotlin": "2.5.0"},
+            "capability_catalog_bytes": b'{"schemaVersion":"android.capability-catalog/v1"}',
         }
         self.package_metadata = {
             "applicationId": "com.example.ghif",
@@ -92,10 +93,15 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual(manifest["androidSource"]["commit"], "a" * 40)
         self.assertEqual(manifest["ghifSource"]["commit"], "b" * 40)
         self.assertEqual(manifest["ghifSource"]["profileSha256"], hashlib.sha256(self.profile_bytes).hexdigest())
+        self.assertEqual(
+            manifest["capabilityCatalog"]["sha256"],
+            hashlib.sha256(self.arguments["capability_catalog_bytes"]).hexdigest(),
+        )
         self.assertEqual(manifest["apk"]["sha256"], hashlib.sha256(self.apk.read_bytes()).hexdigest())
+        self.assertEqual(manifest["capabilities"]["coreRecording"]["runtimeEnabled"], "consent-permission-and-provider-gated")
         self.assertEqual(manifest["capabilities"]["telemetry"]["runtimeEnabled"], False)
         self.assertEqual(manifest["capabilities"]["telemetry"]["packaged"], True)
-        self.assertEqual(manifest["capabilities"]["push"]["packaged"], True)
+        self.assertEqual(manifest["capabilities"]["push"]["packaged"], False)
         self.assertEqual(manifest["capabilities"]["push"]["runtimeEnabled"], False)
         self.assertEqual(manifest["capabilities"]["remoteVault"]["packaged"], False)
         self.assertNotIn(str(self.root), json.dumps(manifest))
@@ -195,6 +201,25 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual((output / self.apk.name).read_bytes(), self.apk.read_bytes())
         self.assertEqual(json.loads((output / "provenance.json").read_text())["apk"], manifest["apk"])
         self.assertIn(manifest["apk"]["sha256"], (output / "SHA256SUMS.txt").read_text())
+
+    def test_artifact_bundle_rejects_tampered_apk_and_checksum(self) -> None:
+        manifest = provenance.build_manifest(**self.arguments)
+        output = provenance.write_artifacts(self.root, self.apk, manifest)
+        bundled_apk = output / self.apk.name
+        bundled_apk.write_bytes(b"tampered APK")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "does not match"):
+            provenance.verify_artifact_bundle(output)
+        bundled_apk.write_bytes(self.apk.read_bytes())
+        (output / "SHA256SUMS.txt").write_text("0" * 64 + "  " + self.apk.name + "\\n", encoding="ascii")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "checksum file"):
+            provenance.verify_artifact_bundle(output)
+
+    def test_artifact_bundle_rejects_missing_or_tampered_manifest(self) -> None:
+        manifest = provenance.build_manifest(**self.arguments)
+        output = provenance.write_artifacts(self.root, self.apk, manifest)
+        (output / "provenance.json").unlink()
+        with self.assertRaisesRegex(provenance.ProvenanceError, "manifest is missing"):
+            provenance.verify_artifact_bundle(output)
 
 
 if __name__ == "__main__":

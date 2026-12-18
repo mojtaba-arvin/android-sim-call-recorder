@@ -97,9 +97,34 @@ if [[ "$API_LEVEL" -ge 33 ]]; then
   adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS
   adb shell appops set "$PACKAGE" POST_NOTIFICATION allow || true
 fi
+wait_for_fgs_denial() {
+  local attempt
+  local output
+  for attempt in $(seq 1 120); do
+    output="$(adb logcat -d -s "${LOG_TAGS[@]}")"
+    if grep -Fq "FGS_START_DENIED_BY_PLATFORM" <<< "$output"; then
+      echo "Observed: FGS_START_DENIED_BY_PLATFORM"
+      return 0
+    fi
+    if grep -Eq "FGS_START_ALLOWED_UNEXPECTEDLY|FGS_START_DENIAL_SIDE_EFFECT" <<< "$output"; then
+      echo "Background FGS start was unexpectedly allowed or caused side effects." >&2
+      printf '%s\\n' "$output" >&2
+      return 1
+    fi
+    sleep 1
+  done
+  echo "Timed out waiting for a background FGS denial result." >&2
+  adb logcat -d -s "${LOG_TAGS[@]}" >&2
+  return 1
+}
+
 if [[ "$API_LEVEL" -ge 31 ]]; then
-  adb shell am start -W -n "$COMPONENT" -a "com.mojtaba.simcallrecorder.debug.TEST_BACKGROUND_FGS_DENIAL"
-  wait_for_marker "FGS_START_DENIED_BY_PLATFORM"
+  # The notification-gate Activity has finished. Wait out the recent-activity exemption,
+  # then send a shell-protected broadcast so the receiver is started in the background.
+  sleep 12
+  adb shell am broadcast -n "$PACKAGE/.ProcessDeathHarnessReceiver" \
+    -a "com.mojtaba.simcallrecorder.debug.TEST_BACKGROUND_FGS_DENIAL"
+  wait_for_fgs_denial
 fi
 
 summary="Real process-death recovery, both crash windows, and recovery/new-capture ordering passed."

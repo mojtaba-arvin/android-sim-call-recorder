@@ -64,6 +64,16 @@ class SimCallRecorderSdkIntegrationTest {
 
         assertTrue(activity.exported)
         org.junit.Assert.assertEquals(Manifest.permission.DUMP, activity.permission)
+
+        val receiver = context.packageManager.getReceiverInfo(
+            android.content.ComponentName(
+                context,
+                ProcessDeathHarnessReceiver::class.java,
+            ),
+            0,
+        )
+        assertTrue(receiver.exported)
+        org.junit.Assert.assertEquals(Manifest.permission.DUMP, receiver.permission)
     }
 
     @Test

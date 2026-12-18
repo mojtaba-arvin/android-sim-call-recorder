@@ -81,6 +81,7 @@ private const val STATE_EXPORT_DURATION = "pending_audio_export_duration"
 private const val STATE_EXPORT_NAME = "pending_audio_export_name"
 
 @AndroidEntryPoint
+@androidx.media3.common.util.UnstableApi
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var recorderSdk: SimCallRecorderSdk

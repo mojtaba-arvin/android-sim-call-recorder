@@ -27,6 +27,7 @@ import zipfile
 from pathlib import Path
 
 import ghif_provenance
+from android_capability_catalog import CapabilityCatalogError, load_capability_catalog
 
 
 STANDALONE_APPLICATION_ID = "com.mojtaba.simcallrecorder"
@@ -546,6 +547,31 @@ def gradle_command(repository_root: Path, properties: dict[str, str]) -> list[st
     return command
 
 
+def verify_reproducible_apk(
+    command: list[str],
+    repository_root: Path,
+    apk_path: Path,
+) -> str:
+    if not apk_path.is_file() or apk_path.stat().st_size == 0:
+        raise ProfileError("The first Ghif build did not produce a non-empty APK for reproducibility verification.")
+    first_digest = hashlib.sha256(apk_path.read_bytes()).hexdigest()
+    repeated_command = [*command, "--rerun-tasks"]
+    print("Repeating the exact pinned Ghif build inputs to verify APK reproducibility.")
+    repeated = subprocess.run(repeated_command, cwd=repository_root, check=False)
+    if repeated.returncode != 0:
+        raise ProfileError(f"The repeated Ghif build failed with exit code {repeated.returncode}.")
+    if not apk_path.is_file() or apk_path.stat().st_size == 0:
+        raise ProfileError("The repeated Ghif build did not produce a non-empty APK.")
+    second_digest = hashlib.sha256(apk_path.read_bytes()).hexdigest()
+    if not hmac.compare_digest(first_digest, second_digest):
+        raise ProfileError(
+            "GHIF_APK_NON_REPRODUCIBLE: identical pinned inputs produced different APK SHA-256 values "
+            f"({first_digest} versus {second_digest})."
+        )
+    print(f"Verified byte-identical repeated Ghif APK builds: {first_digest}.")
+    return first_digest
+
+
 def emit_ghif_provenance(
     repository_root: Path,
     ghif_repository: str,
@@ -554,6 +580,7 @@ def emit_ghif_provenance(
     profile_bytes: bytes,
     profile: dict,
     archive_bytes: bytes,
+    capability_catalog_bytes: bytes,
 ) -> Path:
     source_commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -575,6 +602,7 @@ def emit_ghif_provenance(
         apk_path=apk_path,
         output_metadata_path=output_metadata_path,
         toolchain=ghif_provenance.read_toolchain(repository_root),
+        capability_catalog_bytes=capability_catalog_bytes,
     )
     output = ghif_provenance.write_artifacts(repository_root, apk_path, manifest)
     print(
@@ -591,6 +619,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repository", required=True, help="Public Ghif repository in owner/name form.")
     parser.add_argument("--commit", required=True, help="Full immutable 40-character Git commit SHA.")
     parser.add_argument("--profile-path", required=True, help="Repository-relative JSON profile path at that commit.")
+    parser.add_argument(
+        "--verify-reproducibility",
+        action="store_true",
+        help="Repeat the exact pinned build and require a byte-identical APK SHA-256.",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -613,6 +646,15 @@ def main(argv: list[str] | None = None) -> int:
         )
 
         repository_root = Path(__file__).resolve().parents[1]
+        catalog, catalog_bytes = load_capability_catalog(
+            repository_root / "config/android-capability-matrix.json",
+            profile,
+        )
+        print(
+            f"Validated Android capability catalog {catalog['schemaVersion']} "
+            f"({len(catalog['capabilities'])} capabilities; "
+            f"{len(catalog['variantMatrix'])} variants)."
+        )
         build_root = repository_root / "build"
         build_root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="ghif-brand-profile-", dir=build_root) as temporary:
@@ -636,6 +678,12 @@ def main(argv: list[str] | None = None) -> int:
             result = subprocess.run(command, cwd=repository_root, check=False)
             if result.returncode != 0:
                 return result.returncode
+            if args.verify_reproducibility:
+                verify_reproducible_apk(
+                    command,
+                    repository_root,
+                    repository_root / "app/build/outputs/apk/ghif/debug/app-ghif-debug.apk",
+                )
             emit_ghif_provenance(
                 repository_root,
                 repository,
@@ -644,8 +692,12 @@ def main(argv: list[str] | None = None) -> int:
                 profile_bytes,
                 profile,
                 archive_bytes,
+                catalog_bytes,
             )
             return 0
+    except CapabilityCatalogError as exc:
+        print(f"GHIF_CAPABILITY_CATALOG_INVALID: {exc}", file=sys.stderr)
+        return 2
     except ghif_provenance.ProvenanceError as exc:
         print(f"GHIF_PROVENANCE_INVALID: {exc}", file=sys.stderr)
         return 2
