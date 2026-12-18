@@ -46,8 +46,9 @@ class SimCallRecorderSdkIntegrationTest {
         assertNotNull(sdk.automaticRecordingArmed.value)
         assertNotNull(sdk.audioInputDiagnostics.value)
         assertNotNull(sdk.captureProviderRegistry)
-        assertNotNull(sdk.recordedItems.value)
-        assertNotNull(sdk.callStates.value)
+        assertNotNull(sdk.recordingSummaries.value)
+        assertNotNull(sdk.observeLibraryRecordings())
+        assertNotNull(sdk.observeCallEvents())
     }
     @Test
     fun debugProcessDeathHarnessRequiresShellDumpPermission() {
