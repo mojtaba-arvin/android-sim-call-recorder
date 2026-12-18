@@ -16,13 +16,13 @@ The machine-readable traceability source is [`config/host-integration-test-matri
 | Process-death recovery | Robolectric + emulator shell crash harness | Covered |
 | Playback/export/import/delete | Compose instrumentation + JVM tests | Covered |
 | Standalone offline/dependency boundary | Build/dependency contract tests | Covered |
-| Background-restricted foreground-service start denial | Android instrumentation | Gap |
-| Notification permission denial during actual service start | Android instrumentation API 33+ | Gap |
+| Background-restricted foreground-service start denial | API 31+ emulator shell harness | Covered |
+| Notification permission denial during automatic-monitoring start | API 33+ emulator shell harness | Covered |
 
 ## Interpretation
 
 - A passing instrumentation test validates the Android framework behavior exercised on the listed emulator API, not physical cellular audio.
 - The OFFHOOK events in lifecycle tests are synthetic and captured PCM is from the emulator microphone.
 - Shizuku binder-death tests use a deterministic fake/transport boundary; they do not prove every OEM/Shizuku server combination.
-- The two gap rows are intentionally explicit. Do not close #333 or call the host integration suite complete until both fail-closed tests are added and pass on their supported API lanes.
+- The debug emulator shell harness explicitly exercises notification-permission denial on API 33+ and background foreground-service denial on API 31+. CI's API 35 lane covers both gates; API 24/26 lanes skip them by platform condition.
 - Physical handset/modem/OEM two-sided call-audio validation remains a separate hardware acceptance activity, not a software CI requirement.
