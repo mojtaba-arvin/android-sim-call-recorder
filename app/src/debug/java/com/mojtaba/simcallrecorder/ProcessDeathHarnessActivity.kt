@@ -190,8 +190,18 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         check(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             "Background FGS denial requires Android 12 or newer."
         }
-        moveTaskToBack(true)
-        delay(2_000)
+        check(moveTaskToBack(true)) {
+            "The process-death harness task could not be moved to the background."
+        }
+        // Android grants a short foreground-transition exemption to some FGS starts.
+        // Wait beyond that window and verify the Activity lifecycle is actually stopped
+        // before attempting the background-only start.
+        withTimeout(20_000) {
+            while (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+                delay(100)
+            }
+        }
+        delay(12_000)
         val armIntent = sdk.createArmAutomaticRecordingIntent(
             SdkRecordingMode.SPEAKERPHONE_MIC,
             participantConsentConfirmed = true,
@@ -203,7 +213,7 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         SecureRecordingStateStore(this).setArmRequested(true)
         val denialReason = try {
             ContextCompat.startForegroundService(this, armIntent)
-            withTimeout(15_000) {
+            withTimeout(20_000) {
                 sdk.recordingStatus.first {
                     it.contains("could not start") || it.contains("not armed") ||
                         it.contains("not allowed") || it.contains("permission is required")
