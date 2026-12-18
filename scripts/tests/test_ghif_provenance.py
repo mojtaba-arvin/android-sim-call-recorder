@@ -101,8 +101,8 @@ class GhifProvenanceTests(unittest.TestCase):
 
     def test_aapt_badging_parser_extracts_package_label_and_version(self) -> None:
         parsed = provenance.parse_aapt_badging(
-            "package: name='com.example.ghif' versionCode='12' versionName='0.1.0-test'\\n"
-            "application-label:'Ghif Test'\\n"
+            "package: name='com.example.ghif' versionCode='12' versionName='0.1.0-test'\n"
+            "application-label:'Ghif Test'\n"
         )
         self.assertEqual(parsed, self.package_metadata)
 
