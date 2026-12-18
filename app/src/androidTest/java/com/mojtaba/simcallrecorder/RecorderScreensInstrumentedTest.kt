@@ -70,8 +70,10 @@ class RecorderScreensInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("Fallback reason").assertIsDisplayed()
-        composeRule.onNodeWithText("Shizuku unavailable: user service is not connected.").assertIsDisplayed()
+        composeRule.onNodeWithText("Fallback reason").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Shizuku unavailable: user service is not connected.")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
