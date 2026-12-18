@@ -76,8 +76,8 @@ fun RecorderRootScreen(
     ghifAccountContent: (@Composable () -> Unit)? = null,
     onFilterChanged: (SdkRecordingFilter) -> Unit,
     onOpenRecord: (HostRecording) -> Unit,
-    onDeleteRecord: (CallRecord) -> Unit,
-    onExportRecord: (CallRecord) -> Unit = {},
+    onDeleteRecord: (HostRecording) -> Unit,
+    onExportRecord: (HostRecording) -> Unit = {},
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
     onRequestMicrophonePermission: () -> Unit,
@@ -229,11 +229,11 @@ fun RecorderRootScreen(
 
 @Composable
 fun RecordingsListScreen(
-    records: List<CallRecord>,
+    records: List<HostRecording>,
     status: String? = null,
-    onFilterChanged: (CallRecordFilter) -> Unit,
-    onOpenRecord: (CallRecord) -> Unit,
-    onExport: (CallRecord) -> Unit = {},
+    onFilterChanged: (SdkRecordingFilter) -> Unit,
+    onOpenRecord: (HostRecording) -> Unit,
+    onExport: (HostRecording) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
@@ -348,7 +348,7 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
 
 @Composable
 fun RecordingPlayerScreen(
-    record: CallRecord,
+    record: HostRecording,
     onBack: () -> Unit,
     onDelete: () -> Unit,
     onExport: () -> Unit = {},
@@ -541,7 +541,7 @@ fun RecordingPlayerScreen(
 
 @Composable
 fun RecorderSettingsScreen(
-    settings: RecorderSettings,
+    settings: SdkRecorderSettings,
     captureStrategySnapshot: CaptureStrategySnapshot,
     onStorageLimitChanged: (Int) -> Unit,
     onRecordingModeChanged: (SdkRecordingMode) -> Unit,
@@ -609,7 +609,7 @@ fun RecorderSettingsScreen(
                         selected = settings.recordingMode == option.mode,
                         enabled = option.available,
                         onClick = { onRecordingModeChanged(option.mode) },
-                        label = { Text(if (settings.recordingMode.toSdkRecordingMode() == option.mode) "Selected" else "Select strategy") },
+                        label = { Text(if (settings.recordingMode == option.mode) "Selected" else "Select strategy") },
                         modifier = Modifier.testTag("capture-mode-${option.mode.name.lowercase()}"),
                     )
                 }
@@ -697,7 +697,7 @@ private fun formatDuration(durationMillis: Long): String {
 
 
 @Composable
-private fun RecordingQualityDetails(record: CallRecord) {
+private fun RecordingQualityDetails(record: HostRecording) {
     HorizontalDivider()
     Text("Audio quality", style = MaterialTheme.typography.titleLarge)
     recordingQualitySummary(record).forEach { line ->
