@@ -1,19 +1,8 @@
 package com.mojtaba.simcallrecorder.ui
 
 import com.mojtaba.simcallrecorder.HostRecording
-import com.mojtaba.simcallrecorder.domain.model.CallRecord
 
 /** Signal-level metadata only; these values do not establish speech or two-way call audio. */
-internal fun recordingQualitySummary(record: CallRecord): List<String> = recordingQualitySummary(
-    isSilent = record.isSilent,
-    dataBytes = record.dataBytes,
-    sampleRate = record.sampleRate,
-    channelCount = record.channelCount,
-    peakSample = record.peakSample,
-    rmsSample = record.rmsSample,
-    captureDiagnostics = record.captureDiagnostics,
-)
-
 internal fun recordingQualitySummary(record: HostRecording): List<String> = recordingQualitySummary(
     isSilent = record.isSilent,
     dataBytes = record.dataBytes,
@@ -24,14 +13,14 @@ internal fun recordingQualitySummary(record: HostRecording): List<String> = reco
     captureDiagnostics = null,
 )
 
-private fun recordingQualitySummary(
+internal fun recordingQualitySummary(
     isSilent: Boolean?,
     dataBytes: Long,
     sampleRate: Int,
     channelCount: Int,
     peakSample: Int,
     rmsSample: Int,
-    captureDiagnostics: String?,
+    captureDiagnostics: String? = null,
 ): List<String> {
     val signal = when (isSilent) {
         true -> "Digital silence detected"
