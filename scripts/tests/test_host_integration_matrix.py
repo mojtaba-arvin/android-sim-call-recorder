@@ -57,5 +57,7 @@ class HostIntegrationMatrixTests(unittest.TestCase):
         self.assertLess(timeout_catch, illegal_state_catch)
         self.assertIn("Background FGS denial was not surfaced", activity[timeout_catch:illegal_state_catch])
         self.assertIn("Automatic monitoring unexpectedly remained armed", activity)
+        self.assertIn("A recording row was created despite background FGS denial", activity)
+        self.assertIn("A recording WAV, part file, or digest sidecar was created despite background FGS denial", activity)
 if __name__ == "__main__":
     unittest.main(verbosity=2)
