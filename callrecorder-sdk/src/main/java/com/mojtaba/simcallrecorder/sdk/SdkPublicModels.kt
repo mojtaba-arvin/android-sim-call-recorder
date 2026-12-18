@@ -25,13 +25,6 @@ data class SdkRecordingFilter(
 }
 
 /**
- * Privacy-safe recording metadata exposed to independent SDK consumers.
- *
- * Phone numbers, SIM-slot identifiers, private filesystem paths, raw diagnostics and call content
- * are deliberately excluded. A non-null SHA-256 identifies verified finalized bytes; it does not
- * establish that both call participants are intelligible.
- */
-/**
  * Opaque SDK-owned reference to a locally stored recording.
  *
  * The backing database identifier is never exposed through this public value or its string form.
@@ -44,6 +37,13 @@ class SdkRecordingHandle internal constructor(private val opaqueValue: String) {
     override fun toString(): String = "SdkRecordingHandle"
 }
 
+/**
+ * Privacy-safe recording metadata exposed to independent SDK consumers.
+ *
+ * Phone numbers, SIM-slot identifiers, private filesystem paths, raw diagnostics and call content
+ * are deliberately excluded. A non-null SHA-256 identifies verified finalized bytes; it does not
+ * establish that both call participants are intelligible.
+ */
 data class SdkRecordingSummary(
     val handle: SdkRecordingHandle,
     val startedAtEpochMillis: Long,
