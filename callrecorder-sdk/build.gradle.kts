@@ -60,9 +60,8 @@ androidBcvBridge {
 }
 
 // BCV's AGP 9 bridge consumes the whole module and does not expose package filters.
-// Filter its generated dump before either releaseApiCheck compares it or releaseApiDump
-// copies it into the committed baseline. Keep the public facade and the legacy DTOs it
-// still exposes; never freeze app, DI, data, or recording implementation classes.
+// Freeze only the SDK-owned public contract. App-domain models, legacy persistence DTOs,
+// DI, data, and recording implementation classes are not part of the public ABI.
 val generatedReleaseAbiFile = layout.buildDirectory.file("bcv/${project.name}.api")
 tasks.matching { it.name == "releaseApiBuild" }.configureEach {
     doLast {
@@ -70,8 +69,8 @@ tasks.matching { it.name == "releaseApiBuild" }.configureEach {
         val blocks = generated.readText().trim().split(Regex("\\n\\s*\\n"))
         val filtered = blocks.filter { block ->
             val header = block.lineSequence().firstOrNull().orEmpty()
-            val inScope = header.contains("com/mojtaba/simcallrecorder/sdk/") ||
-                header.contains("com/mojtaba/simcallrecorder/domain/model/")
+            val inScope = header.contains("com/mojtaba/simcallrecorder/sdk/") &&
+                !header.contains("com/mojtaba/simcallrecorder/sdk/shizuku/")
             val generatedBinding = listOf(
                 "_Factory",
                 "_MembersInjector",

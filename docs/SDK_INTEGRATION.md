@@ -60,7 +60,7 @@ audio behavior.
 
 ## Public facade
 
-See the [SDK API and ABI compatibility policy](SDK_API_COMPATIBILITY.md) for the generated compatibility boundary, legacy DTO status, privacy constraints, and baseline update procedure.
+See the [SDK API and ABI compatibility policy](SDK_API_COMPATIBILITY.md), [public API inventory](SDK_PUBLIC_API_INVENTORY.md), and [migration guide](SDK_PUBLIC_API_MIGRATION.md) for the exported contracts, privacy boundary, and baseline update procedure.
 
 Inject `SimCallRecorderSdk` from the host Hilt graph. For integration code that does not use field injection, the SDK publishes `SimCallRecorderSdkEntryPoint` from its library module; this is the supported Hilt entry point and avoids recreating an app-local entry point:
 
@@ -71,7 +71,7 @@ class RecorderHostActivity : ComponentActivity() {
 }
 ```
 
-The facade exposes SDK-owned recording-mode, recording-status and audio-source values; privacy-safe recording summaries; typed recorder settings; SIM-slot-free call events; permission helpers; and service-intent factories. Shizuku connection and authorization controls are provided only by `ShizukuProviderControl` from the optional artifact; the core facade does not expose Shizuku-specific control methods. Legacy SIM-slot, recording DTO, and settings methods remain deprecated solely for the sample host's ongoing migration and must not be used by new integrations.
+The facade exposes SDK-owned recording-mode, recording-status and audio-source values; privacy-safe recording summaries; typed recorder settings; SIM-slot-free call events; permission helpers; and service-intent factories. Shizuku connection and authorization controls are provided only by `ShizukuProviderControl` from the optional artifact; the core facade does not expose Shizuku-specific control methods. Legacy SIM-slot and app-domain DTO methods are not part of the supported public contract. Use opaque call handles, SDK-owned recording summaries/settings, and the explicit migration guide; no compatibility adapters are promised before 1.0.
 
 ```kotlin
 val sdk = EntryPointAccessors.fromApplication(
@@ -172,6 +172,10 @@ The SDK stores no phone number or SIM subscription identifier in new recording r
 
 For public API compatibility and release-tag semantics, see [SDK API and versioning policy](SDK_API_VERSIONING.md).
 
+
+## Call-associated and manual recording intents
+
+For call-associated capture, collect `observeCallEvents()` and pass the event's opaque handle while it is still OFFHOOK. SIM-slot indexes are never accepted by the public facade. Manual acoustic microphone capture may omit a call handle; privileged call-audio modes reject a missing or expired handle. The SDK exposes only typed `SdkRecordingServiceState` values; notification text and raw service diagnostics remain private.
 
 ## External consumer smoke test
 
