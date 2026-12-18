@@ -20,8 +20,10 @@ grep -Fq "application-label:'SIM Call Recorder'" <<< "$standalone_badging"
 grep -Fq "package: name='com.mojtaba.simcallrecorder.ghiflocal'" <<< "$local_badging"
 grep -Fq "application-label:'Ghif Local'" <<< "$local_badging"
 
-if ./gradlew --no-daemon --console=plain :app:assembleGhifLocalRelease; then
-  echo "ghifLocalRelease unexpectedly exists; local builds must remain debug-only." >&2
+release_output="$(./gradlew --no-daemon --console=plain :app:assembleGhifLocalRelease 2>&1 || true)"
+if ! grep -Fq "Task ':app:assembleGhifLocalRelease' not found" <<< "$release_output"; then
+  echo "ghifLocalRelease was not rejected as an unavailable variant." >&2
+  printf '%s\\n' "$release_output" >&2
   exit 1
 fi
 
