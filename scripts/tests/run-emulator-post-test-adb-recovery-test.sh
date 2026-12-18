@@ -35,7 +35,7 @@ case "$*" in
   "shell getprop ro.build.version.sdk") echo "24" ;;
   "logcat -c"|"logcat -b all -c") exit 0 ;;
   "version") echo "Android Debug Bridge test stub" ;;
-  "logcat -d -t 5000"|"shell dumpsys activity services"|"shell dumpsys audio") exit 0 ;;
+  "logcat -d -t 5000"|"shell dumpsys activity"|"shell ps"|"shell dumpsys activity services"|"shell dumpsys audio") exit 0 ;;
   *) exit 0 ;;
 esac
 ADB
