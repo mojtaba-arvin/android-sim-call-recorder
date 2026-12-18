@@ -617,7 +617,6 @@ jobs:
           COMMIT_MESSAGE_RESULT: ${{ needs.commit-message.result }}
           ARTIFACT_SMOKE_RESULT: ${{ needs.standalone-artifact-smoke.result }}
           EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REF: ${{ github.ref }}
         shell: bash
         run: |
           set -euo pipefail
