@@ -70,7 +70,7 @@ enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTIN
 
 @Composable
 @androidx.media3.common.util.UnstableApi
-fun RecorderRootScreen(
+internal fun RecorderRootScreen(
     records: List<HostRecording>,
     settings: SdkRecorderSettings,
     selectedRecord: HostRecording?,
@@ -231,7 +231,7 @@ fun RecorderRootScreen(
 }
 
 @Composable
-fun RecordingsListScreen(
+internal fun RecordingsListScreen(
     records: List<HostRecording>,
     status: String? = null,
     onFilterChanged: (SdkRecordingFilter) -> Unit,
@@ -351,7 +351,7 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
 
 @Composable
 @androidx.media3.common.util.UnstableApi
-fun RecordingPlayerScreen(
+internal fun RecordingPlayerScreen(
     record: HostRecording,
     onBack: () -> Unit,
     onDelete: () -> Unit,

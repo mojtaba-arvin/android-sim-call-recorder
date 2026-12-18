@@ -10,6 +10,7 @@ import com.mojtaba.simcallrecorder.sdk.CaptureProviderRegistry
 import com.mojtaba.simcallrecorder.sdk.CaptureRequest
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingServiceState
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingSummary
 import com.mojtaba.simcallrecorder.sdk.SdkCallEvent
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingHandle
@@ -33,7 +34,7 @@ class ConsumerSmokeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Compile-time contract: only documented public SDK packages and public domain models.
+        // Compile-time contract: only documented public SDK packages and SDK-owned public models.
         val entryPointSdk = EntryPointAccessors.fromApplication(
             applicationContext,
             SimCallRecorderSdkEntryPoint::class.java,
@@ -51,7 +52,7 @@ class ConsumerSmokeActivity : ComponentActivity() {
         )
         val providerStartIntent = sdk.createStartProviderRecordingIntent(providerDescriptor.id, providerRequest)
         val providerCancelIntent = sdk.createCancelProviderRecordingIntent()
-        val status: StateFlow<String> = sdk.recordingStatus
+        val status: StateFlow<SdkRecordingServiceState> = sdk.recordingStatus
         val automaticArmed: StateFlow<Boolean> = sdk.automaticRecordingArmed
         val recordings: StateFlow<List<SdkRecordingSummary>> = sdk.recordingSummaries
         val filtered: Flow<List<SdkRecordingSummary>> = sdk.observeLibraryRecordings()
@@ -71,7 +72,7 @@ class ConsumerSmokeActivity : ComponentActivity() {
         setContentView(
             TextView(this).apply {
                 text = "SDK AAR consumer compile smoke: " +
-                    "status=${status.value}, armed=${automaticArmed.value}, " +
+                    "status=${status.value.name}, armed=${automaticArmed.value}, " +
                     "recordings=${recordings.value.size}, filtered=${filtered.javaClass.simpleName}, " +
                     "callEvents=${callEvents.javaClass.simpleName}, streamApi=${openRecording.javaClass.simpleName}, " +
                     "permissions=${permissionNames.size}, missing=${missing.size}, " +
