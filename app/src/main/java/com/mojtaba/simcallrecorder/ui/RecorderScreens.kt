@@ -69,6 +69,7 @@ import java.util.Locale
 enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTINGS, GHIF_ACCOUNT, PLAYER, IMPORTED_PLAYER }
 
 @Composable
+@androidx.media3.common.util.UnstableApi
 fun RecorderRootScreen(
     records: List<CallRecord>,
     settings: RecorderSettings,
@@ -382,7 +383,7 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit, onExport:
 }
 
 @Composable
-@OptIn(androidx.media3.common.util.UnstableApi::class)
+@androidx.media3.common.util.UnstableApi
 fun RecordingPlayerScreen(
     record: CallRecord,
     onBack: () -> Unit,
