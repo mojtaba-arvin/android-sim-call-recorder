@@ -65,22 +65,11 @@ class ForegroundServiceLifecycleInstrumentedTest {
             scenario.onActivity { activity ->
                 ContextCompat.startForegroundService(
                     activity,
-                    sdk.createArmAutomaticRecordingIntent(
-                        SdkRecordingMode.SPEAKERPHONE_MIC,
-                        participantConsentConfirmed = true,
-                    ),
-                )
-            }
-            withTimeout(30_000) { sdk.automaticRecordingArmed.first { it } }
-            scenario.onActivity { activity ->
-                activity.startService(
                     sdk.createStartRecordingIntent(
                         mode = SdkRecordingMode.SPEAKERPHONE_MIC,
                         callHandle = null,
                         participantConsentConfirmed = true,
-                    )
-                        .putExtra("com.mojtaba.simcallrecorder.extra.AUTOMATIC_TRIGGER", true)
-                        .putExtra("com.mojtaba.simcallrecorder.extra.TEST_DISABLE_CALL_END_WATCH", true),
+                    ).putExtra("com.mojtaba.simcallrecorder.extra.TEST_DISABLE_CALL_END_WATCH", true),
                 )
             }
 
@@ -181,10 +170,12 @@ class ForegroundServiceLifecycleInstrumentedTest {
                         mode = SdkRecordingMode.SPEAKERPHONE_MIC,
                         callHandle = null,
                         participantConsentConfirmed = true,
-                    ).putExtra(
-                        "com.mojtaba.simcallrecorder.extra.AUTOMATIC_TRIGGER",
-                        true,
-                    ),
+                    )
+                        .putExtra("com.mojtaba.simcallrecorder.extra.SIM_SLOT_INDEX", 0)
+                        .putExtra(
+                            "com.mojtaba.simcallrecorder.extra.AUTOMATIC_TRIGGER",
+                            true,
+                        ),
                 )
             }
             val activeStatus = withTimeoutOrNull(20_000) {

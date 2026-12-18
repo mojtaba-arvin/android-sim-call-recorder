@@ -95,8 +95,8 @@ internal class RecordingCoordinator(
         require(request.callState == CallState.OFFHOOK) {
             "Recording can only be started while the selected SIM is in an active call (OFFHOOK)."
         }
-        require(request.simSlotIndex >= 0) {
-            "The active call could not be associated with a SIM slot."
+        require(request.simSlotIndex >= 0 || request.mode == RecordingMode.SPEAKERPHONE_MIC) {
+            "The active call could not be associated with a SIM slot. Manual acoustic microphone capture does not require a call handle."
         }
         if (request.mode == RecordingMode.SHIZUKU_VOICE_CALL && !shizukuCaptureEnabled) {
             throw UnsupportedOperationException("The Shizuku call-capture feature is disabled in this build.")
