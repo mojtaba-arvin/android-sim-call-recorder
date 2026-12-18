@@ -4,6 +4,8 @@ import com.mojtaba.simcallrecorder.domain.model.CallRecord
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import com.mojtaba.simcallrecorder.domain.model.RecordingMode
+import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
+import com.mojtaba.simcallrecorder.domain.model.RecordingTrigger
 
 /**
  * Filter for the privacy-safe recording library API.
@@ -45,6 +47,24 @@ class SdkRecordingHandle internal constructor(private val opaqueValue: String) {
  * are deliberately excluded. A non-null SHA-256 identifies verified finalized bytes; it does not
  * establish that both call participants are intelligible.
  */
+enum class SdkRecordingTrigger {
+    MANUAL,
+}
+
+data class SdkRecorderSettings(
+    val storageLimitMb: Int,
+    val recordingMode: SdkRecordingMode,
+    val recordingTrigger: SdkRecordingTrigger,
+)
+
+internal fun RecorderSettings.toSdkRecorderSettings() = SdkRecorderSettings(
+    storageLimitMb = storageLimitMb,
+    recordingMode = recordingMode.toSdkRecordingMode(),
+    recordingTrigger = when (recordingTrigger) {
+        RecordingTrigger.MANUAL -> SdkRecordingTrigger.MANUAL
+    },
+)
+
 enum class SdkRecordingStatus {
     RECORDING,
     COMPLETED,
