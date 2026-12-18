@@ -94,6 +94,20 @@ class RecordingCoordinatorTest {
     }
 
     @Test
+    fun manualAcousticMicrophoneCaptureDoesNotRequireCallHandleOrSimSlot() = runBlocking {
+        val microphone = FakeBackend(RecordingMode.SPEAKERPHONE_MIC)
+        val coordinator = RecordingCoordinator(setOf(microphone), shizukuCaptureEnabled = true)
+
+        val output = coordinator.start(
+            request(RecordingMode.SPEAKERPHONE_MIC, slot = -1),
+            profile(microphone = true, shizuku = false),
+        )
+
+        assertEquals(File("test-recording.wav"), output)
+        assertEquals(1, microphone.startCount)
+    }
+
+    @Test
     fun enabledShizukuModeDelegatesOnlyAfterAllGatesPass() = runBlocking {
         val shizuku = FakeBackend(RecordingMode.SHIZUKU_VOICE_CALL)
         val coordinator = RecordingCoordinator(setOf(shizuku), shizukuCaptureEnabled = true)
