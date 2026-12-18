@@ -37,11 +37,11 @@ import com.mojtaba.simcallrecorder.domain.model.AudioRoute
 import com.mojtaba.simcallrecorder.domain.model.CallState
 import com.mojtaba.simcallrecorder.domain.model.CallStateEvent
 import com.mojtaba.simcallrecorder.domain.model.SimSlot
-import com.mojtaba.simcallrecorder.domain.model.CallRecord
-import com.mojtaba.simcallrecorder.domain.model.CallRecordFilter
-import com.mojtaba.simcallrecorder.domain.model.RecorderSettings
 import com.mojtaba.simcallrecorder.domain.model.RecordingMode
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
+import com.mojtaba.simcallrecorder.sdk.SdkRecorderSettings
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingTrigger
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import com.mojtaba.simcallrecorder.sdk.SdkPermissionPurpose
 import com.mojtaba.simcallrecorder.sdk.SimCallRecorderSdk
@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var secureRecordingStateStore: SecureRecordingStateStore
     private lateinit var importedAudioStore: ImportedAudioStore
+    private lateinit var verifiedRecordingCache: VerifiedRecordingCache
     private var importedAudioItems by mutableStateOf(emptyList<ImportedAudioItem>())
     private var selectedImportedAudio by mutableStateOf<ImportedAudioItem?>(null)
     private var selectedImportedAudioFile by mutableStateOf<File?>(null)
@@ -121,9 +122,9 @@ class MainActivity : ComponentActivity() {
     private var automaticRecordingArmed by mutableStateOf(false)
     // Hilt injects the SDK and optional Shizuku controls after Activity construction.
     private var audioInputDiagnostics by mutableStateOf("No microphone capture active")
-    private var callRecords by mutableStateOf(emptyList<CallRecord>())
-    private var selectedRecord by mutableStateOf<CallRecord?>(null)
-    private var recorderSettings by mutableStateOf(RecorderSettings())
+    private var callRecords by mutableStateOf(emptyList<HostRecording>())
+    private var selectedRecord by mutableStateOf<HostRecording?>(null)
+    private var recorderSettings by mutableStateOf(SdkRecorderSettings(512, SdkRecordingMode.PRIVILEGED_CALL_AUDIO, SdkRecordingTrigger.MANUAL))
     private var captureStrategySnapshot by mutableStateOf(CaptureStrategySnapshot())
     private var recordsJob: Job? = null
     private var ghifIntegration: OptionalGhifIntegration? = null
@@ -306,9 +307,9 @@ class MainActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            recorderSdk.settings.collect { recorderSettings = it }
+            recorderSdk.sdkSettings.collect { recorderSettings = it }
         }
-        refreshRecords(CallRecordFilter())
+        refreshRecords(SdkRecordingFilter())
 
         setContent {
             RecorderAppTheme {
@@ -323,7 +324,16 @@ class MainActivity : ComponentActivity() {
                         selectedImportedAudioFile = selectedImportedAudioFile,
                         importedAudioStatus = importedAudioStatus,
                         onImportAudio = { importAudioLauncher.launch(arrayOf("audio/*")) },
-                        onExportRecord = ::requestCapturedAudioExport,
+                        onExportRecord = { record ->
+                            lifecycleScope.launch {
+                                val cached = verifiedRecordingCache.materialize(recorderSdk, record.summary)
+                                if (cached != null) {
+                                    requestCapturedAudioExport(record.copy(cachedFile = cached))
+                                } else {
+                                    importedAudioStatus = "The SDK could not provide a finalized recording with a matching SHA-256."
+                                }
+                            }
+                        },
                         onExportImportedAudio = ::requestImportedAudioExport,
                         onOpenImportedAudio = { item ->
                             selectedImportedAudio = item
@@ -366,10 +376,21 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onFilterChanged = ::refreshRecords,
-                        onOpenRecord = { selectedRecord = it },
+                        onOpenRecord = { record ->
+                            lifecycleScope.launch {
+                                val cached = verifiedRecordingCache.materialize(recorderSdk, record.summary)
+                                if (cached != null) {
+                                    selectedRecord = record.copy(cachedFile = cached)
+                                    importedAudioStatus = null
+                                } else {
+                                    selectedRecord = null
+                                    importedAudioStatus = "The SDK could not provide a finalized recording with a matching SHA-256."
+                                }
+                            }
+                        },
                         onDeleteRecord = { record ->
                             lifecycleScope.launch {
-                                recorderSdk.deleteRecording(record.id)
+                                recorderSdk.deleteRecording(record.summary.handle)
                                 selectedRecord = null
                                 refreshRecords(CallRecordFilter())
                             }
@@ -381,7 +402,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onRecordingModeChanged = { mode ->
                             lifecycleScope.launch(Dispatchers.IO) {
-                                recorderSdk.updateRecordingMode(mode.name)
+                                recorderSdk.updateRecordingMode(mode)
                             }
                         },
                         ghifAccountContent = ghifIntegration?.let { integration -> { integration.Content() } },
@@ -475,7 +496,7 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun requestCapturedAudioExport(record: CallRecord) {
+    private fun requestCapturedAudioExport(record: HostRecording) {
         if (audioExportInProgress || pendingAudioExport != null) {
             importedAudioStatus = "Finish or cancel the current export before starting another."
             return
@@ -488,14 +509,13 @@ class MainActivity : ComponentActivity() {
             importedAudioStatus = "Recovered WAV has no verified digest and cannot be exported."
             return
         }
-        val expectedRoot = File(filesDir, "recordings").canonicalFile
-        val supplied = File(record.filePath)
-        val candidate = if (supplied.isAbsolute) supplied else File(expectedRoot, record.filePath)
-        val source = runCatching { candidate.canonicalFile }.getOrNull()
+        val expectedRoot = File(cacheDir, "verified-recordings").canonicalFile
+        val candidate = record.cachedFile
+        val source = candidate?.let { runCatching { it.canonicalFile }.getOrNull() }
         if (source == null || candidate.absoluteFile != source || source.parentFile != expectedRoot ||
             !source.isFile || !source.canRead() || !source.extension.equals("wav", ignoreCase = true)
         ) {
-            importedAudioStatus = "The app-private recording source is missing or unsafe; no export was started."
+            importedAudioStatus = "The verified recording cache is missing or unsafe; no export was started."
             return
         }
         val duration = record.durationMillis
@@ -506,8 +526,7 @@ class MainActivity : ComponentActivity() {
         val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }.format(Date(record.startedAtEpochMillis))
-        val simSuffix = if (record.simSlotIndex >= 0) "-sim${record.simSlotIndex + 1}" else ""
-        val suggestedName = "recording-${timestamp}${simSuffix}.wav"
+        val suggestedName = "recording-${timestamp}.wav"
         pendingAudioExport = PendingAudioExport(
             source = source,
             expectedSha256 = record.fileSha256,
@@ -564,10 +583,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun refreshRecords(filter: CallRecordFilter) {
+    private fun refreshRecords(filter: SdkRecordingFilter) {
         recordsJob?.cancel()
         recordsJob = lifecycleScope.launch {
-            recorderSdk.observeRecordings(filter).collect { callRecords = it }
+            recorderSdk.observeLibraryRecordings(filter).collect { summaries ->
+                callRecords = summaries.map(::HostRecording)
+            }
         }
     }
 
