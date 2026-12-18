@@ -382,6 +382,7 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit, onExport:
 }
 
 @Composable
+@androidx.media3.common.util.UnstableApi
 fun RecordingPlayerScreen(
     record: CallRecord,
     onBack: () -> Unit,
