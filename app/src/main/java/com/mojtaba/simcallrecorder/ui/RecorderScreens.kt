@@ -1,6 +1,8 @@
 package com.mojtaba.simcallrecorder.ui
 
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.os.Build
@@ -67,6 +69,7 @@ import java.util.Locale
 enum class RecorderDestination { RECORDINGS, IMPORTED_AUDIO, DIAGNOSTICS, SETTINGS, GHIF_ACCOUNT, PLAYER, IMPORTED_PLAYER }
 
 @Composable
+@androidx.media3.common.util.UnstableApi
 fun RecorderRootScreen(
     records: List<CallRecord>,
     settings: RecorderSettings,
@@ -380,6 +383,7 @@ private fun RecordingListItem(record: CallRecord, onClick: () -> Unit, onExport:
 }
 
 @Composable
+@androidx.media3.common.util.UnstableApi
 fun RecordingPlayerScreen(
     record: CallRecord,
     onBack: () -> Unit,
@@ -473,9 +477,14 @@ fun RecordingPlayerScreen(
 
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
-            prepare()
+        ExoPlayer.Builder(context)
+            .setLooper(Looper.getMainLooper())
+            .build()
+    }
+    LaunchedEffect(player, file.absolutePath) {
+        withContext(Dispatchers.Main.immediate) {
+            player.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
+            player.prepare()
         }
     }
     var playing by remember(player) { mutableStateOf(false) }
@@ -495,16 +504,22 @@ fun RecordingPlayerScreen(
                 error = playbackException.message ?: "Playback failed."
             }
         }
-        player.addListener(listener)
+        val mainHandler = Handler(Looper.getMainLooper())
+        mainHandler.post { player.addListener(listener) }
         onDispose {
-            player.removeListener(listener)
-            player.release()
+            mainHandler.post {
+                player.removeListener(listener)
+                player.release()
+            }
         }
     }
     LaunchedEffect(player) {
         while (true) {
-            position = player.currentPosition.toFloat().coerceIn(0f, duration)
-            if (player.duration > 0L) duration = player.duration.toFloat()
+            val (currentPosition, playerDuration) = withContext(Dispatchers.Main.immediate) {
+                player.currentPosition to player.duration
+            }
+            position = currentPosition.toFloat().coerceIn(0f, duration)
+            if (playerDuration > 0L) duration = playerDuration.toFloat()
             delay(250L)
         }
     }

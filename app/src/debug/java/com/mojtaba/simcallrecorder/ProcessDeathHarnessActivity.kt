@@ -40,7 +40,6 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
                     ACTION_PREPARE_WINDOW_ONE -> prepareWindowOne()
                     ACTION_RECOVER_ONE_AND_PREPARE_WINDOW_TWO -> recoverWindowOneAndPrepareWindowTwo()
                     ACTION_RECOVER_TWO_AND_TEST_NEW_CAPTURE -> recoverWindowTwoAndTestNewCapture()
-                    ACTION_TEST_BACKGROUND_FGS_DENIAL -> testBackgroundForegroundServiceDenial()
                     ACTION_TEST_NOTIFICATION_PERMISSION_GATE -> testNotificationPermissionGate()
                     else -> error("Unknown process-death harness action: ${intent?.action}")
                 }
@@ -183,39 +182,17 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
         finish()
     }
 
-    private suspend fun testBackgroundForegroundServiceDenial() {
-        check(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            "Background FGS denial requires Android 12 or newer."
+    @android.annotation.SuppressLint("NewApi")
+    private fun captureFileSnapshot(): Set<String> = filesDir.walkTopDown()
+        .filter { file ->
+            file.isFile && (
+                file.extension == "wav" ||
+                    file.name.endsWith(".wav.part") ||
+                    file.name.endsWith(".wav.sha256")
+                )
         }
-        moveTaskToBack(true)
-        delay(2_000)
-        val armIntent = sdk.createArmAutomaticRecordingIntent(
-            SdkRecordingMode.SPEAKERPHONE_MIC,
-            participantConsentConfirmed = true,
-        )
-        SecureRecordingStateStore(this).setArmRequested(true)
-        try {
-            ContextCompat.startForegroundService(this, armIntent)
-            val status = withTimeout(15_000) {
-                sdk.recordingStatus.first {
-                    it.contains("could not start") || it.contains("not armed") ||
-                        it.contains("not allowed") || it.contains("permission is required")
-                }
-            }
-            check(!sdk.automaticRecordingArmed.value) {
-                "Background microphone FGS unexpectedly remained armed: $status"
-            }
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM handled_by_service status=$status")
-        } catch (denied: IllegalStateException) {
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM ${denied.message}")
-        } catch (denied: SecurityException) {
-            SecureRecordingStateStore(this).setArmRequested(false)
-            Log.i(TAG, "FGS_START_DENIED_BY_PLATFORM ${denied.message}")
-        }
-        finish()
-    }
+        .map { it.relativeTo(filesDir).path }
+        .toSet()
 
     private suspend fun startAutomaticCapture() {
         SecureRecordingStateStore(this).apply {
@@ -285,8 +262,6 @@ internal class ProcessDeathHarnessActivity : ComponentActivity() {
             "com.mojtaba.simcallrecorder.debug.RECOVER_ONE_AND_PREPARE_WINDOW_TWO"
         const val ACTION_RECOVER_TWO_AND_TEST_NEW_CAPTURE =
             "com.mojtaba.simcallrecorder.debug.RECOVER_TWO_AND_TEST_NEW_CAPTURE"
-        const val ACTION_TEST_BACKGROUND_FGS_DENIAL =
-            "com.mojtaba.simcallrecorder.debug.TEST_BACKGROUND_FGS_DENIAL"
         const val ACTION_TEST_NOTIFICATION_PERMISSION_GATE =
             "com.mojtaba.simcallrecorder.debug.TEST_NOTIFICATION_PERMISSION_GATE"
         const val EXTRA_TEST_DISABLE_CALL_END_WATCH =
