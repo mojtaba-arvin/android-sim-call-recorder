@@ -197,6 +197,18 @@ jobs:
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
 
+      - name: Generate SDK ABI baseline for provider-neutral mode migration
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
+        run: ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiDump
+      - name: Upload generated SDK ABI baseline for review
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sdk-abi-baseline-${{ github.sha }}
+          path: callrecorder-sdk/api/callrecorder-sdk.api
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
