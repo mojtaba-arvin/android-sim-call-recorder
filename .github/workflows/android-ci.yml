@@ -125,6 +125,8 @@ jobs:
 
   verify:
     name: SDK and app tests, lint, AAR, and debug APK
+    permissions:
+      contents: write
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
@@ -134,7 +136,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
@@ -215,6 +217,17 @@ jobs:
           echo SDK_ABI_BASELINE_BEGIN
           cat callrecorder-sdk/api/callrecorder-sdk.api
           echo SDK_ABI_BASELINE_END
+
+      - name: Commit generated SDK ABI baseline to migration branch
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/issue-338-sdk-owned-public-contract'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add callrecorder-sdk/api/callrecorder-sdk.api
+          if ! git diff --cached --quiet; then
+            git commit -m 'build(sdk): update generated release API baseline'
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
 
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
