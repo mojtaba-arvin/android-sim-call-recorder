@@ -142,7 +142,7 @@ class RecorderScreensInstrumentedTest {
             .digest(audioFile.readBytes())
             .joinToString("") { "%02x".format(it) }
         val recoveredRecord = record(6L, audioFile.name, 0, 5_000L).copy(
-            filePath = audioFile.absolutePath,
+            cachedFile = audioFile,
             status = "RECOVERED",
             fileSha256 = digest,
             dataBytes = 4L,
@@ -210,7 +210,7 @@ class RecorderScreensInstrumentedTest {
             status = "RECOVERED",
             fileSha256 = null,
         )
-        var exported: CallRecord? = null
+        var exported: HostRecording? = null
         composeRule.setContent {
             MaterialTheme {
                 RecordingsListScreen(
