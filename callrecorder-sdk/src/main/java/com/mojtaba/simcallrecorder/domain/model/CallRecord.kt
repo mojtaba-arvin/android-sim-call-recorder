@@ -1,6 +1,6 @@
 package com.mojtaba.simcallrecorder.domain.model
 
-data class CallRecord(
+internal data class CallRecord(
     val id: Long = 0,
     val startedAtEpochMillis: Long,
     val durationMillis: Long?,
