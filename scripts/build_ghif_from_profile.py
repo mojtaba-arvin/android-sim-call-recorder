@@ -595,6 +595,18 @@ def gradle_properties(
     return properties
 
 
+def gradle_clean_command(repository_root: Path) -> list[str]:
+    if os.name == "nt":
+        wrapper = repository_root / "gradlew.bat"
+        command = ["cmd.exe", "/c", str(wrapper)]
+    else:
+        wrapper = repository_root / "gradlew"
+        command = [str(wrapper)]
+    if not wrapper.is_file():
+        raise ProfileError("The checked-in Gradle Wrapper was not found.")
+    return [*command, "--no-daemon", "--console=plain", "clean"]
+
+
 def gradle_command(repository_root: Path, properties: dict[str, str]) -> list[str]:
     if os.name == "nt":
         wrapper = repository_root / "gradlew.bat"
@@ -604,10 +616,49 @@ def gradle_command(repository_root: Path, properties: dict[str, str]) -> list[st
         command = [str(wrapper)]
     if not wrapper.is_file():
         raise ProfileError("The checked-in Gradle Wrapper was not found.")
-    command.extend(["--no-daemon", "--console=plain"])
+    command.extend(["--no-daemon", "--no-build-cache", "--console=plain"])
     command.extend(f"-P{key}={value}" for key, value in properties.items())
     command.extend([":app:testGhifDebugUnitTest", ":app:assembleGhifDebug"])
     return command
+
+
+def apk_difference_summary(first_bytes: bytes, second_bytes: bytes) -> str:
+    try:
+        with zipfile.ZipFile(io.BytesIO(first_bytes)) as first_archive, zipfile.ZipFile(io.BytesIO(second_bytes)) as second_archive:
+            first_names = first_archive.namelist()
+            second_names = second_archive.namelist()
+            first_set, second_set = set(first_names), set(second_names)
+            differences: list[str] = []
+            for name in sorted(first_set - second_set):
+                differences.append(f"entry removed: {name}")
+            for name in sorted(second_set - first_set):
+                differences.append(f"entry added: {name}")
+            for name in sorted(first_set & second_set):
+                first_payload = first_archive.read(name)
+                second_payload = second_archive.read(name)
+                if first_payload != second_payload:
+                    differences.append(
+                        f"entry payload differs: {name} "
+                        f"({hashlib.sha256(first_payload).hexdigest()} vs {hashlib.sha256(second_payload).hexdigest()})"
+                    )
+                    continue
+                first_info = first_archive.getinfo(name)
+                second_info = second_archive.getinfo(name)
+                metadata_fields = (
+                    "date_time", "compress_type", "external_attr", "create_system",
+                    "flag_bits", "extra", "comment", "compress_size", "file_size",
+                )
+                changed = [
+                    field for field in metadata_fields
+                    if getattr(first_info, field) != getattr(second_info, field)
+                ]
+                if changed:
+                    differences.append(f"ZIP metadata differs for {name}: {', '.join(changed)}")
+            if first_names != second_names:
+                differences.append("ZIP entry order differs")
+            return "; ".join(differences[:20]) if differences else "archive-level ZIP bytes differ outside comparable entries"
+    except (OSError, zipfile.BadZipFile):
+        return "APK ZIP structure could not be inspected"
 
 
 def verify_reproducible_apk(
@@ -617,21 +668,35 @@ def verify_reproducible_apk(
 ) -> str:
     if not apk_path.is_file() or apk_path.stat().st_size == 0:
         raise ProfileError("The first Ghif build did not produce a non-empty APK for reproducibility verification.")
-    first_digest = hashlib.sha256(apk_path.read_bytes()).hexdigest()
-    repeated_command = [*command, "--rerun-tasks"]
-    print("Repeating the exact pinned Ghif build inputs to verify APK reproducibility.")
-    repeated = subprocess.run(repeated_command, cwd=repository_root, check=False)
-    if repeated.returncode != 0:
-        raise ProfileError(f"The repeated Ghif build failed with exit code {repeated.returncode}.")
-    if not apk_path.is_file() or apk_path.stat().st_size == 0:
-        raise ProfileError("The repeated Ghif build did not produce a non-empty APK.")
-    second_digest = hashlib.sha256(apk_path.read_bytes()).hexdigest()
-    if not hmac.compare_digest(first_digest, second_digest):
-        raise ProfileError(
-            "GHIF_APK_NON_REPRODUCIBLE: identical pinned inputs produced different APK SHA-256 values "
-            f"({first_digest} versus {second_digest})."
-        )
-    print(f"Verified byte-identical repeated Ghif APK builds: {first_digest}.")
+    first_bytes = apk_path.read_bytes()
+    first_digest = hashlib.sha256(first_bytes).hexdigest()
+    with tempfile.TemporaryDirectory(prefix="ghif-apk-repro-") as temporary:
+        first_snapshot = Path(temporary) / "first-build.apk"
+        first_snapshot.write_bytes(first_bytes)
+        print("Cleaning Gradle outputs before the repeated pinned Ghif build.")
+        clean = subprocess.run(gradle_clean_command(repository_root), cwd=repository_root, check=False)
+        if clean.returncode != 0:
+            raise ProfileError(f"The clean before the repeated Ghif build failed with exit code {clean.returncode}.")
+        repeated_command = list(command)
+        if "--no-build-cache" not in repeated_command:
+            repeated_command.append("--no-build-cache")
+        if "--rerun-tasks" not in repeated_command:
+            repeated_command.append("--rerun-tasks")
+        print("Repeating the exact pinned Ghif build inputs from clean Gradle outputs.")
+        repeated = subprocess.run(repeated_command, cwd=repository_root, check=False)
+        if repeated.returncode != 0:
+            raise ProfileError(f"The repeated Ghif build failed with exit code {repeated.returncode}.")
+        if not apk_path.is_file() or apk_path.stat().st_size == 0:
+            raise ProfileError("The repeated Ghif build did not produce a non-empty APK.")
+        second_bytes = apk_path.read_bytes()
+        second_digest = hashlib.sha256(second_bytes).hexdigest()
+        if not hmac.compare_digest(first_digest, second_digest):
+            difference = apk_difference_summary(first_snapshot.read_bytes(), second_bytes)
+            raise ProfileError(
+                "GHIF_APK_NON_REPRODUCIBLE: identical pinned inputs produced different APK SHA-256 values "
+                f"({first_digest} versus {second_digest}); differing content: {difference}."
+            )
+    print(f"Verified byte-identical repeated clean Ghif APK builds: {first_digest}.")
     return first_digest
 
 
@@ -737,9 +802,7 @@ def main(argv: list[str] | None = None) -> int:
             f"({len(catalog['capabilities'])} capabilities; "
             f"{len(catalog['variantMatrix'])} variants)."
         )
-        build_root = repository_root / "build"
-        build_root.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="ghif-brand-profile-", dir=build_root) as temporary:
+        with tempfile.TemporaryDirectory(prefix="ghif-brand-profile-") as temporary:
             temporary_root = Path(temporary)
             archive_file = temporary_root / "android-brand-assets.zip"
             archive_file.write_bytes(archive_bytes)
@@ -763,6 +826,10 @@ def main(argv: list[str] | None = None) -> int:
                 f"{repository}/{commit}; Android archive SHA-256 "
                 f"{android_assets['sha256']}."
             )
+            print("Cleaning Gradle outputs before the first pinned Ghif build.")
+            initial_clean = subprocess.run(gradle_clean_command(repository_root), cwd=repository_root, check=False)
+            if initial_clean.returncode != 0:
+                raise ProfileError(f"The initial clean before the Ghif build failed with exit code {initial_clean.returncode}.")
             print("Running Ghif debug unit tests and APK assembly; production signing is not invoked.")
             result = subprocess.run(command, cwd=repository_root, check=False)
             if result.returncode != 0:
