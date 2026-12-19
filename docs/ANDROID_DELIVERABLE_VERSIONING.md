@@ -65,9 +65,8 @@ Ghif APK distribution is a separate **Ghif debug/test** channel. It must not be 
 Every product-specific manifest is accompanied by a shared envelope validated against [`schemas/android-release-manifest-v1.schema.json`](../schemas/android-release-manifest-v1.schema.json). The common `android.release-manifest/v1` contract provides a stable product ID, channel, product version, immutable release tag, source identity, artifact role/name/media type/size/SHA-256, workflow provenance and compatibility object. Product-specific manifests remain authoritative for detailed SDK dependency, Android package or Ghif profile metadata; the common envelope must agree with them and must never contain secrets or private machine paths.
 
 
-Each published artifact set must include a UTF-8 JSON manifest and SHA-256 checksum file. The manifest schema must be versioned independently from product versions and include, as applicable:
+Each published artifact set must include a UTF-8 JSON manifest and SHA-256 checksum file. The common envelope uses the stable fields `schemaVersion`, `productId`, `channel`, `productVersion`, `releaseTag`, `source`, `artifacts`, `provenance` and `compatibility`. Its schema is versioned independently from product versions. Product-specific manifests may retain their established naming and detailed fields, but must agree with the common envelope and include, as applicable:
 
-- `schema_version`, `product_id`, `channel`, `product_version` and immutable release/tag identity;
 - Android repository, full source SHA, source ref/tag, workflow run ID/attempt and build timestamp;
 - artifact filenames, media types, sizes and SHA-256 digests;
 - Android variant, application ID, versionName/versionCode and minSdk/compileSdk;
@@ -88,7 +87,7 @@ Keep these concepts separate:
 4. **Physical-device compatibility evidence** — a separate evidence record, never inferred from release CI.
 
 Every publication workflow must:
-- run from a protected, reviewed source ref and bind exact full source SHA;
+- run from protected `main`, require the release tag to point to the exact current `main` commit, and bind the exact full source SHA (Ghif additionally pins its separate full commit);
 - support a non-publishing preview/validation mode;
 - validate version uniqueness and immutable tag/source relationships;
 - build once, verify the exact candidate artifacts, then publish those same bytes (no rebuild after validation);
