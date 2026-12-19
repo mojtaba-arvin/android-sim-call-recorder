@@ -36,6 +36,7 @@ symlink="$tmp/symlink"; mkdir -p "$symlink"; printf 'external\n' > "$tmp/externa
 echo "SDK release asset verification tests passed."
 
 python3 -m unittest scripts.tests.test_sdk_release_version -v
+python3 -m unittest scripts.tests.test_verify_release_tag_identity -v
 
 release_workflow=".github/workflows/release.yml"
 grep -Fq 'release-assets/SDK-ARTIFACTS.json' "$release_workflow" || {
@@ -63,6 +64,18 @@ grep -Fq 'overwrite_files: false' "$release_workflow" || {
   echo "The SDK release workflow must refuse to overwrite an existing published asset." >&2
   exit 1
 }
+grep -Fq 'python3 scripts/verify_release_tag_identity.py --tag-commit-sha "$TAG_COMMIT" --source-sha "$SOURCE_SHA"' "$release_workflow" || {
+  echo "The SDK publish job must reverify the tag target against the built source SHA." >&2
+  exit 1
+}
+python3 - <<'PY'
+from pathlib import Path
+workflow = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
+publish = workflow.split("  publish:", 1)[1]
+verify_index = publish.index("scripts/verify_release_tag_identity.py")
+release_index = publish.index("softprops/action-gh-release")
+assert verify_index < release_index, "Tag identity must be verified before any GitHub Release mutation."
+PY
 grep -Fq "startsWith(inputs.release_tag, 'sdk-v0.')" "$release_workflow" || {
   echo "Every pre-1.0 SDK version must be marked as a GitHub prerelease." >&2
   exit 1
