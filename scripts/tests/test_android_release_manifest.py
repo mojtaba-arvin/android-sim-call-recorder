@@ -87,6 +87,16 @@ class AndroidReleaseManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleaseManifestError, "unknown top-level"):
             validate_release_manifest(manifest)
 
+    def test_rejects_unknown_source_fields_and_unsafe_artifact_names(self):
+        manifest = valid_manifest()
+        manifest["source"]["accessToken"] = "must-never-be-serialized"
+        with self.assertRaisesRegex(ReleaseManifestError, "source fields"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest()
+        manifest["artifacts"][0]["fileName"] = "../secret.aar"
+        with self.assertRaisesRegex(ReleaseManifestError, "filename"):
+            validate_release_manifest(manifest)
+
 
 if __name__ == "__main__":
     unittest.main()
