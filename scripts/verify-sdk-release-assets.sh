@@ -11,7 +11,7 @@ shizuku="callrecorder-sdk-shizuku-$version.aar"
 metadata="SDK-ARTIFACTS.json"
 manifest="SHA256SUMS.txt"
 expected_sorted="$(printf '%s\n' "$core" "$shizuku" "$metadata" "$manifest" | sort)"
-actual_sorted="$(find "$asset_dir" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | sort)"
+actual_sorted="$(find "$asset_dir" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)"
 [[ "$actual_sorted" == "$expected_sorted" ]] || { echo "Release bundle must contain exactly two versioned AARs, SDK-ARTIFACTS.json and SHA256SUMS.txt." >&2; exit 1; }
 for file in "$core" "$shizuku" "$metadata" "$manifest"; do
   [[ ! -L "$asset_dir/$file" && -s "$asset_dir/$file" ]] || { echo "Required release asset is empty, missing or symlinked: $file" >&2; exit 1; }
@@ -36,4 +36,7 @@ for item in by_id.values():
     assert all(isinstance(dep, str) and dep and not dep.startswith("/") for dep in item["dependencies"]), "Invalid dependency metadata."
 PY
 [[ "$(wc -l < "$asset_dir/$manifest" | tr -d ' ')" == "3" ]] || { echo "SHA256SUMS.txt must contain exactly three entries." >&2; exit 1; }
+expected_checksum_names="$(printf '%s\n' "$core" "$shizuku" "$metadata" | sort)"
+actual_checksum_names="$(awk 'NF == 2 { print $2 }' "$asset_dir/$manifest" | sort)"
+[[ "$actual_checksum_names" == "$expected_checksum_names" ]] || { echo "SHA256SUMS.txt must cover each AAR and metadata file exactly once." >&2; exit 1; }
 (cd "$asset_dir" && sha256sum --check --strict "$manifest")
