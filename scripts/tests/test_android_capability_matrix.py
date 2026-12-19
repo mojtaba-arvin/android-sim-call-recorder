@@ -67,6 +67,7 @@ class AndroidCapabilityMatrixTests(unittest.TestCase):
         self.assertIn('add("standaloneImplementation", project(":callrecorder-sdk-shizuku"))', app)
         self.assertIn('add("ghifLocalImplementation", project(":callrecorder-sdk-shizuku"))', app)
         self.assertIn('add("ghifImplementation", project(":callrecorder-sdk-shizuku"))', app)
+        self.assertIn("-PghifShizukuPackaged=true", (ROOT / "scripts/tests/verify-ghif-brand-variant.sh").read_text(encoding="utf-8"))
         self.assertIn("ghifShizukuPackaged", app)
         self.assertIn("ghifVariantRequested", app)
         self.assertIn('!taskName.contains("GhifLocal")', app)
