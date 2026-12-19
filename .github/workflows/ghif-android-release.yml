@@ -105,13 +105,22 @@ jobs:
           - Channel: debug/test only; not production-signed.
           - Not Play Store-ready and not evidence of cellular/two-way audio compatibility.
           EOF
-          (cd build/ghif-debug-artifact && sha256sum --check --strict SHA256SUMS.txt)
+          mkdir -p ghif-android-release
+          cp build/ghif-debug-artifact/* ghif-android-release/
+          python3 scripts/build_ghif_release_manifest.py \
+            --asset-dir ghif-android-release \
+            --release-tag "$RELEASE_TAG" \
+            --android-source-sha "$(git rev-parse HEAD)" \
+            --workflow-run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT"
+          (cd ghif-android-release && sha256sum *.apk provenance.json release-manifest.json RELEASE-NOTES.md > SHA256SUMS.txt)
+          (cd ghif-android-release && sha256sum --check --strict SHA256SUMS.txt)
 
       - name: Upload exact verified Ghif APK candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ghif-android-release-${{ inputs.release_tag }}
-          path: build/ghif-debug-artifact/
+          path: ghif-android-release/
           if-no-files-found: error
           retention-days: 7
 
@@ -124,6 +133,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out the exact composite release tag for final verification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download exact verified Ghif APK candidate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -136,6 +152,19 @@ jobs:
         run: |
           set -euo pipefail
           (cd ghif-android-release && sha256sum --check --strict SHA256SUMS.txt)
+          TAG_SHA="$(git rev-parse HEAD)"
+          expected_android_sha="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["android_sha"])' "$(python3 scripts/ghif_release_identity.py "$RELEASE_TAG")")"
+          [[ "$TAG_SHA" == "$expected_android_sha" ]] || {
+            echo "Ghif release tag moved or no longer identifies the exact Android source SHA." >&2
+            exit 1
+          }
+          python3 scripts/build_ghif_release_manifest.py \
+            --verify \
+            --asset-dir ghif-android-release \
+            --release-tag "$RELEASE_TAG" \
+            --android-source-sha "$TAG_SHA" \
+            --workflow-run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT"
           python3 - "$RELEASE_TAG" <<'PY'
           import hashlib, json, pathlib, re, sys
           tag = sys.argv[1]
@@ -194,5 +223,6 @@ jobs:
           files: |
             ghif-android-release/*.apk
             ghif-android-release/provenance.json
+            ghif-android-release/release-manifest.json
             ghif-android-release/SHA256SUMS.txt
             ghif-android-release/RELEASE-NOTES.md
