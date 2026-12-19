@@ -1,0 +1,235 @@
+name: Publish standalone Android debug APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      gateway_request_id:
+        description: "Correlation ID for Gateway-dispatched release runs."
+        required: false
+        type: string
+      release_tag:
+        description: Existing immutable app-debug-v<semver>-code.<versionCode> tag reachable from main
+        required: true
+        type: string
+      confirm_publish:
+        description: Explicitly publish this verified debug/test APK as a GitHub prerelease
+        required: true
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: standalone-debug-release-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Verify and assemble standalone debug APK
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      version_name: ${{ steps.version.outputs.version_name }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      source_sha: ${{ steps.version.outputs.source_sha }}
+    steps:
+      - name: Check out existing release tag without persisting credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify immutable tag, main ancestry and monotonic versionCode
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          TAG_COMMIT="$(git rev-parse "${RELEASE_TAG}^{commit}")"
+          MAIN_COMMIT="$(git rev-parse FETCH_HEAD)"
+          [[ "$TAG_COMMIT" == "$MAIN_COMMIT" ]] || {
+            echo "Standalone debug release tags must point to the exact current main commit." >&2
+            exit 1
+          }
+          parsed="$(python3 scripts/android_app_release_version.py "$RELEASE_TAG" --check-existing-tags)"
+          version_name="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["version_name"])' "$parsed")"
+          version_code="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["version_code"])' "$parsed")"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$TAG_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "Validated standalone debug version $version_name ($version_code) at $TAG_COMMIT."
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          gradle-version: wrapper
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+
+      - name: Test and assemble standalone debug variant
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version_name }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --console=plain \
+            -PappVersion="$APP_VERSION" \
+            -PappVersionCode="$APP_VERSION_CODE" \
+            :app:testStandaloneDebugUnitTest \
+            :app:lintStandaloneDebug \
+            :app:assembleStandaloneDebug \
+            :app:compileStandaloneDebugAndroidTestKotlin
+
+      - name: Package and verify standalone debug release
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          APP_VERSION: ${{ steps.version.outputs.version_name }}
+          APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          export SOURCE_SHA
+          apk="app/build/outputs/apk/standalone/debug/app-standalone-debug.apk"
+          metadata="app/build/outputs/apk/standalone/debug/output-metadata.json"
+          test -s "$apk"
+          test -s "$metadata"
+          mkdir -p standalone-debug-release
+          cp "$apk" standalone-debug-release/app-standalone-debug.apk
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          apk = Path("app/build/outputs/apk/standalone/debug/app-standalone-debug.apk")
+          metadata = json.loads(Path("app/build/outputs/apk/standalone/debug/output-metadata.json").read_text(encoding="utf-8"))
+          elements = metadata.get("elements", [])
+          if metadata.get("variantName") != "standaloneDebug" or len(elements) != 1:
+              raise SystemExit("Expected exactly one standaloneDebug APK output.")
+          element = elements[0]
+          if element.get("outputFile") != apk.name:
+              raise SystemExit("AGP output metadata does not identify the expected standalone APK.")
+          if str(element.get("versionName")) != os.environ["APP_VERSION"] or str(element.get("versionCode")) != os.environ["APP_VERSION_CODE"]:
+              raise SystemExit("APK version metadata does not match the immutable release tag.")
+          if metadata.get("applicationId") != "com.mojtaba.simcallrecorder":
+              raise SystemExit("APK application ID is not the canonical standalone identity.")
+          data = {
+              "schemaVersion": "android.standalone-debug-release/v1",
+              "product": "standalone-android-host",
+              "channel": "debug-test",
+              "releaseTag": os.environ["RELEASE_TAG"],
+              "sourceCommit": os.environ["SOURCE_SHA"],
+              "workflowRunId": os.environ["RUN_ID"],
+              "workflowRunAttempt": int(os.environ["RUN_ATTEMPT"]),
+              "workflowRunNumber": int(os.environ["RUN_NUMBER"]),
+              "variant": "standaloneDebug",
+              "applicationId": metadata["applicationId"],
+              "versionName": os.environ["APP_VERSION"],
+              "versionCode": int(os.environ["APP_VERSION_CODE"]),
+              "signing": "debug-only-not-production-signed",
+              "apk": {"fileName": apk.name, "sizeBytes": apk.stat().st_size, "sha256": hashlib.sha256(apk.read_bytes()).hexdigest()},
+          }
+          out = Path("standalone-debug-release")
+          (out / "provenance.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          (out / "RELEASE-NOTES.md").write_text(
+              "# Standalone Android Debug/Test Release\n\n"
+              f"- Version: {data['versionName']} (versionCode {data['versionCode']})\n"
+              f"- Source: {data['sourceCommit']}\n"
+              "- Channel: debug/test only; signed with the debug certificate.\n"
+              "- Not production-signed, not Play Store-ready, and not evidence of cellular/two-way audio compatibility.\n",
+              encoding="utf-8",
+          )
+          (out / "SHA256SUMS.txt").write_text(
+              f"{data['apk']['sha256']}  {apk.name}\n", encoding="ascii"
+          )
+          PY
+          (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
+
+      - name: Upload verified standalone debug release candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: standalone-debug-release-${{ inputs.release_tag }}
+          path: standalone-debug-release/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish standalone debug/test GitHub prerelease
+    needs: build
+    if: ${{ inputs.confirm_publish && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download exact verified APK candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: standalone-debug-release-${{ inputs.release_tag }}
+          path: standalone-debug-release
+
+      - name: Verify candidate checksums and release identity
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
+        run: |
+          set -euo pipefail
+          (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
+          python3 - "$RELEASE_TAG" <<'PY'
+          import hashlib, json, os, pathlib, re, sys
+          tag = sys.argv[1]
+          match = re.fullmatch(r"app-debug-v(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)-code\.(?P<code>[1-9][0-9]*)", tag)
+          if not match:
+              raise SystemExit("Invalid standalone debug release tag.")
+          version, code = match.group("version"), int(match.group("code"))
+          root = pathlib.Path("standalone-debug-release")
+          manifest = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+          apk = root / "app-standalone-debug.apk"
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          record = manifest.get("apk", {})
+          if manifest.get("schemaVersion") != "android.standalone-debug-release/v1":
+              raise SystemExit("Unsupported standalone APK release manifest schema.")
+          if manifest.get("releaseTag") != tag or manifest.get("versionName") != version or manifest.get("versionCode") != code:
+              raise SystemExit("Downloaded APK candidate does not match the requested release identity.")
+          if manifest.get("variant") != "standaloneDebug" or manifest.get("applicationId") != "com.mojtaba.simcallrecorder":
+              raise SystemExit("Downloaded APK package identity or variant is invalid.")
+          if manifest.get("channel") != "debug-test" or manifest.get("signing") != "debug-only-not-production-signed":
+              raise SystemExit("Refusing to publish an artifact that is not explicitly debug/test-only.")
+          if not re.fullmatch(r"[0-9a-f]{40}", manifest.get("sourceCommit", "")) or manifest.get("sourceCommit") != os.environ["SOURCE_SHA"]:
+              raise SystemExit("Standalone APK source commit does not match the verified release tag commit.")
+          if record.get("fileName") != apk.name or record.get("sizeBytes") != apk.stat().st_size or record.get("sha256") != digest:
+              raise SystemExit("Standalone APK manifest does not match the downloaded APK bytes.")
+          PY
+
+      - name: Publish debug/test APK as a prerelease
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
+        with:
+          name: Standalone Debug ${{ needs.build.outputs.version_name }} (code ${{ needs.build.outputs.version_code }})
+          tag_name: ${{ inputs.release_tag }}
+          draft: false
+          prerelease: true
+          generate_release_notes: true
+          overwrite_files: false
+          fail_on_unmatched_files: true
+          files: |
+            standalone-debug-release/app-standalone-debug.apk
+            standalone-debug-release/provenance.json
+            standalone-debug-release/SHA256SUMS.txt
+            standalone-debug-release/RELEASE-NOTES.md
