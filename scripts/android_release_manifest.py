@@ -71,7 +71,12 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
         raise ReleaseManifestError("Release tag contains unsafe characters.")
 
     source = manifest["source"]
-    if not isinstance(source, dict) or not isinstance(source.get("repository"), str):
+    expected_source_fields = {"repository", "androidSha"}
+    if product == "ghif-android":
+        expected_source_fields |= {"ghifRepository", "ghifSha", "brandProfileRevision", "capabilityProfileRevision"}
+    if not isinstance(source, dict) or set(source) != expected_source_fields:
+        raise ReleaseManifestError("Release source fields are missing or unknown.")
+    if not isinstance(source.get("repository"), str) or len(source["repository"]) < 3:
         raise ReleaseManifestError("Release source repository is required.")
     if not SHA40.fullmatch(str(source.get("androidSha", ""))):
         raise ReleaseManifestError("Android source must be pinned to a full Git SHA.")
@@ -94,7 +99,7 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
             raise ReleaseManifestError("Artifact role does not belong to this product.")
         if not isinstance(name, str) or not SAFE_NAME.fullmatch(name):
             raise ReleaseManifestError("Artifact filename is unsafe.")
-        if not isinstance(artifact["mediaType"], str) or not artifact["mediaType"]:
+        if not isinstance(artifact["mediaType"], str) or len(artifact["mediaType"]) < 3:
             raise ReleaseManifestError("Artifact media type is required.")
         if not isinstance(artifact["sizeBytes"], int) or artifact["sizeBytes"] <= 0:
             raise ReleaseManifestError("Artifact sizeBytes must be a positive integer.")
