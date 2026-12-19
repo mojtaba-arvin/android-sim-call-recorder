@@ -52,6 +52,16 @@ class AndroidReleaseManifestTests(unittest.TestCase):
             set(schema["properties"]["productId"]["enum"]),
             {"android-sdk", "android-standalone-host", "ghif-android"},
         )
+        requirements = {
+            entry["if"]["properties"]["productId"]["const"]: set(
+                entry["then"]["properties"]["compatibility"]["required"]
+            )
+            for entry in schema["allOf"]
+        }
+        self.assertEqual(requirements["android-sdk"], {"minSdk", "coreSdkVersion", "shizukuSdkVersion"})
+        self.assertIn("appVersionName", requirements["android-standalone-host"])
+        self.assertIn("brandProfileRevision", requirements["ghif-android"])
+        self.assertIn("capabilityProfileRevision", requirements["ghif-android"])
     def test_builds_all_three_independent_product_envelopes(self):
         for product in ("android-sdk", "android-standalone-host", "ghif-android"):
             with self.subTest(product=product):
