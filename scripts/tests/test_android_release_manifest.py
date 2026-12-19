@@ -97,6 +97,16 @@ class AndroidReleaseManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleaseManifestError, "filename"):
             validate_release_manifest(manifest)
 
+    def test_rejects_sensitive_or_unknown_provenance_and_compatibility_keys(self):
+        manifest = valid_manifest()
+        manifest["provenance"]["toolchain"]["signingKey"] = "must-not-appear"
+        with self.assertRaisesRegex(ReleaseManifestError, "unsafe fields"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest()
+        manifest["compatibility"]["localPath"] = "/home/runner/work/private"
+        with self.assertRaisesRegex(ReleaseManifestError, "unknown or unsafe"):
+            validate_release_manifest(manifest)
+
 
 if __name__ == "__main__":
     unittest.main()
