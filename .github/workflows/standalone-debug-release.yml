@@ -101,6 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           SOURCE_SHA="$(git rev-parse HEAD)"
+          export SOURCE_SHA
           apk="app/build/outputs/apk/standalone/debug/app-standalone-debug.apk"
           metadata="app/build/outputs/apk/standalone/debug/output-metadata.json"
           test -s "$apk"
