@@ -24,6 +24,12 @@ PRODUCT_ROLES = {
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 SHA64 = re.compile(r"^[0-9a-f]{64}$")
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+ALLOWED_TOOLCHAIN = {"jdk", "gradle", "androidGradlePlugin", "kotlin", "ksp", "compileSdk", "buildTools", "ndk"}
+ALLOWED_COMPATIBILITY = {
+    "minSdk", "maxSdk", "compileSdk", "appVersionCode", "applicationId", "variant",
+    "coreSdkVersion", "shizukuSdkVersion", "brandProfileRevision",
+    "capabilityProfileRevision", "capabilities",
+}
 
 
 class ReleaseManifestError(ValueError):
@@ -120,10 +126,25 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
             raise ReleaseManifestError(f"{field} must be a positive integer.")
     if not isinstance(provenance["sourceRef"], str) or not provenance["sourceRef"]:
         raise ReleaseManifestError("A source ref is required.")
-    if not isinstance(provenance["toolchain"], dict) or not provenance["toolchain"]:
-        raise ReleaseManifestError("Toolchain provenance must be a non-empty object.")
-    if not isinstance(manifest["compatibility"], dict):
-        raise ReleaseManifestError("Compatibility metadata must be an object.")
+    toolchain = provenance["toolchain"]
+    if not isinstance(toolchain, dict) or not toolchain or not set(toolchain).issubset(ALLOWED_TOOLCHAIN):
+        raise ReleaseManifestError("Toolchain provenance contains missing or unsafe fields.")
+    if any(not isinstance(value, (str, int)) or isinstance(value, bool) for value in toolchain.values()):
+        raise ReleaseManifestError("Toolchain values must be strings or integers.")
+    compatibility = manifest["compatibility"]
+    if not isinstance(compatibility, dict) or not set(compatibility).issubset(ALLOWED_COMPATIBILITY):
+        raise ReleaseManifestError("Compatibility metadata contains unknown or unsafe fields.")
+    for key in ("minSdk", "maxSdk", "compileSdk", "appVersionCode"):
+        if key in compatibility and (not isinstance(compatibility[key], int) or isinstance(compatibility[key], bool) or compatibility[key] <= 0):
+            raise ReleaseManifestError(f"Compatibility field {key} must be a positive integer.")
+    for key in ("applicationId", "variant", "coreSdkVersion", "shizukuSdkVersion", "brandProfileRevision", "capabilityProfileRevision"):
+        if key in compatibility and (not isinstance(compatibility[key], str) or not compatibility[key]):
+            raise ReleaseManifestError(f"Compatibility field {key} must be a non-empty string.")
+    if "capabilities" in compatibility and (
+        not isinstance(compatibility["capabilities"], list)
+        or any(not isinstance(value, str) or not value for value in compatibility["capabilities"])
+    ):
+        raise ReleaseManifestError("Compatibility capabilities must be a list of non-empty strings.")
 
 
 def build_release_manifest(
