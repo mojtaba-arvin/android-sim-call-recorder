@@ -186,3 +186,14 @@ This is an in-repository clean-consumer compile gate. A third-party application 
 ## Consumer smoke acceptance boundary
 
 Definition of Done: the independent host module must compile against the generated Release AAR, use only public SDK/domain packages, and pass Hilt annotation processing. This is a compile-time compatibility gate only; it must not start capture or be cited as evidence of physical SIM audio, two-way near-end/far-end intelligibility, or `PASS_TWO_WAY`.
+
+
+## Downloaded AAR release assets
+
+A versioned SDK GitHub Release contains both `callrecorder-sdk-VERSION.aar` and the optional `callrecorder-sdk-shizuku-VERSION.aar`, plus `SDK-ARTIFACTS.json` and `SHA256SUMS.txt`. Download all four assets from the same release and verify them before use:
+
+```sh
+sha256sum --check SHA256SUMS.txt
+```
+
+The metadata file binds the two AARs to one source commit and records the tested toolchain, minSdk and transitive runtime dependencies. For a core-only app, consume only the core AAR and its listed dependencies. For a host that explicitly offers Shizuku, add the second AAR and the Shizuku dependencies listed in the metadata. The metadata is not a Maven POM and no Maven coordinates are published. Use the independent consumer fixture documented in [SDK_EXTERNAL_CONSUMER.md](SDK_EXTERNAL_CONSUMER.md) to validate binary integration and manifest isolation.
