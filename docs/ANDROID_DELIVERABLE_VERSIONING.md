@@ -62,6 +62,8 @@ Both Ghif profiles and the Android asset archive must come from the same immutab
 Ghif APK distribution is a separate **Ghif debug/test** channel. It must not be labelled as standalone, SDK, production-signed, or store-ready. Publication requires an explicit owner-triggered action and profile-owner-approved inputs.
 
 ## 5. Release manifest and provenance
+Every product-specific manifest is accompanied by a shared envelope validated against [`schemas/android-release-manifest-v1.schema.json`](../schemas/android-release-manifest-v1.schema.json). The common `android.release-manifest/v1` contract provides a stable product ID, channel, product version, immutable release tag, source identity, artifact role/name/media type/size/SHA-256, workflow provenance and compatibility object. Product-specific manifests remain authoritative for detailed SDK dependency, Android package or Ghif profile metadata; the common envelope must agree with them and must never contain secrets or private machine paths.
+
 
 Each published artifact set must include a UTF-8 JSON manifest and SHA-256 checksum file. The manifest schema must be versioned independently from product versions and include, as applicable:
 
