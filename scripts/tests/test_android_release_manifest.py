@@ -37,6 +37,14 @@ def valid_manifest(product="android-sdk"):
 
 
 class AndroidReleaseManifestTests(unittest.TestCase):
+    def test_published_json_schema_declares_the_shared_contract(self):
+        schema_path = Path(__file__).resolve().parents[2] / "schemas" / "android-release-manifest-v1.schema.json"
+        schema = __import__("json").loads(schema_path.read_text(encoding="utf-8"))
+        self.assertEqual(schema["properties"]["schemaVersion"]["const"], "android.release-manifest/v1")
+        self.assertEqual(
+            set(schema["properties"]["productId"]["enum"]),
+            {"android-sdk", "android-standalone-host", "ghif-android"},
+        )
     def test_builds_all_three_independent_product_envelopes(self):
         for product in ("android-sdk", "android-standalone-host", "ghif-android"):
             with self.subTest(product=product):
