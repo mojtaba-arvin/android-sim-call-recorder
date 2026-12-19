@@ -33,7 +33,7 @@ class AndroidAppReleaseVersionTests(unittest.TestCase):
             validate_monotonic_code("app-debug-v0.2.0-code.3", existing)
 
     def test_accepts_next_monotonic_version_code(self):
-        existing = ["app-debug-v0.1.0-code.2", "app-debug-v0.1.1-code.4"]
+        existing = ["app-debug-v0.1.0-code.3", "app-debug-v0.1.1-code.4"]
         self.assertEqual(validate_monotonic_code("app-debug-v0.2.0-code.5", existing), ("0.2.0", 5))
 
 
