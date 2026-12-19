@@ -18,61 +18,6 @@ dependencies {
 
 The core SDK contributes its Hilt bindings and merged Android manifest declarations for recording permissions, Room-backed persistence, telephony listeners, accessibility/notification listeners, and the recording foreground service. The core artifact does not resolve Shizuku runtime dependencies or declare the Shizuku provider component. The host app owns the Hilt application component and runtime permission UX.
 
-## Downloaded AAR distribution
-
-The supported third-party distribution is a versioned downloadable GitHub Release AAR, not a Maven coordinate. The current manual release workflow accepts an already-existing version tag, builds the core AAR, and names its asset callrecorder-sdk-${VERSION}.aar with SHA256SUMS.txt. It does not create tags. The optional Shizuku AAR is not yet a published release asset; issue #329 owns adding it as a separately named, checksummed asset. Do not infer a version, Maven coordinate, or optional asset filename before that workflow is merged and a release exists.
-
-For an existing core release, download the exact AAR and checksum manifest from the same GitHub Release, then verify the checksum before adding the file dependency:
-
-    sha256sum --check SHA256SUMS.txt
-
-    val sdkVersion = providers.gradleProperty("sdkVersion").get()
-    dependencies {
-        implementation(files("libs/callrecorder-sdk-$sdkVersion.aar"))
-    }
-
-A file-based AAR does not carry Gradle module metadata for its transitive dependencies. The host must declare the runtime dependencies explicitly, using the versions below. The independent consumer fixture is the executable source of truth for these declarations; see SDK_EXTERNAL_CONSUMER.md. It builds against locally assembled core and optional AARs until #329 publishes the first release containing both.
-
-### Tested toolchain and dependency versions
-
-| Component | Tested configuration |
-|---|---|
-| JDK | 21 |
-| Gradle Wrapper | 9.9.4 |
-| Android Gradle Plugin | 9.5.3 |
-| Kotlin | 2.5.0 |
-| KSP | 2.3.15 |
-| Hilt | 2.61 |
-| Compile SDK | Android 37.2 |
-| Target SDK | 36 |
-| Minimum SDK | 24 |
-| AndroidX Core KTX | 1.19.1 |
-| AndroidX Lifecycle Runtime KTX | 2.11.0 |
-| Room runtime / KTX | 2.8.5 |
-| DataStore Preferences | 1.3.0 |
-| Kotlin Coroutines | 1.11.0 |
-| Optional Shizuku API / provider | 13.1.5 |
-
-These are the repository's tested versions, not a promise that every older/newer combination is compatible. The SDK remains pre-1.0 and makes no binary-compatibility promise between 0.x releases. Review the generated ABI and migration guide before upgrading.
-
-For core AAR consumers, declare the SDK's runtime dependencies in addition to the file dependency:
-
-    dependencies {
-        implementation(files("libs/callrecorder-sdk-$sdkVersion.aar"))
-        implementation("androidx.core:core-ktx:1.19.1")
-        implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.0")
-        implementation("androidx.room:room-runtime:2.8.5")
-        implementation("androidx.room:room-ktx:2.8.5")
-        implementation("androidx.datastore:datastore-preferences:1.3.0")
-        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-        implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-        implementation("com.google.dagger:hilt-android:2.61")
-        ksp("com.google.dagger:hilt-compiler:2.61")
-        ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
-    }
-
-The optional Shizuku integration additionally requires the separately versioned Shizuku AAR from the same release plus dev.rikka.shizuku:api:13.1.5 and dev.rikka.shizuku:provider:13.1.5. Until #329 publishes that asset, use the local optional AAR produced by the independent fixture workflow; do not treat the in-repository project dependency as proof of downloaded-AAR distribution.
-
 ## Optional Shizuku artifact
 
 Shizuku is an opt-in integration. A core-only consumer needs only `:callrecorder-sdk` and resolves no
@@ -228,10 +173,6 @@ The SDK stores no phone number or SIM subscription identifier in new recording r
 For public API compatibility and release-tag semantics, see [SDK API and versioning policy](SDK_API_VERSIONING.md).
 
 
-## Network and offline behavior
-
-The core SDK module does not declare the Android INTERNET permission or a network transport. Capture, Room metadata, verified WAV finalization, playback streams and process recovery are local operations and do not require a network service. The SDK does not upload call audio or identifiers. Any host-app sync/export integration is a separate product feature owned by the host; keep it explicit, user-controlled and privacy-reviewed. Offline behavior does not relax the SDK's runtime permission, participant-consent, foreground-service or provider-authorization requirements.
-
 ## Call-associated and manual recording intents
 
 For call-associated capture, collect `observeCallEvents()` and pass the event's opaque handle while it is still OFFHOOK. SIM-slot indexes are never accepted by the public facade. Manual acoustic microphone capture may omit a call handle; privileged call-audio modes reject a missing or expired handle. The SDK exposes only typed `SdkRecordingServiceState` values; notification text and raw service diagnostics remain private.
@@ -245,3 +186,19 @@ This is an in-repository clean-consumer compile gate. A third-party application 
 ## Consumer smoke acceptance boundary
 
 Definition of Done: the independent host module must compile against the generated Release AAR, use only public SDK/domain packages, and pass Hilt annotation processing. This is a compile-time compatibility gate only; it must not start capture or be cited as evidence of physical SIM audio, two-way near-end/far-end intelligibility, or `PASS_TWO_WAY`.
+
+
+## Downloaded AAR release assets
+
+A versioned SDK GitHub Release contains both `callrecorder-sdk-VERSION.aar` and the optional `callrecorder-sdk-shizuku-VERSION.aar`, plus `SDK-ARTIFACTS.json` and `SHA256SUMS.txt`. Download all four assets from the same release and verify them before use:
+
+```sh
+sha256sum --check SHA256SUMS.txt
+```
+
+The metadata file binds the two AARs to one source commit and records the tested toolchain, minSdk and transitive runtime dependencies. For a core-only app, consume only the core AAR and its listed dependencies. For a host that explicitly offers Shizuku, add the second AAR and the Shizuku dependencies listed in the metadata. The metadata is not a Maven POM and no Maven coordinates are published. Use the independent consumer fixture documented in [SDK_EXTERNAL_CONSUMER.md](SDK_EXTERNAL_CONSUMER.md) to validate binary integration and manifest isolation.
+
+
+## Independent binary consumer validation
+
+The separate Gradle fixture in [SDK_EXTERNAL_CONSUMER.md](SDK_EXTERNAL_CONSUMER.md) consumes the exact core and optional Shizuku AAR files assembled by CI, not project dependencies. It verifies checksums, dependency graphs, dependency conflict selection, merged manifest isolation, minimum SDK and duplicate classes. This fixture is also run from the SDK release workflow against the AARs prepared for publication.
