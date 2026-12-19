@@ -32,6 +32,9 @@ empty="$tmp/empty"; make_valid_bundle "$empty"; : > "$empty/$core"; (cd "$empty"
 symlink="$tmp/symlink"; mkdir -p "$symlink"; printf 'external\n' > "$tmp/external.aar"; ln -s "$tmp/external.aar" "$symlink/$core"; expect_rejected "$symlink"
 echo "SDK release asset verification tests passed."
 
+release_version_test="scripts/tests/test_sdk_release_version.py"
+python3 -m unittest scripts.tests.test_sdk_release_version -v
+
 
 release_workflow=".github/workflows/release.yml"
 grep -Fq 'release-assets/SDK-ARTIFACTS.json' "$release_workflow" || {
