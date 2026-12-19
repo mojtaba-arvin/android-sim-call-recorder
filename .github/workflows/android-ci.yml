@@ -177,6 +177,9 @@ jobs:
       - name: Test SDK release asset checksum verifier
         run: bash scripts/tests/verify-sdk-release-assets-test.sh
 
+      - name: Test SDK common release manifest contract
+        run: python3 -m unittest discover -s scripts/tests -p 'test_build_sdk_release_manifest.py' -v
+
       - name: Test Ghif APK release manifest contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_build_ghif_release_manifest.py' -v
 
