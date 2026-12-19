@@ -212,7 +212,7 @@ def build_manifest(
         "applicationId": application_id,
         "applicationLabel": package_metadata["applicationLabel"],
         "displayName": profile["displayName"],
-        "versionCode": element.get("versionCode"),
+        "versionCode": int(package_metadata["versionCode"]),
         "versionName": element.get("versionName"),
         "buildIdentity": {
             "product": "ghif-android",
