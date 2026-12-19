@@ -349,7 +349,7 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
 }
 
 @Composable
-fun RecordingPlayerScreen(
+internal fun RecordingPlayerScreen(
     record: HostRecording,
     onBack: () -> Unit,
     onDelete: () -> Unit,
