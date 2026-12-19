@@ -27,6 +27,6 @@ Both apps use JDK 21, Android SDK Platform 37.2, AGP 9.5.3, KSP 2.3.15 and Hilt 
     (cd "$fixture/libs" && sha256sum *.aar > SHA256SUMS.txt)
     bash scripts/verify-external-sdk-consumer.sh
 
-CI uses ci-<full commit SHA> as the local artifact-set identity. The verifier checks the metadata/checksum contract, builds both apps, inspects resolved runtime dependencies and merged manifests, checks APK minSdk, and rejects duplicate classes. This validates local AARs until #329 publishes the first release assets; final acceptance must use the exact downloaded versioned release assets.
+CI uses ci-<full commit SHA> as the local artifact-set identity. The verifier checks the metadata/checksum contract, builds both apps, inspects resolved runtime dependencies and merged manifests, checks APK minSdk, and rejects duplicate classes. The manual SDK release workflow also copies the exact versioned candidate AAR bytes into the independent fixture and runs both consumer builds before the publish job is allowed to proceed. Thus release publication is gated by binary-consumer validation of the exact artifacts that will be uploaded; no release or tag is created by ordinary CI.
 
 A successful run proves binary integration and packaging only. It does not prove a published GitHub Release asset, Maven publication, runtime Shizuku authorization, physical-device behavior or cellular/two-way audio capture.
