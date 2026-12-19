@@ -173,7 +173,7 @@ def build_manifest(
     features = profile["features"]
     apk_bytes = apk_path.read_bytes()
     return {
-        "schemaVersion": "android.ghif-apk-provenance/v2",
+        "schemaVersion": "android.ghif-apk-provenance/v3",
         "androidSource": {
             "repository": "mojtaba-arvin/android-sim-call-recorder",
             "commit": android_source_commit,
@@ -212,8 +212,18 @@ def build_manifest(
         "applicationId": application_id,
         "applicationLabel": package_metadata["applicationLabel"],
         "displayName": profile["displayName"],
-        "versionCode": element.get("versionCode"),
+        "versionCode": int(package_metadata["versionCode"]),
         "versionName": element.get("versionName"),
+        "buildIdentity": {
+            "product": "ghif-android",
+            "identifier": f"ghif-android-{package_metadata['versionName']}",
+            "androidSourceSha": android_source_commit,
+            "ghifCommit": ghif_commit,
+            "brandProfileRevision": profile["profileRevision"],
+            "capabilityProfileRevision": capability_profile["capabilityRevision"],
+            "versionName": package_metadata["versionName"],
+            "versionCode": int(package_metadata["versionCode"]),
+        },
         "toolchain": dict(sorted(toolchain.items())),
         "apk": {
             "fileName": apk_path.name,
@@ -229,8 +239,23 @@ def verify_artifact_bundle(output: Path) -> dict:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ProvenanceError("The provenance manifest is missing or invalid.") from exc
-    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != "android.ghif-apk-provenance/v2":
+    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != "android.ghif-apk-provenance/v3":
         raise ProvenanceError("The provenance manifest schema is missing or unsupported.")
+    identity = manifest.get("buildIdentity")
+    ghif_source = manifest.get("ghifSource", {})
+    capability_profile = ghif_source.get("androidCapabilityProfile", {})
+    if (
+        not isinstance(identity, dict)
+        or identity.get("product") != "ghif-android"
+        or identity.get("identifier") != f"ghif-android-{manifest.get('versionName')}"
+        or identity.get("androidSourceSha") != manifest.get("androidSource", {}).get("commit")
+        or identity.get("ghifCommit") != ghif_source.get("commit")
+        or identity.get("brandProfileRevision") != ghif_source.get("profileRevision")
+        or identity.get("capabilityProfileRevision") != capability_profile.get("capabilityRevision")
+        or identity.get("versionName") != manifest.get("versionName")
+        or identity.get("versionCode") != manifest.get("versionCode")
+    ):
+        raise ProvenanceError("The deterministic Ghif build identity is missing or inconsistent.")
     apk = manifest.get("apk")
     if not isinstance(apk, dict):
         raise ProvenanceError("The provenance manifest APK record is missing.")

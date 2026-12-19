@@ -422,6 +422,25 @@ class GhifBrandProfileTests(unittest.TestCase):
         self.assertEqual(properties["ghifApiBaseUrl"], "https://api.example.invalid")
         self.assertEqual(properties["ghifClientId"], "public-ci-client")
         self.assertEqual(properties["ghifShizukuPackaged"], "true")
+        self.assertEqual(
+            properties["ghifVersionName"],
+            "0.1.0-beta.1-ghif.2026.12.1.caps.2026.12.1.a000000000000.g000000000000",
+        )
+        release_properties = profile.gradle_properties(
+            candidate,
+            Path("/tmp/ghif.zip"),
+            Path("/tmp/ghif/res"),
+            valid_capability_profile(candidate),
+            android_source_sha="a" * 40,
+            ghif_commit="b" * 40,
+            app_version="1.2.3",
+            ghif_version_code=17,
+        )
+        self.assertEqual(
+            release_properties["ghifVersionName"],
+            "1.2.3-ghif.2026.12.1.caps.2026.12.1.a" + "a" * 12 + ".g" + "b" * 12,
+        )
+        self.assertEqual(release_properties["ghifVersionCode"], "17")
 
     def test_profile_without_optional_runtime_omits_manifest_properties(self) -> None:
         candidate = valid_profile()

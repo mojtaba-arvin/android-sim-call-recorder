@@ -105,6 +105,13 @@ class GhifProvenanceTests(unittest.TestCase):
         manifest = provenance.build_manifest(**self.arguments)
         self.assertEqual(manifest["androidSource"]["commit"], "a" * 40)
         self.assertEqual(manifest["ghifSource"]["commit"], "b" * 40)
+        self.assertEqual(manifest["buildIdentity"]["product"], "ghif-android")
+        self.assertEqual(manifest["buildIdentity"]["identifier"], "ghif-android-0.1.0-test")
+        self.assertEqual(manifest["buildIdentity"]["androidSourceSha"], "a" * 40)
+        self.assertEqual(manifest["buildIdentity"]["ghifCommit"], "b" * 40)
+        self.assertEqual(manifest["buildIdentity"]["brandProfileRevision"], "2026.12.1")
+        self.assertEqual(manifest["buildIdentity"]["capabilityProfileRevision"], "2026.12.1")
+        self.assertEqual(manifest["buildIdentity"]["versionCode"], 12)
         self.assertEqual(manifest["ghifSource"]["profileSha256"], hashlib.sha256(self.profile_bytes).hexdigest())
         self.assertEqual(manifest["ghifSource"]["androidCapabilityProfile"]["schemaVersion"], "ghif.android-capabilities/v1")
         self.assertEqual(
