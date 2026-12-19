@@ -23,6 +23,7 @@ Never infer one product version from another. An SDK patch must not increment th
 - Before 1.0.0, use `0.MINOR.PATCH`: increment MINOR for public API/ABI additions or incompatible public contract changes; increment PATCH for compatible fixes. Do not promise 1.x stability before an explicit 1.0 API/ABI readiness decision.
 - At and after 1.0.0, MAJOR denotes incompatible public API/ABI changes, MINOR compatible public additions, PATCH compatible fixes.
 - SDK tags use the reserved `sdk-v<semver>` namespace (for example `sdk-v0.1.0`, `sdk-v0.2.0-beta.1`). Tags are immutable, must point to a commit reachable from protected `main`, and must never be moved or reused.
+- Release validation compares SemVer precedence against all prior `sdk-v*` tags, including numeric prerelease ordering; a version with equal or lower precedence is rejected even if its build metadata differs.
 - The release version in AAR filenames and `SDK-ARTIFACTS.json` must exactly match the tag's SemVer.
 - The Core AAR is required. The Shizuku AAR is separately versioned in the same release set and must declare its exact Core compatibility. Consumers must be able to use Core without resolving Shizuku.
 - Release only the exact candidate bytes that passed ABI/API checks, lint/tests, dependency/manifest checksums and both independent consumer fixtures.
