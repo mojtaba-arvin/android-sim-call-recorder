@@ -1,3 +1,29 @@
+# Exact context refresh — 2026-12-19
+
+**Captured at:** `2026-12-19T05:47:00+04:00`  
+**Source branch:** `main`  
+**Source HEAD:** `015e8117d308c8009904e931b06664f086b12106`  
+**Integrated main HEAD:** `015e8117d308c8009904e931b06664f086b12106`
+
+## Live reconciliation — 2026-12-19 (post SDK ABI baseline merge)
+
+This is the authoritative current-state section, captured from live GitHub after PR #359 merged. Historical sections below are retained for audit context and are not current-state assertions.
+
+- Protected `main` is at `015e8117d308c8009904e931b06664f086b12106`. PR [#359](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/359) merged with merge commit `015e8117d308c8009904e931b06664f086b12106`; it commits the generated 434-line core Release ABI and the optional Shizuku ABI, removes obsolete branch-specific baseline-generation workflow steps, and documents the baseline update procedure. Exact-head Android CI runs [#50358275403](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50358275403) and [#50356301383](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50356301383) passed before merge.
+- PR [#357](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/357) merged at `b09c5f1dfe931fd71974899b39a1d15942ff1189` and implemented the SDK-owned provider-neutral public facade, opaque recording handles, privacy-minimized summaries, stream access, and optional Shizuku API separation. Issue #338 is now closed; the follow-up external binary consumer acceptance remains open in #330 and release-asset work remains open in #329.
+- PR [#352](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/352) merged at `128098e7be17f05e6ec2c30b6f989c90c49ca49a`; it added host lifecycle traceability and CI evidence. Issue #333 is closed. PR [#339](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/339) also merged and Issue #332 is closed; the standalone debug APK artifact and provenance are produced by Android CI.
+- PR [#355](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/355) merged at `f71644e0601639cf638a2ef765e0facd05dd1c4a`. It added the Android capability catalog, fail-closed profile validation, provenance capability digest, repeat-build APK SHA-256 reproducibility check, actual APK identity/toolchain inspection, and variant/package gates. Issues #335 and #336 are closed. Issue #334 remains open in live GitHub and must not be reported complete until its remaining acceptance criteria (notably profile-controlled optional Shizuku packaging or an explicit schema/ownership resolution) are satisfied.
+- Open product issues at capture: #329 (core and optional Shizuku AAR release assets), #330 (independent external AAR consumer), #331 (developer integration/migration documentation), and #334 (remaining Ghif capability-profile acceptance). Open governance issue #361 is this context refresh.
+- Open PR [#360](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/360) is a draft external AAR consumer implementation at head `2df95a9ddd300286373546ab4ffd02c105e2d162`, branch `test/issue-330-external-aar-consumer`. Its initial exact-head Android CI run [#50358171409](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50358171409) failed in the SDK/app verification job and API 24 instrumentation; API 26 and API 35 passed. Agent System Contracts run [#50358171420](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50358171420) failed because the prior context snapshot/benchmark source SHA was stale, not because the contract validator tests failed. PR #360 requires branch synchronization with current main and fresh exact-head checks before it can be accepted.
+- Branch inventory at capture: protected `main` and `test/issue-330-external-aar-consumer`. The #359 branch was automatically deleted after merge.
+- Product remains native Kotlin/Gradle. Core SDK and optional Shizuku are separate artifacts; the host app is a real SDK consumer; Ghif capability selection is owned by the host build and remains fail-closed for unsupported integrations.
+- No stable SDK Release, optional Shizuku release asset, production-signed APK, store approval, universal OEM/carrier compatibility, or physical two-way cellular audio support is claimed. Emulator and CI results are software evidence only.
+- Benchmark tasks, rubric weights, hard-fail rules and evaluation policy are unchanged by this refresh; only the source provenance SHA in `tasks.json` is updated.
+
+This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
+
+---
+
 # Exact context refresh — 2026-12-18
 
 **Captured at:** `2026-12-18T15:25:57.669Z`  
