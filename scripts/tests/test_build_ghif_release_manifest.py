@@ -160,6 +160,26 @@ class GhifReleaseManifestTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build(self.make_args(root))
 
+    def test_rejects_runtime_enabled_telemetry(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+            provenance["capabilities"]["telemetry"]["runtimeEnabled"] = True
+            (root / "provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build(self.make_args(root))
+
+    def test_rejects_packaged_push_capability(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+            provenance["capabilities"]["push"]["packaged"] = True
+            (root / "provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build(self.make_args(root))
+
     def test_rejects_packaged_remote_vault_capability(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
