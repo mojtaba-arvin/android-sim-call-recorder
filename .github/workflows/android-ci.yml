@@ -364,6 +364,9 @@ jobs:
         run: bash scripts/verify-android-variant-matrix.sh
       - name: Build branded Ghif flavor from canonical immutable profile
         run: python3 scripts/build_ghif_from_profile.py --repository mojtaba-arvin/ghif --commit 2b3f830ccbc836986925fe70bc3a9280b45252cf --profile-path docs/white-label/brand-profile.json --verify-reproducibility
+      - name: Rebuild SDK release AARs after clean Ghif reproducibility build
+        run: ./gradlew --no-daemon --no-build-cache :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease
+
       - name: Verify core-only and optional Shizuku artifact isolation
         run: bash scripts/verify-shizuku-artifact-isolation.sh
 
