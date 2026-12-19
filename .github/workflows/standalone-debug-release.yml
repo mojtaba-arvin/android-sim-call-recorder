@@ -187,7 +187,7 @@ jobs:
           python3 - "$RELEASE_TAG" <<'PY'
           import hashlib, json, pathlib, re, sys
           tag = sys.argv[1]
-          match = re.fullmatch(r"app-debug-v(?P<version>(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?)-code\\.(?P<code>[1-9][0-9]*)", tag)
+          match = re.fullmatch(r"app-debug-v(?P<version>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)-code\.(?P<code>[1-9][0-9]*)", tag)
           if not match:
               raise SystemExit("Invalid standalone debug release tag.")
           version, code = match.group("version"), int(match.group("code"))
