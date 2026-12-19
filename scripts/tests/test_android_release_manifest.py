@@ -7,6 +7,7 @@ from scripts.android_release_manifest import (
     artifact_entry,
     build_release_manifest,
     validate_release_manifest,
+    verify_artifact_files,
 )
 
 
@@ -86,6 +87,18 @@ class AndroidReleaseManifestTests(unittest.TestCase):
             entry = artifact_entry(path, "standalone-debug-apk", "application/vnd.android.package-archive")
             self.assertEqual(entry["sizeBytes"], len(b"verified apk bytes"))
             self.assertEqual(len(entry["sha256"]), 64)
+
+    def test_verifies_artifact_bytes_and_rejects_tampering(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            apk = root / "app.apk"
+            apk.write_bytes(b"verified apk bytes")
+            manifest = valid_manifest("android-standalone-host")
+            manifest["artifacts"] = [artifact_entry(apk, "standalone-debug-apk", "application/vnd.android.package-archive")]
+            verify_artifact_files(manifest, root)
+            apk.write_bytes(b"tampered apk bytes")
+            with self.assertRaisesRegex(ReleaseManifestError, "do not match"):
+                verify_artifact_files(manifest, root)
 
     def test_rejects_unknown_top_level_fields(self):
         manifest = valid_manifest()
