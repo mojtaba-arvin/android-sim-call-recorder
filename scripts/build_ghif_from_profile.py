@@ -555,7 +555,11 @@ def verify_and_extract_archive(
     return resource_root
 
 
-def gradle_properties(profile: dict, archive_path: Path, resource_root: Path, capability_profile: dict) -> dict[str, str]:
+def gradle_properties(
+    profile: dict, archive_path: Path, resource_root: Path, capability_profile: dict,
+    android_source_sha: str = "0" * 40, ghif_commit: str = "0" * 40,
+    app_version: str = "0.1.0-beta.1", ghif_version_code: int | None = None,
+) -> dict[str, str]:
     android = profile["platforms"]["android"]
     palette = profile["palette"]
     assets = profile["assets"]["android"]
@@ -571,6 +575,19 @@ def gradle_properties(profile: dict, archive_path: Path, resource_root: Path, ca
         "ghifBrandResDir": str(resource_root.resolve()),
         "ghifShizukuPackaged": str(capability_profile["capabilities"]["shizuku"]["packaged"]).lower(),
     }
+    if not re.fullmatch(r"[0-9a-f]{40}", android_source_sha) or not re.fullmatch(r"[0-9a-f]{40}", ghif_commit):
+        raise ProfileError("Android and Ghif source identities must be full immutable Git SHAs.")
+    if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?", app_version):
+        raise ProfileError("The Ghif Android app version must be a SemVer-like versionName without build metadata.")
+    version_name = (
+        f"{app_version}-ghif.{profile['profileRevision']}.caps."
+        f"{capability_profile['capabilityRevision']}.a{android_source_sha[:12]}.g{ghif_commit[:12]}"
+    )
+    properties["ghifVersionName"] = version_name
+    if ghif_version_code is not None:
+        if not isinstance(ghif_version_code, int) or ghif_version_code <= 0 or ghif_version_code > 2_100_000_000:
+            raise ProfileError("Ghif versionCode must be between 1 and 2100000000.")
+        properties["ghifVersionCode"] = str(ghif_version_code)
     runtime = profile.get("runtime", {})
     if runtime:
         properties["ghifApiBaseUrl"] = runtime["ghifApiBaseUrl"]
@@ -672,6 +689,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--commit", required=True, help="Full immutable 40-character Git commit SHA.")
     parser.add_argument("--profile-path", required=True, help="Repository-relative JSON profile path at that commit.")
     parser.add_argument("--capability-profile-path", default="docs/white-label/android-capability-profile.json", help="Repository-relative Android capability profile path at the same commit.")
+    parser.add_argument("--app-version", default="0.1.0-beta.1", help="Independent Android app version used as the Ghif build version base.")
+    parser.add_argument("--version-code", type=int, help="Optional owner-assigned monotonic Ghif APK versionCode for a release build.")
     parser.add_argument(
         "--verify-reproducibility",
         action="store_true",
@@ -730,7 +749,14 @@ def main(argv: list[str] | None = None) -> int:
                 android_assets["resourceDirectory"],
                 temporary_root / "extracted",
             )
-            properties = gradle_properties(profile, archive_file, resource_root, capability_profile)
+            android_source_sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repository_root, check=True, capture_output=True, text=True
+            ).stdout.strip()
+            properties = gradle_properties(
+                profile, archive_file, resource_root, capability_profile,
+                android_source_sha=android_source_sha, ghif_commit=commit,
+                app_version=args.app_version, ghif_version_code=args.version_code,
+            )
             command = gradle_command(repository_root, properties)
             print(
                 f"Verified Ghif profile {profile['profileRevision']} from "
