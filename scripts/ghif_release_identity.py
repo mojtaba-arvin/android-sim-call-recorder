@@ -32,6 +32,8 @@ def parse_tag(tag: str) -> dict:
         raise ValueError("Android versionCode must not exceed 2100000000.")
     version = match.group("version")
     prerelease = version.split("-", 1)[1] if "-" in version else ""
+    if prerelease and any(not part for part in prerelease.split(".")):
+        raise ValueError("SemVer prerelease identifiers must not be empty.")
     if any(part.isdigit() and len(part) > 1 and part.startswith("0") for part in prerelease.split(".")):
         raise ValueError("Numeric SemVer prerelease identifiers must not contain leading zeroes.")
     return {
