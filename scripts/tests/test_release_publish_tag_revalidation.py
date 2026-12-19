@@ -14,10 +14,10 @@ class ReleasePublishTagRevalidationTests(unittest.TestCase):
         publish = workflow.split("  publish:", 1)[1]
         self.assertIn('git fetch --no-tags origin "refs/tags/\${RELEASE_TAG}"', publish)
         self.assertIn('REMOTE_TAG_COMMIT="$(git rev-parse "FETCH_HEAD^{commit}")"', publish)
-        self.assertIn('[[ "$REMOTE_TAG_COMMIT" == "$TAG_COMMIT" ]]', publish)
+        self.assertIn('[[ "$REMOTE_TAG_COMMIT" == "$TAG_SHA" ]]', publish)
         self.assertIn('verify_release_tag_source.py --product android-sdk --tag-sha "$TAG_SHA" --source-sha "$SOURCE_SHA"', publish)
         self.assertIn("release-assets/release-manifest.json", publish)
-        self.assertLess(publish.index("verify_release_tag_identity.py"), publish.index("softprops/action-gh-release"))
+        self.assertLess(publish.index("verify_release_tag_source.py"), publish.index("softprops/action-gh-release"))
 
     def test_standalone_publish_rechecks_remote_tag_against_built_source(self):
         workflow = self.workflow("standalone-debug-release.yml")
