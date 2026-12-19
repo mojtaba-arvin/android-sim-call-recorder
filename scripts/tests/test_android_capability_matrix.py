@@ -45,9 +45,12 @@ class AndroidCapabilityMatrixTests(unittest.TestCase):
                 profile_field = self.capabilities[capability_id]["profileField"]
                 if capability_id == "remoteVault":
                     self.assertTrue(profile_field.endswith(".remoteVault.enabled"))
+                elif capability_id == "shizukuIntegration":
+                    self.assertEqual(profile_field, field)
+                    self.assertIn('"shizuku"', source)
                 else:
                     self.assertEqual(profile_field.split(".")[-1], field)
-                self.assertIn(f'"{field}"', source)
+                    self.assertIn(f'"{field}"', source)
 
     def test_core_sdk_does_not_depend_on_ghif_or_shizuku(self) -> None:
         core = (ROOT / "callrecorder-sdk/build.gradle.kts").read_text(encoding="utf-8").lower()
