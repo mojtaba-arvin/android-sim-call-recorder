@@ -190,6 +190,7 @@ class GhifBrandProfileTests(unittest.TestCase):
             parsed,
             Path("/tmp/ghif-brand-assets.zip"),
             Path("/tmp/ghif-brand-res"),
+            valid_capability_profile(parsed),
         )
         self.assertNotIn("ghifApiBaseUrl", properties)
         self.assertNotIn("ghifClientId", properties)
