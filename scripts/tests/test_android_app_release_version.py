@@ -17,6 +17,9 @@ class AndroidAppReleaseVersionTests(unittest.TestCase):
             "app-debug-v1.0.0-code.2100000001",
             "app-debug-v1.0.0-code.03",
             "app-debug-v1.0.0-code.3-extra",
+            "app-debug-v1.0.0-beta..1-code.3",
+            "app-debug-v1.0.0-beta.01-code.3",
+            "app-debug-v1.0.0+build..1-code.3",
         ):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 parse_app_debug_tag(tag)
