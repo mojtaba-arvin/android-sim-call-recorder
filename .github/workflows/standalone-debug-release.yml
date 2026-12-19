@@ -53,8 +53,8 @@ jobs:
           git fetch --no-tags origin main
           TAG_COMMIT="$(git rev-parse "${RELEASE_TAG}^{commit}")"
           MAIN_COMMIT="$(git rev-parse FETCH_HEAD)"
-          [[ "$TAG_COMMIT" == "$MAIN_COMMIT" ]] || {
-            echo "Standalone debug release tags must point to the exact current main commit." >&2
+          git merge-base --is-ancestor "$TAG_COMMIT" "$MAIN_COMMIT" || {
+            echo "Standalone debug release tag must identify a commit in protected main history." >&2
             exit 1
           }
           parsed="$(python3 scripts/android_app_release_version.py "$RELEASE_TAG" --check-existing-tags)"
@@ -212,13 +212,13 @@ jobs:
           set -euo pipefail
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
           TAG_SHA="$(git rev-parse HEAD)"
-          git fetch --no-tags origin main
-          MAIN_SHA="$(git rev-parse FETCH_HEAD)"
-          python3 scripts/verify_release_tag_source.py --product android-standalone-host --tag-sha "$TAG_SHA" --source-sha "$SOURCE_SHA"
-          [[ "$TAG_SHA" == "$MAIN_SHA" ]] || {
-            echo "Standalone debug release tag must still point to the exact current main commit before publication." >&2
+          git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"
+          REMOTE_TAG_SHA="$(git rev-parse "FETCH_HEAD^{commit}")"
+          [[ "$REMOTE_TAG_SHA" == "$TAG_SHA" && "$TAG_SHA" == "$SOURCE_SHA" ]] || {
+            echo "Remote standalone debug tag moved or no longer identifies the exact built source; refusing publication." >&2
             exit 1
           }
+          python3 scripts/verify_release_tag_source.py --product android-standalone-host --tag-sha "$TAG_SHA" --source-sha "$SOURCE_SHA"
           python3 scripts/build_standalone_release_manifest.py \
             --verify \
             --asset-dir standalone-debug-release \
