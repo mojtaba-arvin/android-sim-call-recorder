@@ -109,6 +109,9 @@ def build_manifest(
     output_metadata_path: Path,
     toolchain: dict[str, str],
     capability_catalog_bytes: bytes,
+    capability_profile_path: str,
+    capability_profile_bytes: bytes,
+    capability_profile: dict,
 ) -> dict:
     if not re.fullmatch(r"[0-9a-f]{40}", android_source_commit):
         raise ProvenanceError("Android source commit must be a full immutable Git SHA.")
@@ -117,6 +120,16 @@ def build_manifest(
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", ghif_repository):
         raise ProvenanceError("Ghif repository must use owner/name form.")
     expected_archive_digest = profile["assets"]["android"]["sha256"]
+    shizuku_profile = capability_profile.get("capabilities", {}).get("shizuku")
+    if (
+        capability_profile.get("schemaVersion") != "ghif.android-capabilities/v1"
+        or capability_profile.get("brandProfileRevision") != profile.get("profileRevision")
+        or not isinstance(shizuku_profile, dict)
+        or type(shizuku_profile.get("packaged")) is not bool
+        or shizuku_profile.get("runtimeOptInRequired") is not True
+        or shizuku_profile.get("packaged") is not True
+    ):
+        raise ProvenanceError("The pinned Android capability profile is invalid or does not select the supported Shizuku packaging mode.")
     if sha256(archive_bytes) != expected_archive_digest:
         raise ProvenanceError("The Android archive bytes do not match the pinned profile digest.")
     if not apk_path.is_file() or apk_path.stat().st_size == 0:
@@ -142,7 +155,7 @@ def build_manifest(
     features = profile["features"]
     apk_bytes = apk_path.read_bytes()
     return {
-        "schemaVersion": "android.ghif-apk-provenance/v1",
+        "schemaVersion": "android.ghif-apk-provenance/v2",
         "androidSource": {
             "repository": "mojtaba-arvin/android-sim-call-recorder",
             "commit": android_source_commit,
@@ -156,6 +169,13 @@ def build_manifest(
             "profileSha256": sha256(profile_bytes),
             "androidArchivePath": profile["assets"]["android"]["archivePath"],
             "androidArchiveSha256": expected_archive_digest,
+            "androidCapabilityProfile": {
+                "path": capability_profile_path,
+                "schemaVersion": capability_profile["schemaVersion"],
+                "capabilityRevision": capability_profile["capabilityRevision"],
+                "brandProfileRevision": capability_profile["brandProfileRevision"],
+                "sha256": sha256(capability_profile_bytes),
+            },
         },
         "capabilityCatalog": {
             "path": "config/android-capability-matrix.json",
@@ -164,7 +184,7 @@ def build_manifest(
         },
         "capabilities": {
             "coreRecording": {"packaged": True, "runtimeEnabled": "consent-permission-and-provider-gated"},
-            "shizukuIntegration": {"packaged": True, "runtimeEnabled": "user-authorized"},
+            "shizukuIntegration": {"packaged": shizuku_profile["packaged"], "runtimeEnabled": "user-authorized"},
             "ghifIdentityDevice": {"packaged": True, "runtimeEnabled": features["identityDevice"]},
             "telemetry": {"packaged": True, "runtimeEnabled": False},
             "push": {"packaged": False, "runtimeEnabled": False},
@@ -191,7 +211,7 @@ def verify_artifact_bundle(output: Path) -> dict:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ProvenanceError("The provenance manifest is missing or invalid.") from exc
-    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != "android.ghif-apk-provenance/v1":
+    if not isinstance(manifest, dict) or manifest.get("schemaVersion") != "android.ghif-apk-provenance/v2":
         raise ProvenanceError("The provenance manifest schema is missing or unsupported.")
     apk = manifest.get("apk")
     if not isinstance(apk, dict):
@@ -218,6 +238,18 @@ def verify_artifact_bundle(output: Path) -> dict:
         raise ProvenanceError("The Android capability catalog binding is missing from provenance.")
     if not isinstance(catalog.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", catalog["sha256"]):
         raise ProvenanceError("The Android capability catalog digest in provenance is invalid.")
+    capability_profile = manifest.get("ghifSource", {}).get("androidCapabilityProfile")
+    if (
+        not isinstance(capability_profile, dict)
+        or capability_profile.get("schemaVersion") != "ghif.android-capabilities/v1"
+        or not isinstance(capability_profile.get("sha256"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", capability_profile["sha256"])
+        or capability_profile.get("brandProfileRevision") != manifest.get("ghifSource", {}).get("profileRevision")
+    ):
+        raise ProvenanceError("The Android capability profile binding is missing or inconsistent in provenance.")
+    shizuku = manifest.get("capabilities", {}).get("shizukuIntegration")
+    if not isinstance(shizuku, dict) or shizuku.get("packaged") is not True or shizuku.get("runtimeEnabled") != "user-authorized":
+        raise ProvenanceError("The packaged Shizuku capability must remain user-authorized in provenance.")
     serialized = json.dumps(manifest, sort_keys=True)
     if any(secret in serialized.lower() for secret in ("access_token", "refresh_token", "private_key", "keystore_password")):
         raise ProvenanceError("The provenance manifest contains a forbidden credential field.")
