@@ -1,5 +1,3 @@
-@file:OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package com.mojtaba.simcallrecorder.ui
 
 import android.net.Uri
@@ -497,6 +495,12 @@ private fun RecordingIntegrityFailedContent() {
     }
 }
 
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+private fun buildRecordingPlayer(context: android.content.Context): ExoPlayer =
+    ExoPlayer.Builder(context)
+        .setLooper(Looper.getMainLooper())
+        .build()
+
 @Composable
 @androidx.media3.common.util.UnstableApi
 private fun RecordingPlayerContent(
@@ -509,9 +513,7 @@ private fun RecordingPlayerContent(
 ) {
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
-        ExoPlayer.Builder(context)
-            .setLooper(Looper.getMainLooper())
-            .build()
+        buildRecordingPlayer(context)
     }
     LaunchedEffect(player, file.absolutePath) {
         withContext(Dispatchers.Main.immediate) {
