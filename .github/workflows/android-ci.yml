@@ -215,24 +215,27 @@ jobs:
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
           test -s callrecorder-sdk/api/callrecorder-sdk.api
 
-      - name: Prove SDK ABI drift is rejected
+      - name: Prove SDK ABI drift is rejected in an isolated worktree
         shell: bash
         run: |
           set -euo pipefail
+          worktree="$(mktemp -d "$RUNNER_TEMP/core-abi-drift.XXXXXX")"
+          rmdir "$worktree"
+          cleanup() {
+            git worktree remove --force "$worktree" 2>/dev/null || true
+            git worktree prune
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
           baseline="callrecorder-sdk/api/callrecorder-sdk.api"
-          restore_baseline() { git checkout -- "$baseline"; }
-          trap restore_baseline EXIT
-
-          printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$baseline"
-          if ./gradlew --no-build-cache --console=plain :callrecorder-sdk:releaseApiCheck; then
+          printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$worktree/$baseline"
+          if (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --console=plain :callrecorder-sdk:releaseApiCheck); then
             echo "ABI check accepted an unapproved public signature change." >&2
             exit 1
           fi
-
-          restore_baseline
-          trap - EXIT
-          git diff --exit-code -- "$baseline"
-          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
+          git -C "$worktree" checkout -- "$baseline"
+          git -C "$worktree" diff --exit-code -- "$baseline"
+          (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck)
       - name: Verify provider-neutral and optional Shizuku public API boundaries
         run: python3 scripts/verify_sdk_public_api.py --core callrecorder-sdk/api/callrecorder-sdk.api --shizuku callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api --inventory docs/SDK_PUBLIC_API_INVENTORY.md
 
@@ -241,24 +244,27 @@ jobs:
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
           test -s callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api
 
-      - name: Prove optional Shizuku SDK ABI drift is rejected
+      - name: Prove optional Shizuku SDK ABI drift is rejected in an isolated worktree
         shell: bash
         run: |
           set -euo pipefail
+          worktree="$(mktemp -d "$RUNNER_TEMP/shizuku-abi-drift.XXXXXX")"
+          rmdir "$worktree"
+          cleanup() {
+            git worktree remove --force "$worktree" 2>/dev/null || true
+            git worktree prune
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
           baseline="callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api"
-          restore_baseline() { git checkout -- "$baseline"; }
-          trap restore_baseline EXIT
-
-          printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$baseline"
-          if ./gradlew --no-build-cache --console=plain :callrecorder-sdk-shizuku:releaseApiCheck; then
+          printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$worktree/$baseline"
+          if (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --console=plain :callrecorder-sdk-shizuku:releaseApiCheck); then
             echo "Optional Shizuku ABI check accepted an unapproved public signature change." >&2
             exit 1
           fi
-
-          restore_baseline
-          trap - EXIT
-          git diff --exit-code -- "$baseline"
-          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
+          git -C "$worktree" checkout -- "$baseline"
+          git -C "$worktree" diff --exit-code -- "$baseline"
+          (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck)
 
 
       # Run the complete SDK suite once. The previous filtered class/method invocations
