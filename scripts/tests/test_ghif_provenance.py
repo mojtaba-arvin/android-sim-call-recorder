@@ -184,6 +184,18 @@ class GhifProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(provenance.ProvenanceError, "application label"):
                 provenance.build_manifest(**self.arguments)
 
+    def test_capability_profile_bytes_must_match_parsed_object(self) -> None:
+        arguments = dict(self.arguments)
+        arguments["capability_profile_bytes"] = b"{}"
+        with self.assertRaisesRegex(provenance.ProvenanceError, "does not match the pinned profile bytes"):
+            provenance.build_manifest(**arguments)
+
+    def test_capability_profile_path_must_be_relative(self) -> None:
+        arguments = dict(self.arguments)
+        arguments["capability_profile_path"] = "../outside.json"
+        with self.assertRaisesRegex(provenance.ProvenanceError, "repository-relative"):
+            provenance.build_manifest(**arguments)
+
     def test_archive_digest_mismatch_is_rejected(self) -> None:
         arguments = dict(self.arguments)
         arguments["archive_bytes"] = b"tampered archive"
@@ -231,6 +243,13 @@ class GhifProvenanceTests(unittest.TestCase):
         bundled_apk.write_bytes(self.apk.read_bytes())
         (output / "SHA256SUMS.txt").write_text("0" * 64 + "  " + self.apk.name + "\\n", encoding="ascii")
         with self.assertRaisesRegex(provenance.ProvenanceError, "checksum file"):
+            provenance.verify_artifact_bundle(output)
+
+    def test_artifact_bundle_rejects_mismatched_capability_profile_revision(self) -> None:
+        manifest = provenance.build_manifest(**self.arguments)
+        manifest["ghifSource"]["androidCapabilityProfile"]["brandProfileRevision"] = "2026.12.2"
+        output = provenance.write_artifacts(self.root, self.apk, manifest)
+        with self.assertRaisesRegex(provenance.ProvenanceError, "capability profile binding is missing or inconsistent"):
             provenance.verify_artifact_bundle(output)
 
     def test_artifact_bundle_rejects_missing_or_tampered_manifest(self) -> None:
