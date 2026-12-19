@@ -3,6 +3,10 @@ name: Publish standalone Android debug APK
 on:
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: "Correlation ID for Gateway-dispatched release runs."
+        required: false
+        type: string
       release_tag:
         description: Existing immutable app-debug-v<semver>-code.<versionCode> tag reachable from main
         required: true
