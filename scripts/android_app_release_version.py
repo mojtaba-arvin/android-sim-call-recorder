@@ -23,8 +23,13 @@ def parse_app_debug_tag(tag: str) -> tuple[str, int]:
     if code > 2_100_000_000:
         raise ValueError("Android versionCode must not exceed 2100000000.")
     prerelease = version.split("-", 1)[1].split("+", 1)[0] if "-" in version else ""
+    build = version.split("+", 1)[1] if "+" in version else ""
+    if prerelease and any(not part for part in prerelease.split(".")):
+        raise ValueError("SemVer prerelease identifiers must not be empty.")
     if any(part.isdigit() and len(part) > 1 and part.startswith("0") for part in prerelease.split(".")):
         raise ValueError("Numeric SemVer prerelease identifiers must not contain leading zeroes.")
+    if build and any(not part for part in build.split(".")):
+        raise ValueError("SemVer build identifiers must not be empty.")
     return version, code
 
 
