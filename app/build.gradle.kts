@@ -63,7 +63,11 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         val secondary = ghifBrandSecondary?.trim().orEmpty()
         val resourceDirectory = ghifBrandResDir
 
-        if (ghifShizukuPackaged != "true") {
+        val ghifVariantRequested = gradle.startParameter.taskNames.any { requestedTask ->
+            val taskName = requestedTask.substringAfterLast(':')
+            taskName.contains("Ghif") && !taskName.contains("GhifLocal")
+        }
+        if (ghifVariantRequested && ghifShizukuPackaged != "true") {
             errors += "ghifShizukuPackaged must be true for the current Ghif host source, which still exposes Shizuku UI and dependency types."
         }
 
