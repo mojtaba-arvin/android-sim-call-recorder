@@ -210,6 +210,16 @@ class GhifReleaseManifestTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build(self.make_args(root))
 
+    def test_rejects_unexpected_ghif_apk_filename(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+            provenance["apk"]["fileName"] = "app-standalone-debug.apk"
+            (root / "provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build(self.make_args(root))
+
     def test_rejects_symlinked_ghif_apk(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
