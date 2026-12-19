@@ -96,6 +96,17 @@ class SdkReleaseManifestTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "source SHA mismatch"):
                 build(args)
 
+    def test_rejects_toolchain_metadata_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            metadata_path = root / "SDK-ARTIFACTS.json"
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            metadata["toolchain"]["ksp"] = "0.0.0"
+            metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "toolchain"):
+                build(self.make_args(root))
+
 
 if __name__ == "__main__":
     unittest.main()
