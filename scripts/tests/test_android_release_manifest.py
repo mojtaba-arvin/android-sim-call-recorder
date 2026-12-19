@@ -59,6 +59,12 @@ class AndroidReleaseManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleaseManifestError, "full commit SHA"):
             validate_release_manifest(manifest)
 
+    def test_rejects_noncanonical_source_repository_names(self):
+        manifest = valid_manifest()
+        manifest["source"]["repository"] = "/tmp/private-source"
+        with self.assertRaisesRegex(ReleaseManifestError, "owner/repository"):
+            validate_release_manifest(manifest)
+
     def test_rejects_duplicate_roles_missing_artifacts_and_invalid_digests(self):
         manifest = valid_manifest()
         manifest["artifacts"][1]["role"] = "core-aar"
