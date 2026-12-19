@@ -16,8 +16,8 @@ run_gradle_with_maven_rate_limit_retry() {
   local timeout_seconds="${GRADLE_COMMAND_TIMEOUT_SECONDS:-1200}"
   local kill_after_seconds="${GRADLE_COMMAND_TIMEOUT_KILL_AFTER_SECONDS:-10}"
   local status=0
-  local max_retries="${GRADLE_MAVEN_RETRY_MAX_ATTEMPTS:-3}"
-  local backoff_seconds="${GRADLE_MAVEN_RETRY_BACKOFF_SECONDS:-15}"
+  local max_retries="${GRADLE_MAVEN_RETRY_MAX_ATTEMPTS:-5}"
+  local backoff_seconds="${GRADLE_MAVEN_RETRY_BACKOFF_SECONDS:-30}"
   local retry_count=0
   local attempt_number=0
   local retry_pattern='Received status code 429 from server|Too Many Requests|HTTP 429|Could not resolve org\.junit\.platform:junit-platform-(engine|launcher):1\.13\.3|Could not (GET|get resource).*repo\.maven\.apache\.org.*429|Plugin \[id: .*com\.google\.devtools\.ksp.*\] was not found|Could not resolve plugin artifact .*com\.google\.devtools\.ksp'

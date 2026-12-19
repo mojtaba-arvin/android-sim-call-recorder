@@ -58,6 +58,38 @@ grep -Fq "Received status code 429 from server" "$tmp/success.log"
 grep -Fq "BUILD SUCCESSFUL" "$tmp/success.log"
 grep -Fq "Starting Gradle attempt 3" "$tmp/success.stdout"
 
+# A sustained Maven Central 429 sequence must receive the full bounded retry budget.
+cat > "$tmp/bin/gradle" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "$GRADLE_MOCK_CALLS"
+count="$(wc -l < "$GRADLE_MOCK_CALLS" | tr -d ' ')"
+if (( count <= 5 )); then
+  echo "Received status code 429 from server"
+  exit 1
+fi
+echo "BUILD SUCCESSFUL"
+MOCK
+chmod +x "$tmp/bin/gradle"
+: > "$GRADLE_MOCK_CALLS"
+unset GRADLE_MAVEN_RETRY_MAX_ATTEMPTS GRADLE_MAVEN_RETRY_BACKOFF_SECONDS
+export SLEEP_LOG="$tmp/backoff.log"
+sleep() { printf '%s\\n' "$1" >> "$SLEEP_LOG"; }
+if ! run_gradle_with_maven_rate_limit_retry "$tmp/extended-retry.log" :app:connectedStandaloneDebugAndroidTest > "$tmp/extended-retry.stdout" 2>&1; then
+  echo "FAIL: the extended bounded Maven retry budget did not recover." >&2
+  cat "$tmp/extended-retry.log" >&2
+  exit 1
+fi
+[[ "$(wc -l < "$GRADLE_MOCK_CALLS" | tr -d ' ')" == "6" ]] || {
+  echo "FAIL: expected one initial Gradle attempt plus five bounded retries." >&2
+  exit 1
+}
+grep -Fq "retry 5/5" "$tmp/extended-retry.log"
+printf '30\\n60\\n90\\n120\\n150\\n' > "$tmp/expected-backoff.log"
+diff -u "$tmp/expected-backoff.log" "$SLEEP_LOG"
+unset -f sleep
+export GRADLE_MAVEN_RETRY_BACKOFF_SECONDS=0
+
 # A non-dependency failure must not be retried.
 cat > "$tmp/bin/gradle" <<'MOCK'
 #!/usr/bin/env bash
