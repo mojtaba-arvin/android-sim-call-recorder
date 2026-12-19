@@ -249,7 +249,7 @@ jobs:
             echo "API check unexpectedly accepted a modified ABI baseline." >&2
             exit 1
           fi
-          grep -Fq "API check failed for project :callrecorder-sdk." "$drift_log" || {
+          grep -Fq "API check failed for project callrecorder-sdk." "$drift_log" || {
             cat "$drift_log"
             exit 1
           }
@@ -284,7 +284,7 @@ jobs:
             echo "Shizuku API check unexpectedly accepted a modified ABI baseline." >&2
             exit 1
           fi
-          grep -Fq "API check failed for project :callrecorder-sdk-shizuku." "$drift_log" || {
+          grep -Fq "API check failed for project callrecorder-sdk-shizuku." "$drift_log" || {
             cat "$drift_log"
             exit 1
           }
