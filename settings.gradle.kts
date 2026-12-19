@@ -21,20 +21,13 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        // Route all JUnit, Robolectric and Android Test Platform artifacts through
-        // the Maven Central mirror. Hosted emulator jobs have hit HTTP 429 responses
-        // from repo.maven.apache.org while resolving junit-platform-engine and junit-bom.
-        // Keep Maven Central as the fallback for all other groups.
+        // Resolve all Maven Central artifacts through Google's hosted mirror first.
+        // Cold hosted runners have intermittently failed to retrieve transitive compiler,
+        // KSP, Kotlin and test dependencies from repo.maven.apache.org. Keep Maven Central
+        // as the explicit fallback; do not make builds depend on a warm Gradle cache.
         maven {
             name = "ReliabilityMavenCentralMirror"
             url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-            content {
-                includeGroup("org.robolectric")
-                includeGroupByRegex("org\\.junit(\\..*)?")
-                includeGroup("org.apiguardian")
-                includeGroup("org.opentest4j")
-                includeModule("org.jetbrains.kotlin", "kotlin-metadata-jvm")
-            }
         }
         mavenCentral()
     }
