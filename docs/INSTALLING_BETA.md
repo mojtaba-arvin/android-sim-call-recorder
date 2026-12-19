@@ -56,3 +56,5 @@ For integration through the public `SimCallRecorderSdk` facade, see [SDK integra
 ## Versioned debug/test releases
 
 The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The versionCode must increase across all published standalone debug/test releases and is independent of the SDK SemVer and Ghif APK sequence. An owner-triggered workflow builds and validates the exact tagged source, package identity, version metadata and SHA-256 before it can publish a GitHub prerelease. The artifact remains debug-signed and must never be treated as production-signed or Play Store-ready. No public release exists until an approved tag and publication are explicitly supplied.
+
+A published standalone debug/test tag must point to the exact current protected `main` commit. Its `versionCode` must be greater than the internal baseline `2` and strictly increase across published standalone debug/test releases; this allows a release build to upgrade internal tester builds without conflating the app stream with SDK or Ghif versions.
