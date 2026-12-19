@@ -168,10 +168,10 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
             if compatibility[field] != source[field]:
                 raise ReleaseManifestError(f"Ghif compatibility {field} must match its immutable source profile.")
         version_pattern = re.compile(
-            r"^(?P<base>(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?)"
-            r"-ghif\\.(?P<brand>[0-9]{4}\\.[0-9]{2}\\.[0-9]+)"
-            r"\\.caps\\.(?P<caps>[0-9]{4}\\.[0-9]{2}\\.[0-9]+)"
-            r"\\.a(?P<android>[0-9a-f]{12})\\.g(?P<ghif>[0-9a-f]{12})$"
+            r"^(?P<base>(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?)"
+            r"-ghif\.(?P<brand>[0-9]{4}\.[0-9]{2}\.[0-9]+)"
+            r"\.caps\.(?P<caps>[0-9]{4}\.[0-9]{2}\.[0-9]+)"
+            r"\.a(?P<android>[0-9a-f]{12})\.g(?P<ghif>[0-9a-f]{12})$"
         )
         match = version_pattern.fullmatch(manifest["productVersion"])
         if not match or (
