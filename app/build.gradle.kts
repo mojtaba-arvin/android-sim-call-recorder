@@ -271,6 +271,8 @@ android {
         }
         create("ghif") {
             dimension = "distribution"
+            versionName = providers.gradleProperty("ghifVersionName").orNull ?: (defaultConfig.versionName ?: "0.1.0-beta.1")
+            versionCode = providers.gradleProperty("ghifVersionCode").map(String::toInt).orNull ?: 2
             ghifApplicationId?.trim()?.takeIf(String::isNotBlank)?.let { applicationId = it }
             manifestPlaceholders["appLabel"] = ghifAppName?.trim()?.takeIf(String::isNotBlank) ?: "Ghif"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
