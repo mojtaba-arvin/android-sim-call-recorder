@@ -24,6 +24,7 @@ PRODUCT_ROLES = {
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 SHA64 = re.compile(r"^[0-9a-f]{64}$")
 SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 ALLOWED_TOOLCHAIN = {"jdk", "gradle", "androidGradlePlugin", "kotlin", "ksp", "compileSdk", "buildTools", "ndk"}
 ALLOWED_COMPATIBILITY = {
     "minSdk", "maxSdk", "compileSdk", "appVersionCode", "applicationId", "variant",
@@ -82,12 +83,12 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
         expected_source_fields |= {"ghifRepository", "ghifSha", "brandProfileRevision", "capabilityProfileRevision"}
     if not isinstance(source, dict) or set(source) != expected_source_fields:
         raise ReleaseManifestError("Release source fields are missing or unknown.")
-    if not isinstance(source.get("repository"), str) or len(source["repository"]) < 3:
-        raise ReleaseManifestError("Release source repository is required.")
+    if not isinstance(source.get("repository"), str) or not REPOSITORY.fullmatch(source["repository"]):
+        raise ReleaseManifestError("Release source repository must use owner/repository form.")
     if not SHA40.fullmatch(str(source.get("androidSha", ""))):
         raise ReleaseManifestError("Android source must be pinned to a full Git SHA.")
     if product == "ghif-android":
-        if not isinstance(source.get("ghifRepository"), str) or not SHA40.fullmatch(str(source.get("ghifSha", ""))):
+        if not isinstance(source.get("ghifRepository"), str) or not REPOSITORY.fullmatch(source["ghifRepository"]) or not SHA40.fullmatch(str(source.get("ghifSha", ""))):
             raise ReleaseManifestError("Ghif releases must pin the Ghif repository and full commit SHA.")
         for field in ("brandProfileRevision", "capabilityProfileRevision"):
             if not isinstance(source.get(field), str) or not re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]+", source[field]):
