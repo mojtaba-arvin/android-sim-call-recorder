@@ -52,7 +52,7 @@ grep -Fq 'bash scripts/verify-external-sdk-consumer.sh' ".github/workflows/relea
 }
 
 version_parser_calls="$(grep -Fc 'VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"' ".github/workflows/release.yml")"
-[[ "$version_parser_calls" == "2" ]] || {
+[[ "$version_parser_calls" == "3" ]] || {
   echo "Both SDK build and publish jobs must derive the version from the sdk-v tag validator." >&2
   exit 1
 }
