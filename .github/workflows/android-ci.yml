@@ -183,6 +183,9 @@ jobs:
       - name: Test standalone APK release manifest contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_build_standalone_release_manifest.py' -v
 
+      - name: Test immutable release tag/source identity verifier
+        run: python3 -m unittest discover -s scripts/tests -p 'test_verify_release_tag_source.py' -v
+
       - name: Test shared Android release manifest contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_android_release_manifest.py' -v
 
