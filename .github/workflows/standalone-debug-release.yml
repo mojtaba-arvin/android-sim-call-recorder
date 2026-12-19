@@ -48,8 +48,9 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin main
           TAG_COMMIT="$(git rev-parse "${RELEASE_TAG}^{commit}")"
-          git merge-base --is-ancestor "$TAG_COMMIT" FETCH_HEAD || {
-            echo "Standalone app tags must point to a commit reachable from main." >&2
+          MAIN_COMMIT="$(git rev-parse FETCH_HEAD)"
+          [[ "$TAG_COMMIT" == "$MAIN_COMMIT" ]] || {
+            echo "Standalone debug release tags must point to the exact current main commit." >&2
             exit 1
           }
           parsed="$(python3 scripts/android_app_release_version.py "$RELEASE_TAG" --check-existing-tags)"
