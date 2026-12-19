@@ -514,9 +514,9 @@ jobs:
 
   instrumented:
     name: Compose UI tests on Android emulator (API ${{ matrix.api-level }})
-    # Run both emulator lanes alongside unit/lint/build verification. The required
-    # aggregator still waits for every lane and fails closed; this removes the
-    # verify -> emulator serial dependency from the critical path.
+    # Run all emulator API lanes only after SDK/app verification succeeds. Serial
+    # execution reuses the warmed Gradle cache and avoids concurrent AVD pressure;
+    # the required aggregator still waits for every lane and fails closed.
     needs: [changes, verify]
     if: needs.changes.outputs.code == 'true' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
