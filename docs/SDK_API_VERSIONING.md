@@ -18,11 +18,11 @@ The SDK and Android application are separate products with separate version iden
 
 ## SDK AAR publication
 
-The SDK release workflow derives the SDK version only from the existing tag and names the published core artifact `callrecorder-sdk-VERSION.aar`. It publishes that AAR and its SHA-256 checksum as assets of a GitHub Release whose `name` must exactly equal `tag_name`.
+The SDK release workflow derives the SDK version only from the existing tag and publishes two separately named assets: `callrecorder-sdk-VERSION.aar` (core) and `callrecorder-sdk-shizuku-VERSION.aar` (optional Shizuku). `SDK-ARTIFACTS.json` records the source SHA, minSdk, tested toolchain, artifact roles, and explicit runtime dependencies; `SHA256SUMS.txt` covers both AARs and the metadata file. The release verifier rejects missing, extra, renamed, mismatched or tampered assets. All assets are attached to a GitHub Release whose `name` must exactly equal `tag_name`.
 
 The workflow does **not** publish Maven repository coordinates. Consumers currently integrate the AAR as a downloaded artifact or use the source project module. A successful build artifact upload is not a GitHub Release publication; the release job requires explicit `confirm_publish=true` and a read-back verification.
 
-The optional Shizuku provider remains a separate Gradle module/artifact and is not part of the current core-AAR publication contract. Do not imply that the core AAR contains Shizuku runtime classes or manifest components.
+The optional Shizuku provider remains a separate AAR and is not folded into the core artifact. Core-only consumers must not resolve Shizuku runtime dependencies or manifest components; consumers opting into Shizuku add the second AAR and its declared runtime dependencies. The JSON metadata is dependency guidance, not Maven module metadata; no Maven repository or coordinates are published.
 
 ## Android APK distribution
 
