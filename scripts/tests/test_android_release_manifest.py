@@ -125,6 +125,24 @@ class AndroidReleaseManifestTests(unittest.TestCase):
             with self.assertRaisesRegex(ReleaseManifestError, "do not match"):
                 verify_artifact_files(manifest, root)
 
+    def test_rejects_symlinked_artifacts_even_when_target_bytes_match(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "real.apk"
+            target.write_bytes(b"verified apk bytes")
+            link = root / "app.apk"
+            link.symlink_to(target)
+            manifest = valid_manifest("android-standalone-host")
+            manifest["artifacts"] = [{
+                "role": "standalone-debug-apk",
+                "fileName": "app.apk",
+                "mediaType": "application/vnd.android.package-archive",
+                "sizeBytes": len(target.read_bytes()),
+                "sha256": __import__("hashlib").sha256(target.read_bytes()).hexdigest(),
+            }]
+            with self.assertRaisesRegex(ReleaseManifestError, "escapes the release directory"):
+                verify_artifact_files(manifest, root)
+
     def test_rejects_unknown_top_level_fields(self):
         manifest = valid_manifest()
         manifest["privatePath"] = "/home/runner/work/secret"
