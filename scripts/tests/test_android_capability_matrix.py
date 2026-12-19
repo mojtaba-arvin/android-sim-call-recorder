@@ -38,6 +38,7 @@ class AndroidCapabilityMatrixTests(unittest.TestCase):
             "telemetry": "telemetry",
             "push": "push",
             "remoteVault": "remoteVault",
+            "shizukuIntegration": "capabilities.shizuku.packaged",
         }
         for capability_id, field in expected.items():
             with self.subTest(capability=capability_id):
@@ -57,14 +58,17 @@ class AndroidCapabilityMatrixTests(unittest.TestCase):
         self.assertNotIn("retrofit", core)
         self.assertNotIn("okhttp", core)
 
-    def test_shizuku_is_separate_but_sample_app_currently_includes_it(self) -> None:
+    def test_shizuku_is_separate_and_ghif_dependency_is_profile_selected(self) -> None:
         app = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
         optional = (ROOT / "callrecorder-sdk-shizuku/build.gradle.kts").read_text(encoding="utf-8")
-        self.assertIn('implementation(project(":callrecorder-sdk-shizuku"))', app)
+        self.assertIn('add("standaloneImplementation", project(":callrecorder-sdk-shizuku"))', app)
+        self.assertIn('add("ghifLocalImplementation", project(":callrecorder-sdk-shizuku"))', app)
+        self.assertIn('add("ghifImplementation", project(":callrecorder-sdk-shizuku"))', app)
+        self.assertIn("ghifShizukuPackaged", app)
         self.assertIn('api(project(":callrecorder-sdk"))', optional)
         self.assertIn("libs.shizuku.api", optional)
         self.assertIn("libs.shizuku.provider", optional)
-        self.assertIn("The sample app currently declares", self.capabilities["shizukuIntegration"]["packaging"])
+        self.assertEqual(self.capabilities["shizukuIntegration"]["profileField"], "capabilities.shizuku.packaged")
 
     def test_ghif_variants_and_local_release_boundary_match_gradle(self) -> None:
         app = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
