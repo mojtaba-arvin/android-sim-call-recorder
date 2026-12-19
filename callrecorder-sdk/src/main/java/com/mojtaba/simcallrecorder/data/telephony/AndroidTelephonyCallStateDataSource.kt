@@ -147,47 +147,42 @@ internal class AndroidTelephonyCallStateDataSource @Inject constructor(
             val slotIndex = info.simSlotIndex
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Telephony callbacks are delivered on Main. Buffer any callback delivered
+                // synchronously during registration until the initial snapshot has been sent.
+                // Registration and snapshot must share one Main dispatch to prevent a queued
+                // initial callback from overtaking the snapshot on cold/API-specific runtimes.
+                val pendingCallbackStates = mutableListOf<Int>()
+                var initialSnapshotEmitted = false
                 val callback = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
                     override fun onCallStateChanged(state: Int) {
-                        trySend(
-                            CallStateEvent(
-                                simSlotIndex = slotIndex,
-                                state = mapTelephonyCallState(state),
-                                observedAtEpochMillis = System.currentTimeMillis(),
-                            ),
+                        val event = CallStateEvent(
+                            simSlotIndex = slotIndex,
+                            state = mapTelephonyCallState(state),
+                            observedAtEpochMillis = System.currentTimeMillis(),
                         )
+                        if (initialSnapshotEmitted) {
+                            trySend(event)
+                        } else {
+                            pendingCallbackStates += state
+                        }
                     }
                 }
 
                 try {
-                    subscriptionManager.registerTelephonyCallback(
-                        ContextCompat.getMainExecutor(appContext),
-                        callback,
-                    )
-                } catch (exception: SecurityException) {
-                    close(exception)
-                    return@callbackFlow
-                }
-
-                // Registration does not guarantee an initial callback on every Android release.
-                // Snapshot after registration so a call already in progress is not missed.
-                trySend(
-                    CallStateEvent(
-                        simSlotIndex = slotIndex,
-                        state = mapTelephonyCallState(subscriptionManager.callState),
-                        observedAtEpochMillis = System.currentTimeMillis(),
-                    ),
-                )
-
-                awaitClose {
-                    subscriptionManager.unregisterTelephonyCallback(callback)
-                }
-            } else {
-                val listener = withContext(Dispatchers.Main.immediate) {
-                    object : PhoneStateListener() {
-                        @Suppress("OVERRIDE_DEPRECATION")
-                        override fun onCallStateChanged(state: Int, phoneNumber: String?) {
-                            // The number is deliberately ignored and never persisted.
+                    withContext(Dispatchers.Main.immediate) {
+                        subscriptionManager.registerTelephonyCallback(
+                            ContextCompat.getMainExecutor(appContext),
+                            callback,
+                        )
+                        trySend(
+                            CallStateEvent(
+                                simSlotIndex = slotIndex,
+                                state = mapTelephonyCallState(subscriptionManager.callState),
+                                observedAtEpochMillis = System.currentTimeMillis(),
+                            ),
+                        )
+                        initialSnapshotEmitted = true
+                        pendingCallbackStates.forEach { state ->
                             trySend(
                                 CallStateEvent(
                                     simSlotIndex = slotIndex,
@@ -195,6 +190,39 @@ internal class AndroidTelephonyCallStateDataSource @Inject constructor(
                                     observedAtEpochMillis = System.currentTimeMillis(),
                                 ),
                             )
+                        }
+                        pendingCallbackStates.clear()
+                    }
+                } catch (exception: SecurityException) {
+                    close(exception)
+                    return@callbackFlow
+                }
+
+                awaitClose {
+                    subscriptionManager.unregisterTelephonyCallback(callback)
+                }
+            } else {
+                // The legacy listener captures Main's Looper. Keep registration and the
+                // initial snapshot in the same dispatch, buffering any synchronous callback
+                // so the snapshot always precedes subsequent state transitions.
+                val pendingCallbackStates = mutableListOf<Int>()
+                var initialSnapshotEmitted = false
+                val listener = withContext(Dispatchers.Main.immediate) {
+                    object : PhoneStateListener() {
+                        @Suppress("OVERRIDE_DEPRECATION")
+                        override fun onCallStateChanged(state: Int, phoneNumber: String?) {
+                            // The number is deliberately ignored and never persisted.
+                            if (initialSnapshotEmitted) {
+                                trySend(
+                                    CallStateEvent(
+                                        simSlotIndex = slotIndex,
+                                        state = mapTelephonyCallState(state),
+                                        observedAtEpochMillis = System.currentTimeMillis(),
+                                    ),
+                                )
+                            } else {
+                                pendingCallbackStates += state
+                            }
                         }
                     }
                 }
@@ -205,20 +233,30 @@ internal class AndroidTelephonyCallStateDataSource @Inject constructor(
                             listener,
                             PhoneStateListener.LISTEN_CALL_STATE,
                         )
+                        // Keep the legacy path correct when monitoring starts during an active call.
+                        trySend(
+                            CallStateEvent(
+                                simSlotIndex = slotIndex,
+                                state = mapTelephonyCallState(subscriptionManager.callState),
+                                observedAtEpochMillis = System.currentTimeMillis(),
+                            ),
+                        )
+                        initialSnapshotEmitted = true
+                        pendingCallbackStates.forEach { state ->
+                            trySend(
+                                CallStateEvent(
+                                    simSlotIndex = slotIndex,
+                                    state = mapTelephonyCallState(state),
+                                    observedAtEpochMillis = System.currentTimeMillis(),
+                                ),
+                            )
+                        }
+                        pendingCallbackStates.clear()
                     }
                 } catch (exception: SecurityException) {
                     close(exception)
                     return@callbackFlow
                 }
-
-                // Keep the legacy path correct when monitoring starts during an active call.
-                trySend(
-                    CallStateEvent(
-                        simSlotIndex = slotIndex,
-                        state = mapTelephonyCallState(subscriptionManager.callState),
-                        observedAtEpochMillis = System.currentTimeMillis(),
-                    ),
-                )
 
                 awaitClose {
                     ContextCompat.getMainExecutor(appContext).execute {
