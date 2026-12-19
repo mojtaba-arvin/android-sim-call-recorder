@@ -106,7 +106,21 @@ jobs:
             ]
           }
           EOF
-          (cd release-assets && sha256sum *.aar SDK-ARTIFACTS.json > SHA256SUMS.txt)
+          python3 scripts/build_sdk_release_manifest.py \\
+            --asset-dir release-assets \\
+            --release-tag "$RELEASE_TAG" \\
+            --version "$VERSION" \\
+            --source-sha "$TAG_COMMIT" \\
+            --workflow-run-id "$GITHUB_RUN_ID" \\
+            --run-attempt "$GITHUB_RUN_ATTEMPT" \\
+            --jdk 21 \\
+            --gradle 9.9.4 \\
+            --agp 9.5.3 \\
+            --kotlin 2.5.0 \\
+            --ksp 2.3.15 \\
+            --compile-sdk 37.2 \\
+            --build-tools 37.0.0
+          (cd release-assets && sha256sum *.aar SDK-ARTIFACTS.json release-manifest.json > SHA256SUMS.txt)
           bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$TAG_COMMIT"
 
           # Consume the exact candidate AAR bytes that will be published, before allowing the publish job to run.
@@ -159,6 +173,14 @@ jobs:
           set -euo pipefail
           VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"
           SOURCE_SHA="$(python3 -c 'import json; print(json.load(open("release-assets/SDK-ARTIFACTS.json", encoding="utf-8"))["source_sha"])')"
+          TAG_COMMIT="$(git rev-parse HEAD)"
+          git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"
+          REMOTE_TAG_COMMIT="$(git rev-parse "FETCH_HEAD^{commit}")"
+          [[ "$REMOTE_TAG_COMMIT" == "$TAG_COMMIT" ]] || {
+            echo "Remote SDK release tag moved after checkout; refusing publication." >&2
+            exit 1
+          }
+          python3 scripts/verify_release_tag_identity.py --tag-commit-sha "$TAG_COMMIT" --source-sha "$SOURCE_SHA"
           bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$SOURCE_SHA"
       - name: Publish SDK AAR and checksums to GitHub Releases
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
@@ -173,4 +195,5 @@ jobs:
           files: |
             release-assets/*.aar
             release-assets/SDK-ARTIFACTS.json
+            release-assets/release-manifest.json
             release-assets/SHA256SUMS.txt
