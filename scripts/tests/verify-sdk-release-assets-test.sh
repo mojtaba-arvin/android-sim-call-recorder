@@ -60,3 +60,8 @@ grep -Fq 'overwrite_files: false' ".github/workflows/release.yml" || {
   echo "The SDK release workflow must refuse to overwrite an existing published asset." >&2
   exit 1
 }
+
+grep -Fq "startsWith(inputs.release_tag, 'sdk-v0.')" ".github/workflows/release.yml" || {
+  echo "Every pre-1.0 SDK version must be marked as a GitHub prerelease." >&2
+  exit 1
+}
