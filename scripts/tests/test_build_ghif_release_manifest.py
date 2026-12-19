@@ -98,6 +98,7 @@ class GhifReleaseManifestTests(unittest.TestCase):
             self.assertEqual(manifest["source"]["androidSha"], ANDROID_SHA)
             self.assertEqual(manifest["source"]["ghifSha"], GHIF_SHA)
             self.assertEqual(manifest["compatibility"]["capabilityProfileRevision"], CAPABILITY_REVISION)
+            self.assertEqual(manifest["compatibility"]["capabilities"], ["coreRecording", "shizukuIntegration"])
             self.assertEqual(manifest["artifacts"][0]["role"], "ghif-debug-apk")
             self.assertEqual(build(self.make_args(root, verify=True)), manifest)
 
@@ -118,6 +119,27 @@ class GhifReleaseManifestTests(unittest.TestCase):
             args.android_source_sha = "d" * 40
             with self.assertRaises(ValueError):
                 build(args)
+
+    def test_rejects_mismatched_ghif_profile_revision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+            provenance["ghifSource"]["profileRevision"] = "2026.12.9"
+            (root / "provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build(self.make_args(root))
+
+    def test_rejects_symlinked_ghif_apk(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            apk = root / "app-ghif-debug.apk"
+            target = root / "real.apk"
+            apk.rename(target)
+            apk.symlink_to(target)
+            with self.assertRaises(ValueError):
+                build(self.make_args(root))
 
 
 if __name__ == "__main__":
