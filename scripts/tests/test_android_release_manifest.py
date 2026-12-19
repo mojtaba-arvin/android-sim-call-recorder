@@ -1,0 +1,92 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.android_release_manifest import (
+    ReleaseManifestError,
+    artifact_entry,
+    build_release_manifest,
+    validate_release_manifest,
+)
+
+
+def valid_manifest(product="android-sdk"):
+    source = {"repository": "mojtaba-arvin/android-sim-call-recorder", "androidSha": "a" * 40}
+    artifacts = [
+        {"role": "core-aar", "fileName": "core.aar", "mediaType": "application/java-archive", "sizeBytes": 100, "sha256": "1" * 64},
+        {"role": "shizuku-aar", "fileName": "shizuku.aar", "mediaType": "application/java-archive", "sizeBytes": 200, "sha256": "2" * 64},
+    ]
+    channel = "public-sdk"
+    version = "0.1.0-beta.1"
+    tag = "sdk-v0.1.0-beta.1"
+    if product == "android-standalone-host":
+        channel, version, tag = "debug-test", "0.1.0-beta.1", "app-debug-v0.1.0-beta.1-code.3"
+        artifacts = [{"role": "standalone-debug-apk", "fileName": "app.apk", "mediaType": "application/vnd.android.package-archive", "sizeBytes": 300, "sha256": "3" * 64}]
+    elif product == "ghif-android":
+        channel, version = "debug-test", "0.1.0-beta.1-ghif.2026.12.1.caps.2026.12.2"
+        tag = "ghif-android-v0.1.0-beta.1-brand.2026.12.1-caps.2026.12.2-a" + "a" * 40 + "-g" + "b" * 40 + "-code.3"
+        source.update({"ghifRepository": "mojtaba-arvin/ghif", "ghifSha": "b" * 40, "brandProfileRevision": "2026.12.1", "capabilityProfileRevision": "2026.12.2"})
+        artifacts = [{"role": "ghif-debug-apk", "fileName": "ghif.apk", "mediaType": "application/vnd.android.package-archive", "sizeBytes": 400, "sha256": "4" * 64}]
+    return build_release_manifest(
+        product_id=product, product_version=version, release_tag=tag, source=source,
+        artifacts=artifacts,
+        provenance={"workflowRunId": 123, "runAttempt": 1, "sourceRef": "main", "toolchain": {"jdk": "21"}},
+        compatibility={"minSdk": 24},
+    )
+
+
+class AndroidReleaseManifestTests(unittest.TestCase):
+    def test_builds_all_three_independent_product_envelopes(self):
+        for product in ("android-sdk", "android-standalone-host", "ghif-android"):
+            with self.subTest(product=product):
+                manifest = valid_manifest(product)
+                validate_release_manifest(manifest)
+                self.assertEqual(manifest["productId"], product)
+
+    def test_rejects_cross_product_channel_and_artifact_role(self):
+        manifest = valid_manifest("android-standalone-host")
+        manifest["channel"] = "public-sdk"
+        with self.assertRaisesRegex(ReleaseManifestError, "channel"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest("android-standalone-host")
+        manifest["artifacts"][0]["role"] = "core-aar"
+        with self.assertRaisesRegex(ReleaseManifestError, "role"):
+            validate_release_manifest(manifest)
+
+    def test_rejects_mixed_or_unpinned_ghif_sources(self):
+        manifest = valid_manifest("ghif-android")
+        manifest["source"]["ghifSha"] = "mutable"
+        with self.assertRaisesRegex(ReleaseManifestError, "full commit SHA"):
+            validate_release_manifest(manifest)
+
+    def test_rejects_duplicate_roles_missing_artifacts_and_invalid_digests(self):
+        manifest = valid_manifest()
+        manifest["artifacts"][1]["role"] = "core-aar"
+        with self.assertRaisesRegex(ReleaseManifestError, "unique"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest()
+        manifest["artifacts"].pop()
+        with self.assertRaisesRegex(ReleaseManifestError, "incomplete"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest()
+        manifest["artifacts"][0]["sha256"] = "bad"
+        with self.assertRaisesRegex(ReleaseManifestError, "SHA-256"):
+            validate_release_manifest(manifest)
+
+    def test_artifact_entry_hashes_exact_file_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "sample.apk"
+            path.write_bytes(b"verified apk bytes")
+            entry = artifact_entry(path, "standalone-debug-apk", "application/vnd.android.package-archive")
+            self.assertEqual(entry["sizeBytes"], len(b"verified apk bytes"))
+            self.assertEqual(len(entry["sha256"]), 64)
+
+    def test_rejects_unknown_top_level_fields(self):
+        manifest = valid_manifest()
+        manifest["privatePath"] = "/home/runner/work/secret"
+        with self.assertRaisesRegex(ReleaseManifestError, "unknown top-level"):
+            validate_release_manifest(manifest)
+
+
+if __name__ == "__main__":
+    unittest.main()
