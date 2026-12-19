@@ -1,3 +1,31 @@
+# Live context refresh — 2026-12-19
+
+**Captured at:** `2026-12-19T06:18:00+04:00`  
+**Source branch:** `main`  
+**Source HEAD:** `193e5ac14e45d11cb2158b71d49fddd2f294a359`  
+**Integrated main HEAD:** `193e5ac14e45d11cb2158b71d49fddd2f294a359`
+
+## Live reconciliation after SDK dual-artifact release workflow
+
+This is the authoritative current-state section, captured from live GitHub after PR #363 merged. Historical sections below are retained for audit context and are not current-state assertions.
+
+- Protected `main` is at `193e5ac14e45d11cb2158b71d49fddd2f294a359`. PR [#363](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/363) merged at `193e5ac14e45d11cb2158b71d49fddd2f294a359`; it builds and validates separate versioned core and optional Shizuku AAR release assets, emits `SDK-ARTIFACTS.json` and SHA-256 checksums, and runs release-bundle negative tests in Android CI.
+- PR [#359](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/359) merged the committed 434-line core Release ABI and optional Shizuku Release ABI baselines. PR [#362](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/362) refreshed the context snapshot and benchmark source SHA after that merge.
+- PR [#357](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/357) migrated the public SDK facade to provider-neutral, privacy-minimized models and opaque recording handles. Issue #338 is closed.
+- PR [#352](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/352) and PR [#339](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/339) completed host lifecycle evidence and standalone Debug APK CI delivery. Issues #332 and #333 are closed.
+- PR [#355](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/355) added the Ghif capability catalog, fail-closed validation and repeat-build provenance checks. Issues #335 and #336 are closed.
+- Open product issues at capture: #330 (independent external AAR consumer), #331 (SDK integration and API migration docs), and #334 (Ghif capability-profile integration). Issue #329 is closed by merged PR #363. Governance issue #361 is closed by PR #362.
+- Open PR [#364](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/364) is the external AAR consumer fixture. Its branch `test/issue-330-external-aar-consumer-v2` is synchronized with main by a non-force two-parent merge commit. It includes a separate Gradle build, core-only and optional Shizuku consumers, dependency graph/manifest/minSdk/duplicate-class checks, exact-source AAR checksums, and a Kotlin Android compiler pinned to 2.5.0. The earlier exact-head run exposed a broken ABI-baseline restore and a Compose compiler/runtime mismatch; both have been corrected in the current branch. Fresh exact-head CI is pending.
+- Open PR [#365](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/365) consumes the Ghif-owned Android capability companion profile from the same immutable commit as the brand profile, selects the current Shizuku-enabled host packaging mode, and binds the companion profile digest/revision into APK provenance v2. Its exact-head checks are pending.
+- Branch inventory at capture: protected `main`, active `test/issue-330-external-aar-consumer-v2`, active `feat/issue-334-ghif-capability-profile-consumption`, and superseded `test/issue-330-external-aar-consumer` (closed PR #360; safe to delete after PR #364 is accepted).
+- Ghif companion profile is pinned to commit `2b3f830ccbc836986925fe70bc3a9280b45252cf`; it explicitly selects Shizuku packaging. Runtime authorization and user initiation remain separate and mandatory. A false selection is currently rejected because the host UI still has direct Shizuku references.
+- No production release/tag, production-signed APK, store approval, universal OEM/carrier compatibility, or physical two-way cellular audio support is claimed. Emulator and CI results are software evidence only.
+- Benchmark tasks, rubric weights, hard-fail rules and evaluation policy are unchanged; only the source provenance SHA in `tasks.json` is updated.
+
+This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
+
+---
+
 # Exact context refresh — 2026-12-19
 
 **Captured at:** `2026-12-19T05:47:00+04:00`  

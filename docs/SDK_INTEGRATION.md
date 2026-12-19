@@ -197,3 +197,8 @@ sha256sum --check SHA256SUMS.txt
 ```
 
 The metadata file binds the two AARs to one source commit and records the tested toolchain, minSdk and transitive runtime dependencies. For a core-only app, consume only the core AAR and its listed dependencies. For a host that explicitly offers Shizuku, add the second AAR and the Shizuku dependencies listed in the metadata. The metadata is not a Maven POM and no Maven coordinates are published. Use the independent consumer fixture documented in [SDK_EXTERNAL_CONSUMER.md](SDK_EXTERNAL_CONSUMER.md) to validate binary integration and manifest isolation.
+
+
+## Independent binary consumer validation
+
+The separate Gradle fixture in [SDK_EXTERNAL_CONSUMER.md](SDK_EXTERNAL_CONSUMER.md) consumes the exact core and optional Shizuku AAR files assembled by CI, not project dependencies. It verifies checksums, dependency graphs, dependency conflict selection, merged manifest isolation, minimum SDK and duplicate classes. This fixture is also run from the SDK release workflow against the AARs prepared for publication.
