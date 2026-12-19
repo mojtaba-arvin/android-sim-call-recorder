@@ -45,12 +45,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"
+          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG" --check-existing-tags)"
           git fetch --no-tags origin main
           TAG_COMMIT="$(git rev-parse "${RELEASE_TAG}^{commit}")"
           MAIN_COMMIT="$(git rev-parse FETCH_HEAD)"
-          [[ "$TAG_COMMIT" == "$MAIN_COMMIT" ]] || {
-            echo "SDK release tags must point to the exact current main commit." >&2
+          git merge-base --is-ancestor "$TAG_COMMIT" "$MAIN_COMMIT" || {
+            echo "SDK release tags must point to a commit reachable from protected main." >&2
             exit 1
           }
       - name: Set up JDK 21
@@ -72,7 +72,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"
+          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG" --check-existing-tags)"
           ./gradlew --no-daemon --console=plain \
             :callrecorder-sdk:testDebugUnitTest \
             :app:testStandaloneDebugUnitTest \
@@ -171,7 +171,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"
+          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG" --check-existing-tags)"
           SOURCE_SHA="$(python3 -c 'import json; print(json.load(open("release-assets/SDK-ARTIFACTS.json", encoding="utf-8"))["source_sha"])')"
           TAG_COMMIT="$(git rev-parse HEAD)"
           git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"
