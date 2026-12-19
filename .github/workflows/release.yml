@@ -75,16 +75,37 @@ jobs:
             :callrecorder-sdk:testDebugUnitTest \
             :app:testStandaloneDebugUnitTest \
             :callrecorder-sdk:lintDebug \
+            :callrecorder-sdk-shizuku:testDebugUnitTest \
+            :callrecorder-sdk-shizuku:lintDebug \
             :app:lintStandaloneDebug \
             :callrecorder-sdk:lintRelease \
+            :callrecorder-sdk-shizuku:lintRelease \
             :app:lintStandaloneRelease \
+            :callrecorder-sdk:releaseApiCheck \
+            :callrecorder-sdk-shizuku:releaseApiCheck \
             :app:compileStandaloneDebugAndroidTestKotlin \
-            :callrecorder-sdk:assembleRelease
+            :callrecorder-sdk:assembleRelease \
+            :callrecorder-sdk-shizuku:assembleRelease
 
           mkdir -p release-assets
+          TAG_COMMIT="$(git rev-parse HEAD)"
           cp callrecorder-sdk/build/outputs/aar/callrecorder-sdk-release.aar "release-assets/callrecorder-sdk-$VERSION.aar"
-          (cd release-assets && sha256sum *.aar > SHA256SUMS.txt)
-          bash scripts/verify-sdk-release-assets.sh release-assets
+          cp callrecorder-sdk-shizuku/build/outputs/aar/callrecorder-sdk-shizuku-release.aar "release-assets/callrecorder-sdk-shizuku-$VERSION.aar"
+          cat > release-assets/SDK-ARTIFACTS.json <<EOF
+          {
+            "schema_version": 1,
+            "sdk_version": "$VERSION",
+            "source_sha": "$TAG_COMMIT",
+            "min_sdk": 24,
+            "toolchain": {"jdk": "21", "gradle_wrapper": "9.9.4", "android_gradle_plugin": "9.5.3", "kotlin": "2.5.0", "ksp": "2.3.15", "hilt": "2.61", "compile_sdk": "37.2"},
+            "artifacts": [
+              {"id": "core", "module": ":callrecorder-sdk", "file": "callrecorder-sdk-$VERSION.aar", "optional": false, "requires": [], "dependencies": ["androidx.core:core-ktx:1.19.1", "androidx.lifecycle:lifecycle-runtime-ktx:2.11.0", "androidx.room:room-runtime:2.8.5", "androidx.room:room-ktx:2.8.5", "androidx.datastore:datastore-preferences:1.3.0", "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0", "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0", "com.google.dagger:hilt-android:2.61"]},
+              {"id": "shizuku", "module": ":callrecorder-sdk-shizuku", "file": "callrecorder-sdk-shizuku-$VERSION.aar", "optional": true, "requires": ["core"], "dependencies": ["dev.rikka.shizuku:api:13.1.5", "dev.rikka.shizuku:provider:13.1.5"]}
+            ]
+          }
+          EOF
+          (cd release-assets && sha256sum *.aar SDK-ARTIFACTS.json > SHA256SUMS.txt)
+          bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$TAG_COMMIT"
       - name: Upload SDK AAR and checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
