@@ -150,6 +150,26 @@ class GhifReleaseManifestTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build(self.make_args(root))
 
+    def test_rejects_build_identity_brand_revision_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+            provenance["buildIdentity"]["brandProfileRevision"] = "2026.12.9"
+            (root / "provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build(self.make_args(root))
+
+    def test_rejects_build_identity_capability_revision_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.make_candidate(root)
+            provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+            provenance["buildIdentity"]["capabilityProfileRevision"] = "2026.12.9"
+            (root / "provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build(self.make_args(root))
+
     def test_rejects_capability_profile_for_another_brand_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
