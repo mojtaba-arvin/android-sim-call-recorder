@@ -30,3 +30,7 @@ Both apps use JDK 21, Android SDK Platform 37.2, AGP 9.5.3, built-in Kotlin with
 CI uses ci-<full commit SHA> as the local artifact-set identity. The verifier checks the metadata/checksum contract, builds both apps, inspects resolved runtime dependencies and merged manifests, checks APK minSdk, and rejects duplicate classes. The manual SDK release workflow also copies the exact versioned candidate AAR bytes into the independent fixture and runs both consumer builds before the publish job is allowed to proceed. Thus release publication is gated by binary-consumer validation of the exact artifacts that will be uploaded; no release or tag is created by ordinary CI.
 
 A successful run proves binary integration and packaging only. It does not prove a published GitHub Release asset, Maven publication, runtime Shizuku authorization, physical-device behavior or cellular/two-way audio capture.
+
+## Versioned public releases
+
+Public SDK releases use the dedicated immutable `sdk-v<semver>` tag namespace. The tag version must match both versioned AAR filenames and `SDK-ARTIFACTS.json`. The Core AAR is required; the Shizuku AAR is an optional companion whose exact Core compatibility is declared in the same release manifest. The release workflow validates the exact candidate bytes with both external consumer variants before publication. No Maven coordinates are provided; distribution is through the repository's GitHub Releases only. A successful CI consumer build is not itself a published SDK release.
