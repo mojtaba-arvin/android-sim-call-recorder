@@ -40,7 +40,7 @@ class ReleaseManifestError(ValueError):
 def artifact_entry(path: Path, role: str, media_type: str) -> dict[str, Any]:
     if role not in {"core-aar", "shizuku-aar", "standalone-debug-apk", "ghif-debug-apk"}:
         raise ReleaseManifestError(f"Unsupported artifact role: {role}")
-    if not path.is_file() or path.name in {"", ".", ".."} or not SAFE_NAME.fullmatch(path.name):
+    if path.is_symlink() or not path.is_file() or path.name in {"", ".", ".."} or not SAFE_NAME.fullmatch(path.name):
         raise ReleaseManifestError(f"Artifact path is missing or unsafe: {path}")
     data = path.read_bytes()
     if not data:
@@ -104,7 +104,7 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
         role, name = artifact["role"], artifact["fileName"]
         if role not in PRODUCT_ROLES[product]:
             raise ReleaseManifestError("Artifact role does not belong to this product.")
-        if not isinstance(name, str) or not SAFE_NAME.fullmatch(name):
+        if not isinstance(name, str) or name in {"", ".", ".."} or not SAFE_NAME.fullmatch(name):
             raise ReleaseManifestError("Artifact filename is unsafe.")
         if not isinstance(artifact["mediaType"], str) or len(artifact["mediaType"]) < 3:
             raise ReleaseManifestError("Artifact media type is required.")
