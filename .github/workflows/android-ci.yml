@@ -206,7 +206,8 @@ jobs:
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
 
-      # Committed ABI baselines are checked below on every run; never dump over them in CI.
+
+
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
@@ -303,6 +304,31 @@ jobs:
 
       - name: Run app unit tests, lint, and assemble artifacts
         run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :app:assembleGhifLocalDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
+
+      - name: Prepare exact-source AAR inputs for independent consumer builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="sdk-consumer-external"
+          mkdir -p "$fixture/libs"
+          cp callrecorder-sdk/build/outputs/aar/callrecorder-sdk-release.aar "$fixture/libs/"
+          cp callrecorder-sdk-shizuku/build/outputs/aar/callrecorder-sdk-shizuku-release.aar "$fixture/libs/"
+          artifact_version="ci-$GITHUB_SHA"
+          cat > "$fixture/libs/artifact-metadata.properties" <<EOF
+          artifact_version=$artifact_version
+          source_sha=$GITHUB_SHA
+          core_version=$artifact_version
+          shizuku_version=$artifact_version
+          EOF
+          (cd "$fixture/libs" && sha256sum callrecorder-sdk-release.aar callrecorder-sdk-shizuku-release.aar > SHA256SUMS.txt)
+
+      - name: Test independent AAR fixture failure cases
+        run: bash scripts/tests/verify-external-sdk-consumer-test.sh
+
+      - name: Build and inspect independent external AAR consumers
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+        run: bash scripts/verify-external-sdk-consumer.sh
 
       - name: Verify Ghif telemetry contract tests executed
         shell: bash
