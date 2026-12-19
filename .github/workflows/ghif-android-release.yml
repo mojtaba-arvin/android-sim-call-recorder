@@ -52,8 +52,8 @@ jobs:
           git fetch --no-tags origin main
           TAG_SHA="$(git rev-parse HEAD)"
           MAIN_SHA="$(git rev-parse FETCH_HEAD)"
-          [[ "$TAG_SHA" == "$MAIN_SHA" ]] || {
-            echo "Ghif Android release tags must point to the exact current main commit." >&2
+          git merge-base --is-ancestor "$TAG_SHA" "$MAIN_SHA" || {
+            echo "Ghif Android release tag must identify a commit in protected main history." >&2
             exit 1
           }
           identity="$(python3 scripts/ghif_release_identity.py "$RELEASE_TAG" --check-existing-tags)"
