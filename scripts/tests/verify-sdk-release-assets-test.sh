@@ -63,6 +63,10 @@ grep -Fq 'overwrite_files: false' "$release_workflow" || {
   echo "The SDK release workflow must refuse to overwrite an existing published asset." >&2
   exit 1
 }
+grep -Fq 'scripts/verify_release_tag_source.py --product android-sdk' "$release_workflow" || {
+  echo "The SDK publish job must reverify immutable tag/source identity before publication." >&2
+  exit 1
+}
 grep -Fq "startsWith(inputs.release_tag, 'sdk-v0.')" "$release_workflow" || {
   echo "Every pre-1.0 SDK version must be marked as a GitHub prerelease." >&2
   exit 1
