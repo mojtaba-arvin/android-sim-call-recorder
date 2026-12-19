@@ -27,7 +27,7 @@ SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 ALLOWED_TOOLCHAIN = {"jdk", "gradle", "androidGradlePlugin", "kotlin", "ksp", "compileSdk", "buildTools", "ndk"}
 ALLOWED_COMPATIBILITY = {
-    "minSdk", "maxSdk", "compileSdk", "appVersionCode", "applicationId", "variant",
+    "minSdk", "maxSdk", "compileSdk", "appVersionCode", "appVersionName", "applicationId", "variant",
     "coreSdkVersion", "shizukuSdkVersion", "brandProfileRevision",
     "capabilityProfileRevision", "capabilities",
 }
@@ -138,18 +138,56 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
     for key in ("minSdk", "maxSdk", "compileSdk", "appVersionCode"):
         if key in compatibility and (not isinstance(compatibility[key], int) or isinstance(compatibility[key], bool) or compatibility[key] <= 0):
             raise ReleaseManifestError(f"Compatibility field {key} must be a positive integer.")
-    for key in ("applicationId", "variant", "coreSdkVersion", "shizukuSdkVersion", "brandProfileRevision", "capabilityProfileRevision"):
+    for key in ("appVersionName", "applicationId", "variant", "coreSdkVersion", "shizukuSdkVersion", "brandProfileRevision", "capabilityProfileRevision"):
         if key in compatibility and (not isinstance(compatibility[key], str) or not compatibility[key]):
             raise ReleaseManifestError(f"Compatibility field {key} must be a non-empty string.")
     required_compatibility = {
         "android-sdk": {"minSdk", "coreSdkVersion", "shizukuSdkVersion"},
-        "android-standalone-host": {"minSdk", "applicationId", "variant", "appVersionCode"},
-        "ghif-android": {"minSdk", "applicationId", "variant", "appVersionCode", "brandProfileRevision", "capabilityProfileRevision"},
+        "android-standalone-host": {"minSdk", "appVersionName", "applicationId", "variant", "appVersionCode"},
+        "ghif-android": {"minSdk", "appVersionName", "applicationId", "variant", "appVersionCode", "brandProfileRevision", "capabilityProfileRevision"},
     }[product]
     if not required_compatibility.issubset(compatibility):
         raise ReleaseManifestError("Product compatibility metadata is incomplete.")
     if "minSdk" in compatibility and "maxSdk" in compatibility and compatibility["minSdk"] > compatibility["maxSdk"]:
         raise ReleaseManifestError("Compatibility minSdk cannot exceed maxSdk.")
+    if product == "android-sdk":
+        if compatibility["coreSdkVersion"] != manifest["productVersion"] or compatibility["shizukuSdkVersion"] != manifest["productVersion"]:
+            raise ReleaseManifestError("SDK artifact versions must match the common productVersion.")
+        if manifest["releaseTag"] != f"sdk-v{manifest['productVersion']}":
+            raise ReleaseManifestError("SDK releaseTag must match its dedicated SemVer productVersion.")
+    elif product == "android-standalone-host":
+        if compatibility["appVersionName"] != manifest["productVersion"]:
+            raise ReleaseManifestError("Standalone appVersionName must match the common productVersion.")
+        expected_tag = f"app-debug-v{manifest['productVersion']}-code.{compatibility['appVersionCode']}"
+        if manifest["releaseTag"] != expected_tag:
+            raise ReleaseManifestError("Standalone releaseTag must bind its versionName and versionCode.")
+    else:
+        if compatibility["appVersionName"] != manifest["productVersion"]:
+            raise ReleaseManifestError("Ghif appVersionName must match the common productVersion.")
+        for field in ("brandProfileRevision", "capabilityProfileRevision"):
+            if compatibility[field] != source[field]:
+                raise ReleaseManifestError(f"Ghif compatibility {field} must match its immutable source profile.")
+        version_pattern = re.compile(
+            r"^(?P<base>(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?)"
+            r"-ghif\\.(?P<brand>[0-9]{4}\\.[0-9]{2}\\.[0-9]+)"
+            r"\\.caps\\.(?P<caps>[0-9]{4}\\.[0-9]{2}\\.[0-9]+)"
+            r"\\.a(?P<android>[0-9a-f]{12})\\.g(?P<ghif>[0-9a-f]{12})$"
+        )
+        match = version_pattern.fullmatch(manifest["productVersion"])
+        if not match or (
+            match.group("brand") != source["brandProfileRevision"]
+            or match.group("caps") != source["capabilityProfileRevision"]
+            or match.group("android") != source["androidSha"][:12]
+            or match.group("ghif") != source["ghifSha"][:12]
+        ):
+            raise ReleaseManifestError("Ghif productVersion must bind both immutable source commits and profile revisions.")
+        expected_tag = (
+            f"ghif-android-v{match.group('base')}-brand.{source['brandProfileRevision']}"
+            f"-caps.{source['capabilityProfileRevision']}-a{source['androidSha']}"
+            f"-g{source['ghifSha']}-code.{compatibility['appVersionCode']}"
+        )
+        if manifest["releaseTag"] != expected_tag:
+            raise ReleaseManifestError("Ghif releaseTag must bind the full source/profile identity and versionCode.")
     if "capabilities" in compatibility and (
         not isinstance(compatibility["capabilities"], list)
         or any(not isinstance(value, str) or not value for value in compatibility["capabilities"])
