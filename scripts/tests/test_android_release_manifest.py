@@ -157,6 +157,16 @@ class AndroidReleaseManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleaseManifestError, "positive integer"):
             validate_release_manifest(manifest)
 
+    def test_rejects_non_string_product_and_artifact_role_types(self):
+        manifest = valid_manifest()
+        manifest["productId"] = ["android-sdk"]
+        with self.assertRaisesRegex(ReleaseManifestError, "Unknown Android release productId"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest()
+        manifest["artifacts"][0]["role"] = {"role": "core-aar"}
+        with self.assertRaisesRegex(ReleaseManifestError, "Artifact role"):
+            validate_release_manifest(manifest)
+
 
 if __name__ == "__main__":
     unittest.main()
