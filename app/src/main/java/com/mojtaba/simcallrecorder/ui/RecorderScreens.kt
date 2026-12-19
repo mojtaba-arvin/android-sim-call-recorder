@@ -496,6 +496,7 @@ private fun RecordingIntegrityFailedContent() {
 }
 
 @Composable
+@androidx.media3.common.util.UnstableApi
 private fun RecordingPlayerContent(
     record: HostRecording,
     file: File,
