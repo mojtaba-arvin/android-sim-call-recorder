@@ -3,6 +3,10 @@ name: Publish Ghif profile-driven Android APK
 on:
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: "Correlation ID for Gateway-dispatched release runs."
+        required: false
+        type: string
       release_tag:
         description: Existing immutable composite Ghif tag binding Android/Ghif SHAs, profile revisions and versionCode
         required: true
