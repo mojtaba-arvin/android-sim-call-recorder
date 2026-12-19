@@ -61,10 +61,12 @@ def build(args: argparse.Namespace) -> dict:
         for value in capabilities.values()
     ):
         raise ValueError("Ghif capability provenance must contain explicit packaged-state records.")
-    for forbidden in ("push", "remoteVault"):
+    for forbidden in ("telemetry", "push", "remoteVault"):
         entry = capabilities.get(forbidden)
-        if not isinstance(entry, dict) or entry.get("packaged") is not False or entry.get("runtimeEnabled") is not False:
-            raise ValueError(f"Ghif release must keep {forbidden} absent and disabled.")
+        if not isinstance(entry, dict) or entry.get("runtimeEnabled") is not False:
+            raise ValueError(f"Ghif release must keep {forbidden} runtime disabled.")
+        if forbidden in ("push", "remoteVault") and entry.get("packaged") is not False:
+            raise ValueError(f"Ghif release must keep {forbidden} absent from the APK.")
     apk_record = provenance.get("apk")
     if not isinstance(apk_record, dict):
         raise ValueError("Ghif APK provenance record is missing.")
