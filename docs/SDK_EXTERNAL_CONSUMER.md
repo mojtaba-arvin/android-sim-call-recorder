@@ -7,7 +7,7 @@ This is a separate Gradle build with its own settings, plugin configuration, Gra
 - Both apps declare minSdk 24. CI verifies the built APK package metadata and the Android manifest merger rejects any AAR that requires a higher minimum SDK.
 - The verifier checks duplicate class names across the two AAR classes.jar files and uses Gradle dependencyInsight to confirm the documented core-ktx version wins in both consumer graphs.
 
-Both apps use JDK 21, Android SDK Platform 37.2, AGP 9.5.3, KSP 2.3.15 and Hilt 2.61. Runtime dependencies are declared explicitly because downloaded AAR files do not carry Gradle module metadata for transitive dependencies.
+Both apps use JDK 21, Android SDK Platform 37.2, AGP 9.5.3, Kotlin Android 2.5.0, KSP 2.3.15 and Hilt 2.61. Runtime dependencies are declared explicitly because downloaded AAR files do not carry Gradle module metadata for transitive dependencies.
 
 ## Reproduce from a clean checkout
 
