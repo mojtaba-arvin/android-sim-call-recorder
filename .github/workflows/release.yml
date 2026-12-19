@@ -44,8 +44,9 @@ jobs:
           VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"
           git fetch --no-tags origin main
           TAG_COMMIT="$(git rev-parse "${RELEASE_TAG}^{commit}")"
-          git merge-base --is-ancestor "$TAG_COMMIT" FETCH_HEAD || {
-            echo "Release tags must point to a commit reachable from main." >&2
+          MAIN_COMMIT="$(git rev-parse FETCH_HEAD)"
+          [[ "$TAG_COMMIT" == "$MAIN_COMMIT" ]] || {
+            echo "SDK release tags must point to the exact current main commit." >&2
             exit 1
           }
       - name: Set up JDK 21
