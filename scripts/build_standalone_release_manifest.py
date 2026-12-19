@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -35,8 +36,8 @@ def build(args: argparse.Namespace) -> dict:
         if provenance.get(field) != value:
             raise ValueError(f"Standalone APK provenance mismatch: {field}.")
     apk_record = provenance.get("apk", {})
-    if apk_record.get("fileName") != apk_name or apk_record.get("sizeBytes") != apk.stat().st_size:
-        raise ValueError("Standalone APK provenance size or filename mismatch.")
+    if apk_record.get("fileName") != apk_name or apk_record.get("sizeBytes") != apk.stat().st_size or apk_record.get("sha256") != hashlib.sha256(apk.read_bytes()).hexdigest():
+        raise ValueError("Standalone APK provenance size, digest or filename mismatch.")
     manifest = build_release_manifest(
         product_id="android-standalone-host",
         product_version=version,
