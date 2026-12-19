@@ -42,3 +42,8 @@ grep -Fq 'bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$
   echo "The publish job must pass the version and source SHA to the release asset verifier." >&2
   exit 1
 }
+
+grep -Fq 'bash scripts/verify-external-sdk-consumer.sh' ".github/workflows/release.yml" || {
+  echo "The SDK release build must validate the exact candidate AARs with the external consumer fixture." >&2
+  exit 1
+}
