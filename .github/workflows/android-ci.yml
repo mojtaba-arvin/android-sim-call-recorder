@@ -166,6 +166,9 @@ jobs:
       - name: Verify sample app consumes only the SDK public boundary
         run: bash scripts/verify-sdk-boundary.sh
 
+      - name: Test standalone app release version contract
+        run: python3 -m unittest discover -s scripts/tests -p 'test_android_app_release_version.py' -v
+
       - name: Test SDK release asset checksum verifier
         run: bash scripts/tests/verify-sdk-release-assets-test.sh
 
