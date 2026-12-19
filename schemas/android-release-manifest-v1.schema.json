@@ -107,7 +107,8 @@
           },
           "mediaType": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$"
           },
           "sizeBytes": {
             "type": "integer",
@@ -140,7 +141,8 @@
         },
         "sourceRef": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Must exactly equal the immutable releaseTag; mutable branch names are not valid."
         },
         "toolchain": {
           "type": "object",
@@ -267,6 +269,16 @@
           },
           "channel": {
             "const": "debug-test"
+          },
+          "compatibility": {
+            "required": [
+              "minSdk",
+              "applicationId",
+              "variant",
+              "appVersionCode",
+              "brandProfileRevision",
+              "capabilityProfileRevision"
+            ]
           }
         }
       }
@@ -328,6 +340,13 @@
           },
           "channel": {
             "const": "public-sdk"
+          },
+          "compatibility": {
+            "required": [
+              "minSdk",
+              "coreSdkVersion",
+              "shizukuSdkVersion"
+            ]
           }
         }
       }
@@ -370,6 +389,14 @@
           },
           "channel": {
             "const": "debug-test"
+          },
+          "compatibility": {
+            "required": [
+              "minSdk",
+              "applicationId",
+              "variant",
+              "appVersionCode"
+            ]
           }
         }
       }
