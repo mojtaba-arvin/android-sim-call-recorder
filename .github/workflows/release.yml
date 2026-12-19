@@ -106,6 +106,20 @@ jobs:
           EOF
           (cd release-assets && sha256sum *.aar SDK-ARTIFACTS.json > SHA256SUMS.txt)
           bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$TAG_COMMIT"
+
+          # Consume the exact candidate AAR bytes that will be published, before allowing the publish job to run.
+          fixture="sdk-consumer-external"
+          mkdir -p "$fixture/libs"
+          cp "release-assets/callrecorder-sdk-$VERSION.aar" "$fixture/libs/callrecorder-sdk-release.aar"
+          cp "release-assets/callrecorder-sdk-shizuku-$VERSION.aar" "$fixture/libs/callrecorder-sdk-shizuku-release.aar"
+          cat > "$fixture/libs/artifact-metadata.properties" <<EOF
+          artifact_version=$VERSION
+          source_sha=$TAG_COMMIT
+          core_version=$VERSION
+          shizuku_version=$VERSION
+          EOF
+          (cd "$fixture/libs" && sha256sum callrecorder-sdk-release.aar callrecorder-sdk-shizuku-release.aar > SHA256SUMS.txt)
+          bash scripts/verify-external-sdk-consumer.sh
       - name: Upload SDK AAR and checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
