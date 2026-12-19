@@ -1,6 +1,6 @@
 # Live context refresh — 2026-12-19
 
-**Captured at:** `2026-12-19T06:01:57.707Z`  
+**Captured at:** `2026-12-19T06:02:12.043Z`  
 **Source branch:** `main`  
 **Source HEAD:** `d684c0a2c23bad9497536277c7e0144594b3ca91`  
 **Integrated main HEAD:** `d684c0a2c23bad9497536277c7e0144594b3ca91`
@@ -22,7 +22,7 @@ This is the authoritative current-state section, captured from live GitHub after
 ### Branch lifecycle and live repository state
 
 - Obsolete branch `chore/issue-367-refresh-agent-context` at `e94ca7b68604e174fe46d23ebac7d0b0ae368479` was deleted through Gateway GH-005 request [#9337](https://github.com/mojtaba-arvin/github-agent-gateway/issues/9337). Gateway execution [#50451683967](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50451683967) returned HTTP 204 and independently read back HTTP 404. The branch was three commits behind main, had zero branch-only commits/paths, and no unique content was discarded.
-- Protected `main` is the only branch. The complete branch inventory contains no additional page; no open Issues or open PRs remain after #369/#368 closed.
+- Protected `main` is the only branch at source capture. The complete branch inventory contains no additional page. No open product Issues or PRs remain; Issue #370 is the sole active governance task for this snapshot refresh, and no PR is open at capture.
 - PR #369 merged the roadmap update at this source HEAD. Its exact-head Android CI required-check aggregator and Agent System Contracts both passed.
 - Post-merge Android CI [#50451869892](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50451869892) passed on this main SHA. Post-merge Agent System Contracts [#50451869893](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50451869893) failed only at the intended stale-foundation guard because `docs/ROADMAP.md` changed after the previous snapshot source SHA. Its 113 agent/orchestrator/planner/regression/task-evaluator tests and nine branch-name validator tests passed; the failure was the stale snapshot provenance check, not a product test failure. This refresh updates the snapshot and benchmark provenance to the exact current main SHA.
 - No live Android product Issues or PRs are currently open. Routine maintenance should be opened only for newly evidenced defects; do not create speculative tasks to keep branches active.
