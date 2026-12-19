@@ -68,6 +68,14 @@ grep -Fq 'python3 scripts/verify_release_tag_identity.py --tag-commit-sha "$TAG_
   echo "The SDK publish job must reverify the tag target against the built source SHA." >&2
   exit 1
 }
+grep -Fq 'git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"' "$release_workflow" || {
+  echo "The SDK publish job must re-fetch the remote tag immediately before publication." >&2
+  exit 1
+}
+grep -Fq 'REMOTE_TAG_COMMIT="$(git rev-parse "FETCH_HEAD^{commit}")"' "$release_workflow" || {
+  echo "The SDK publish job must verify the peeled remote tag commit." >&2
+  exit 1
+}
 python3 - <<'PY'
 from pathlib import Path
 workflow = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
