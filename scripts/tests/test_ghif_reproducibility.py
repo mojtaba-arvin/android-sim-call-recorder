@@ -37,6 +37,7 @@ class GhifReproducibilityTests(unittest.TestCase):
     def test_different_repeated_apk_bytes_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            self.write_fake_gradle_wrapper(root)
             apk = root / "app-ghif-debug.apk"
             apk.write_bytes(b"first build")
             calls = 0
@@ -53,6 +54,7 @@ class GhifReproducibilityTests(unittest.TestCase):
     def test_failed_second_build_is_not_reported_as_reproducible(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            self.write_fake_gradle_wrapper(root)
             apk = root / "app-ghif-debug.apk"
             apk.write_bytes(b"first build")
             calls = 0
