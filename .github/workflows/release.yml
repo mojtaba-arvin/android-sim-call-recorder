@@ -162,7 +162,7 @@ jobs:
           name: ${{ inputs.release_tag }}
           tag_name: ${{ inputs.release_tag }}
           draft: false
-          prerelease: ${{ contains(inputs.release_tag, '-alpha') || contains(inputs.release_tag, '-beta') || contains(inputs.release_tag, '-rc') }}
+          prerelease: ${{ startsWith(inputs.release_tag, 'sdk-v0.') || contains(inputs.release_tag, '-alpha') || contains(inputs.release_tag, '-beta') || contains(inputs.release_tag, '-rc') }}
           overwrite_files: false
           fail_on_unmatched_files: true
           generate_release_notes: true
