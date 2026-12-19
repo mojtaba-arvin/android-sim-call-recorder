@@ -54,6 +54,7 @@ class GhifReleaseIdentityTests(unittest.TestCase):
             "app-debug-v1.0.0-code.4",
             TAG.replace(ANDROID, "a" * 12),
             TAG.replace("code.17", "code.0"),
+            TAG.replace("code.17", "code.2"),
             TAG.replace("code.17", "code.2100000001"),
             TAG.replace("brand.2026.12.1", "brand.latest"),
             TAG.replace("v0.1.0-beta.1", "v0.1.0-beta..1"),
