@@ -211,11 +211,7 @@ jobs:
         run: |
           set -euo pipefail
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
-          TAG_SHA="$(git rev-parse HEAD)"
-          [[ "$TAG_SHA" == "$SOURCE_SHA" ]] || {
-            echo "Standalone release tag moved or no longer identifies the exact verified source SHA." >&2
-            exit 1
-          }
+          python3 scripts/verify_release_tag_source.py --product android-standalone-host --tag-sha "$(git rev-parse HEAD)" --source-sha "$SOURCE_SHA"
           python3 scripts/build_standalone_release_manifest.py \
             --verify \
             --asset-dir standalone-debug-release \
