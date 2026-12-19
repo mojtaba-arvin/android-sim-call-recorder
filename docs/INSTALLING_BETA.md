@@ -52,3 +52,7 @@ Make a short test call with the other participant informed. Speak distinct phras
 Follow the [physical-device acceptance protocol](PHYSICAL_DEVICE_ACCEPTANCE.md) for the required incoming/outgoing call count and independent Near-end/Far-end scoring.
 
 For integration through the public `SimCallRecorderSdk` facade, see [SDK integration](SDK_INTEGRATION.md).
+
+## Versioned debug/test releases
+
+The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The versionCode must increase across all published standalone debug/test releases and is independent of the SDK SemVer and Ghif APK sequence. An owner-triggered workflow builds and validates the exact tagged source, package identity, version metadata and SHA-256 before it can publish a GitHub prerelease. The artifact remains debug-signed and must never be treated as production-signed or Play Store-ready. No public release exists until an approved tag and publication are explicitly supplied.
