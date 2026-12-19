@@ -196,6 +196,7 @@ jobs:
             --ksp 2.3.15 \
             --compile-sdk 37.2 \
             --build-tools 37.0.0
+          test -s release-assets/release-manifest.json
           bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$SOURCE_SHA"
       - name: Publish SDK AAR and checksums to GitHub Releases
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
