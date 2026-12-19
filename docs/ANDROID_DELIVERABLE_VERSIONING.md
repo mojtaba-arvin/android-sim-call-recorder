@@ -81,7 +81,7 @@ The product identities and required artifact roles are fixed:
 | `android-standalone-host` | `debug-test` | `standalone-debug-apk` |
 | `ghif-android` | `debug-test` | `ghif-debug-apk` |
 
-Every artifact entry contains exactly `role`, `fileName`, `mediaType`, `sizeBytes` and `sha256`. The shared validator rejects missing/extra roles, duplicate names, unsafe paths, empty artifacts, malformed digests and product/channel mismatches.
+Every artifact entry contains exactly `role`, `fileName`, `mediaType`, `sizeBytes` and `sha256`. The shared validator rejects missing/extra roles, duplicate names, unsafe paths, empty artifacts, malformed digests and product/channel mismatches. The Ghif role is emitted only from the canonical `app-ghif-debug.apk` file; the standalone host remains a separate product and artifact role.
 
 For Ghif, `source` additionally binds `ghifRepository`, full `ghifSha`, `brandProfileRevision` and `capabilityProfileRevision`; these must agree with the product-specific Ghif provenance and the composite release tag. The `compatibility` object records `minSdk`, `appVersionName`, `appVersionCode`, `applicationId`, `variant`, both profile revisions and the selected packaged/runtime capability IDs. The Ghif release builder must reject a non-Ghif variant, cross-product build identity, mismatched profile binding, or packaged Push/Remote Vault capability.
 
