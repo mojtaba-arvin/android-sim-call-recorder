@@ -1,5 +1,46 @@
 # Live context refresh — 2026-12-19
 
+**Captured at:** `2026-12-19T07:47:00+04:00`  
+**Source branch:** `main`  
+**Source HEAD:** `e94ca7b68604e174fe46d23ebac7d0b0ae368479`  
+**Integrated main HEAD:** `e94ca7b68604e174fe46d23ebac7d0b0ae368479`
+
+## Live reconciliation after SDK, host and Ghif product-deliverable implementation
+
+This is the authoritative current-state section, captured from live GitHub after PRs #364 and #365 merged. Historical sections below are retained for audit context and are not current-state assertions.
+
+### Three product deliverables
+
+- **Independent Android SDK:** PR [#364](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/364) merged at `e94ca7b68604e174fe46d23ebac7d0b0ae368479`. It adds a separate Gradle build with core-only and optional Shizuku AAR consumers, exact-source checksums/metadata, dependency graph and manifest checks, minSdk checks, duplicate-class checks, and negative validation. Exact-head Android CI [#50431060014](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50431060014) passed. The manual release workflow tests the exact candidate AAR bytes before publication.
+- **Native host/debug app:** PRs [#339](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/339) and [#352](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/352) delivered the standalone debug APK and host lifecycle integration evidence. The latest exact-source Android CI run [#50431060014](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50431060014) uploaded the `sim-call-recorder-debug-apk` artifact. This is a debug/test artifact, not a production-signed release.
+- **Ghif profile-driven build:** PR [#365](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/365) merged at `a163f00aa0184011850776c9d90372d6fff0cdbc`. It consumes the Ghif-owned Android capability companion profile from the same immutable Ghif commit as the brand profile, validates selected capabilities, binds profile revision/digest into provenance, and preserves runtime Shizuku opt-in. Exact-head Android CI [#50430809173](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50430809173) and Ghif local product E2E [#50430809171](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50430809171) passed. The CI artifact `ghif-debug-apk-66ba9f7945a3f8256a3fdf8a42756fb05a4fa553` contains the Ghif APK/provenance bundle.
+- SDK issues #329–#331, host issues #332–#333, and Ghif issues #334–#336 are completed in live GitHub. #338 is also closed. The issue completion records distinguish software completion from owner-controlled publication.
+- No public GitHub Release or version tag is currently published. README explicitly states that no public APK or SDK release has been published. The manual SDK workflow requires an existing owner-approved version tag and `confirm_publish=true`. No release tag, public AAR release or production-signed APK is created by ordinary CI.
+- Physical-device SIM capture validation remains optional post-completion evidence; CI/E2E does not prove two-way cellular audio or universal OEM/carrier compatibility.
+
+### Governance and current state
+
+- Post-merge Agent System Contracts run [#50439632548](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50439632548) failed because the prior context snapshot and benchmark provenance were still pinned to `193e5ac14e45d11cb2158b71d49fddd2f294a359` while foundation files had changed. Validator unit tests ran successfully; the failure was the intended stale-snapshot guard, not a product test failure.
+- Android CI for merge commit `e94ca7b68604e174fe46d23ebac7d0b0ae368479` is queued/pending at capture; it must be checked after merge. Do not treat pending as success.
+- The current refresh is tracked by [#366](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/366).
+- Open issues at capture:
+- [#366](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/366) chore(agent-system): refresh context snapshot after product deliverable merges
+- Open pull requests at capture:
+- No open pull requests at capture.
+- Branch inventory at capture:
+- `chore/issue-366-refresh-agent-context` — `e94ca7b68604e174fe46d23ebac7d0b0ae368479`
+- `chore/issue-367-refresh-agent-context` — `e94ca7b68604e174fe46d23ebac7d0b0ae368479`
+- `main` — `e94ca7b68604e174fe46d23ebac7d0b0ae368479` (protected default branch)
+- `test/issue-330-external-aar-consumer` — `4feea06774e715be13b8616ea5d705115ab2c148`
+- A superseded external-consumer branch `test/issue-330-external-aar-consumer` remains from the earlier closed PR #360 and is no longer needed; it must be deleted through the approved Gateway branch-lifecycle path. No active product PR depends on it.
+- Benchmark tasks, rubric weights, hard-fail rules and evaluation policy are unchanged; only `source_head_sha` and capture timestamp are updated to the exact source SHA.
+
+**Freshness:** More than 30 minutes have elapsed since capture, or any change to main SHA, open PRs/issues, branches, workflows or relevant repository state invalidates this snapshot. Refresh live state before any later mutation.
+
+---
+
+# Live context refresh — 2026-12-19
+
 **Captured at:** `2026-12-19T06:18:00+04:00`  
 **Source branch:** `main`  
 **Source HEAD:** `193e5ac14e45d11cb2158b71d49fddd2f294a359`  
