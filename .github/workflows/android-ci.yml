@@ -230,7 +230,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          baseline="callrecorder-sdk/api/current.txt"
+          baseline="callrecorder-sdk/api/callrecorder-sdk.api"
           worktree="$(mktemp -d "$RUNNER_TEMP/sdk-abi-drift.XXXXXX")"
           rmdir "$worktree"
           cleanup() {
@@ -239,7 +239,7 @@ jobs:
           }
           trap cleanup EXIT
           git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
-          printf '\npublic final class DeliberateAbiDrift {\n  public DeliberateAbiDrift();\n}\n' >> "$worktree/$baseline"
+          printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$worktree/$baseline"
           drift_log="$RUNNER_TEMP/sdk-abi-drift.log"
           if (
             cd "$worktree"
@@ -265,7 +265,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          baseline="callrecorder-sdk-shizuku/api/current.txt"
+          baseline="callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api"
           worktree="$(mktemp -d "$RUNNER_TEMP/shizuku-abi-drift.XXXXXX")"
           rmdir "$worktree"
           cleanup() {
@@ -274,7 +274,7 @@ jobs:
           }
           trap cleanup EXIT
           git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
-          printf '\npublic final class DeliberateShizukuAbiDrift {\n  public DeliberateShizukuAbiDrift();\n}\n' >> "$worktree/$baseline"
+          printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$worktree/$baseline"
           drift_log="$RUNNER_TEMP/shizuku-abi-drift.log"
           if (
             cd "$worktree"
