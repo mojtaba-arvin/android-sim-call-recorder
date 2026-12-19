@@ -55,12 +55,12 @@ jobs:
       - name: Test local-only deployment boundary
         run: python3 -m unittest discover -s scripts/tests -p 'test_local_only_deployment.py' -v
 
-      - name: Test shared Android release manifest contract
-        run: python3 -m unittest discover -s scripts/tests -p 'test_android_release_manifest.py' -v
-      - name: Test Ghif brand profile contract and feature gates
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_brand_profile.py' -v
       - name: Test Ghif APK provenance contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_provenance.py' -v
+
+      - name: Test shared Android release manifest contract
+        run: python3 -m unittest discover -s scripts/tests -p 'test_android_release_manifest.py' -v
 
       - name: Test Ghif composite release identity contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_release_identity.py' -v
