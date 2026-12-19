@@ -53,7 +53,7 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def load_capability_catalog(path: Path, profile: dict[str, Any]) -> tuple[dict[str, Any], bytes]:
+def load_capability_catalog(path: Path, profile: dict[str, Any], android_capability_profile: dict[str, Any]) -> tuple[dict[str, Any], bytes]:
     try:
         raw = path.read_bytes()
     except OSError as exc:
@@ -119,8 +119,15 @@ def load_capability_catalog(path: Path, profile: dict[str, Any]) -> tuple[dict[s
         raise CapabilityCatalogError("Unsupported Remote Vault capability must remain disabled.")
     if by_id["telemetry"]["default"] is not False or by_id["push"]["default"] is not False or by_id["remoteVault"]["default"] is not False:
         raise CapabilityCatalogError("Unsupported capabilities must default to disabled.")
-    if by_id["shizukuIntegration"]["profileField"] is not None:
-        raise CapabilityCatalogError("Shizuku must not be presented as a Ghif v1 profile field.")
+    if by_id["shizukuIntegration"]["profileField"] != "capabilities.shizuku.packaged":
+        raise CapabilityCatalogError("Shizuku packaging must bind to the Android capability companion profile.")
+    shizuku_profile = android_capability_profile.get("capabilities", {}).get("shizuku")
+    if not isinstance(shizuku_profile, dict) or type(shizuku_profile.get("packaged")) is not bool:
+        raise CapabilityCatalogError("The pinned Android capability profile must declare a boolean Shizuku packaging selection.")
+    if shizuku_profile.get("runtimeOptInRequired") is not True:
+        raise CapabilityCatalogError("Shizuku runtime authorization must remain an explicit user opt-in.")
+    if shizuku_profile["packaged"] is not True:
+        raise CapabilityCatalogError("The current Ghif host UI requires Shizuku packaging; unsupported false selection must fail closed.")
 
     variants = catalog.get("variantMatrix")
     if not isinstance(variants, list):
