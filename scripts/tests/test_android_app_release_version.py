@@ -14,6 +14,7 @@ class AndroidAppReleaseVersionTests(unittest.TestCase):
             "ghif-android-v1.0.0",
             "app-debug-v01.0.0-code.3",
             "app-debug-v1.0.0-code.0",
+            "app-debug-v1.0.0-code.2",
             "app-debug-v1.0.0-code.2100000001",
             "app-debug-v1.0.0-code.03",
             "app-debug-v1.0.0-code.3-extra",
@@ -25,7 +26,7 @@ class AndroidAppReleaseVersionTests(unittest.TestCase):
                 parse_app_debug_tag(tag)
 
     def test_rejects_non_monotonic_or_reused_version_code(self):
-        existing = ["app-debug-v0.1.0-code.2", "app-debug-v0.1.1-code.4"]
+        existing = ["app-debug-v0.1.0-code.3", "app-debug-v0.1.1-code.4"]
         with self.assertRaisesRegex(ValueError, "greater than"):
             validate_monotonic_code("app-debug-v0.2.0-code.4", existing)
         with self.assertRaisesRegex(ValueError, "greater than"):
