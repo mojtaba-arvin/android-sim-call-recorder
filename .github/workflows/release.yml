@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"
+          VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG" --check-existing-tags)"
           git fetch --no-tags origin main
           TAG_COMMIT="$(git rev-parse "${RELEASE_TAG}^{commit}")"
           MAIN_COMMIT="$(git rev-parse FETCH_HEAD)"
