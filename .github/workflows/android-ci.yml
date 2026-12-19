@@ -475,15 +475,15 @@ jobs:
 
   instrumented:
     name: Compose UI tests on Android emulator (API ${{ matrix.api-level }})
-    # Run both emulator lanes alongside unit/lint/build verification. The required
-    # aggregator still waits for every lane and fails closed; this removes the
-    # verify -> emulator serial dependency from the critical path.
-    needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    # Warm the writable same-repository Gradle cache in verify before starting
+    # dependency-heavy emulator lanes. Fork PR caches remain read-only.
+    needs: [changes, verify]
+    if: needs.changes.outputs.code == 'true' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         # API 24 is the declared software floor; API 26 covers Android 8 and API 35
         # covers the current Android 15 behavior. API 37 remains in Robolectric only.
