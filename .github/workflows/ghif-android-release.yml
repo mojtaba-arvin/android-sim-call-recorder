@@ -138,10 +138,10 @@ jobs:
           python3 - "$RELEASE_TAG" <<'PY'
           import hashlib, json, pathlib, re, sys
           tag = sys.argv[1]
-          semver = r"(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?"
-          revision = r"[0-9]{4}\\.[0-9]{2}\\.[0-9]+"
+          semver = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?"
+          revision = r"[0-9]{4}\.[0-9]{2}\.[0-9]+"
           match = re.fullmatch(
-              rf"ghif-android-v(?P<version>{semver})-brand\\.(?P<brand>{revision})-caps\\.(?P<caps>{revision})-a(?P<android>[0-9a-f]{{40}})-g(?P<ghif>[0-9a-f]{{40}})-code\\.(?P<code>[1-9][0-9]*)",
+              rf"ghif-android-v(?P<version>{semver})-brand\.(?P<brand>{revision})-caps\.(?P<caps>{revision})-a(?P<android>[0-9a-f]{{40}})-g(?P<ghif>[0-9a-f]{{40}})-code\.(?P<code>[1-9][0-9]*)",
               tag,
           )
           if not match:
