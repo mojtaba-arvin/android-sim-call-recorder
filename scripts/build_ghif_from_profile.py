@@ -677,7 +677,11 @@ def verify_reproducible_apk(
         clean = subprocess.run(gradle_clean_command(repository_root), cwd=repository_root, check=False)
         if clean.returncode != 0:
             raise ProfileError(f"The clean before the repeated Ghif build failed with exit code {clean.returncode}.")
-        repeated_command = [*command, "--rerun-tasks"]
+        repeated_command = list(command)
+        if "--no-build-cache" not in repeated_command:
+            repeated_command.append("--no-build-cache")
+        if "--rerun-tasks" not in repeated_command:
+            repeated_command.append("--rerun-tasks")
         print("Repeating the exact pinned Ghif build inputs from clean Gradle outputs.")
         repeated = subprocess.run(repeated_command, cwd=repository_root, check=False)
         if repeated.returncode != 0:
