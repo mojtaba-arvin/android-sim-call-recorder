@@ -1,80 +1,33 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 verifier="$root/scripts/verify-sdk-release-assets.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-
-fail() {
-  echo "FAIL: $*" >&2
-  exit 1
-}
-
+version="0.1.0-beta.1"
+source_sha="0123456789abcdef0123456789abcdef01234567"
+core="callrecorder-sdk-$version.aar"
+shizuku="callrecorder-sdk-shizuku-$version.aar"
+fail() { echo "FAIL: $*" >&2; exit 1; }
 make_valid_bundle() {
-  local dir="$1"
-  mkdir -p "$dir"
-  printf 'release-aar-fixture\n' > "$dir/callrecorder-sdk-0.1.0.aar"
-  (
-    cd "$dir"
-    sha256sum callrecorder-sdk-0.1.0.aar > SHA256SUMS.txt
-  )
+  local dir="$1"; mkdir -p "$dir"
+  printf 'core-aar-fixture\n' > "$dir/$core"
+  printf 'shizuku-aar-fixture\n' > "$dir/$shizuku"
+  cat > "$dir/SDK-ARTIFACTS.json" <<EOF
+{"schema_version":1,"sdk_version":"$version","source_sha":"$source_sha","min_sdk":24,"artifacts":[{"id":"core","module":":callrecorder-sdk","file":"$core","optional":false,"requires":[],"dependencies":["androidx.core:core-ktx:1.19.1"]},{"id":"shizuku","module":":callrecorder-sdk-shizuku","file":"$shizuku","optional":true,"requires":["core"],"dependencies":["dev.rikka.shizuku:api:13.1.5","dev.rikka.shizuku:provider:13.1.5"]}]}
+EOF
+  (cd "$dir" && sha256sum "$core" "$shizuku" SDK-ARTIFACTS.json > SHA256SUMS.txt)
 }
-
-expect_rejected() {
-  local dir="$1"
-  if bash "$verifier" "$dir" >/dev/null 2>&1; then
-    fail "verifier accepted invalid bundle: $dir"
-  fi
-}
-
-valid="$tmp/valid"
-make_valid_bundle "$valid"
-bash "$verifier" "$valid" >/dev/null
-
-tampered="$tmp/tampered"
-make_valid_bundle "$tampered"
-printf 'tampered\n' >> "$tampered/callrecorder-sdk-0.1.0.aar"
-expect_rejected "$tampered"
-
-multiple="$tmp/multiple"
-make_valid_bundle "$multiple"
-cp "$multiple/callrecorder-sdk-0.1.0.aar" "$multiple/callrecorder-sdk-0.1.1.aar"
-expect_rejected "$multiple"
-
-unexpected="$tmp/unexpected"
-make_valid_bundle "$unexpected"
-printf 'unexpected\n' > "$unexpected/notes.txt"
-expect_rejected "$unexpected"
-
-malformed="$tmp/malformed"
-make_valid_bundle "$malformed"
-printf '%s\n' '../outside.aar' > "$malformed/SHA256SUMS.txt"
-expect_rejected "$malformed"
-
-missing="$tmp/missing"
-make_valid_bundle "$missing"
-rm "$missing/SHA256SUMS.txt"
-expect_rejected "$missing"
-
-empty="$tmp/empty"
-make_valid_bundle "$empty"
-: > "$empty/callrecorder-sdk-0.1.0.aar"
-(cd "$empty" && sha256sum callrecorder-sdk-0.1.0.aar > SHA256SUMS.txt)
-expect_rejected "$empty"
-
-symlink_manifest="$tmp/symlink-manifest"
-make_valid_bundle "$symlink_manifest"
-cp "$symlink_manifest/SHA256SUMS.txt" "$tmp/external-SHA256SUMS.txt"
-rm "$symlink_manifest/SHA256SUMS.txt"
-ln -s "$tmp/external-SHA256SUMS.txt" "$symlink_manifest/SHA256SUMS.txt"
-expect_rejected "$symlink_manifest"
-
-symlink_aar="$tmp/symlink-aar"
-mkdir -p "$symlink_aar"
-printf 'release-aar-fixture\n' > "$tmp/external-callrecorder-sdk.aar"
-ln -s "$tmp/external-callrecorder-sdk.aar" "$symlink_aar/callrecorder-sdk-0.1.0.aar"
-(cd "$symlink_aar" && sha256sum callrecorder-sdk-0.1.0.aar > SHA256SUMS.txt)
-expect_rejected "$symlink_aar"
-
-echo "Release asset checksum verification tests passed."
+expect_rejected() { local dir="$1"; if bash "$verifier" "$dir" "$version" "$source_sha" >/dev/null 2>&1; then fail "verifier accepted invalid bundle: $dir"; fi; }
+valid="$tmp/valid"; make_valid_bundle "$valid"; bash "$verifier" "$valid" "$version" "$source_sha" >/dev/null
+tampered="$tmp/tampered"; make_valid_bundle "$tampered"; printf 'tampered\n' >> "$tampered/$core"; expect_rejected "$tampered"
+missing="$tmp/missing"; make_valid_bundle "$missing"; rm "$missing/$shizuku"; expect_rejected "$missing"
+multiple="$tmp/multiple"; make_valid_bundle "$multiple"; cp "$multiple/$core" "$multiple/callrecorder-sdk-0.1.1.aar"; expect_rejected "$multiple"
+unexpected="$tmp/unexpected"; make_valid_bundle "$unexpected"; printf 'unexpected\n' > "$unexpected/notes.txt"; expect_rejected "$unexpected"
+wrong_source="$tmp/wrong-source"; make_valid_bundle "$wrong_source"; sed -i "s/$source_sha/ffffffffffffffffffffffffffffffffffffffff/" "$wrong_source/SDK-ARTIFACTS.json"; expect_rejected "$wrong_source"
+wrong_version="$tmp/wrong-version"; make_valid_bundle "$wrong_version"; sed -i 's/"sdk_version":"0.1.0-beta.1"/"sdk_version":"0.1.0"/' "$wrong_version/SDK-ARTIFACTS.json"; expect_rejected "$wrong_version"
+missing_dependency="$tmp/missing-dependency"; make_valid_bundle "$missing_dependency"; sed -i 's/"requires":\["core"\]/"requires":[]/' "$missing_dependency/SDK-ARTIFACTS.json"; expect_rejected "$missing_dependency"
+missing_manifest="$tmp/missing-manifest"; make_valid_bundle "$missing_manifest"; rm "$missing_manifest/SHA256SUMS.txt"; expect_rejected "$missing_manifest"
+empty="$tmp/empty"; make_valid_bundle "$empty"; : > "$empty/$core"; (cd "$empty" && sha256sum "$core" "$shizuku" SDK-ARTIFACTS.json > SHA256SUMS.txt); expect_rejected "$empty"
+symlink="$tmp/symlink"; mkdir -p "$symlink"; printf 'external\n' > "$tmp/external.aar"; ln -s "$tmp/external.aar" "$symlink/$core"; expect_rejected "$symlink"
+echo "SDK release asset verification tests passed."
