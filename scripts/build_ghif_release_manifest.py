@@ -32,13 +32,13 @@ def build(args: argparse.Namespace) -> dict:
         raise ValueError("Ghif APK provenance does not match the candidate APK bytes.")
     toolchain = provenance.get("toolchain", {})
     catalog = (Path.cwd() / "gradle/libs.versions.toml").read_text(encoding="utf-8")
-    ksp_match = re.search(r'^ksp\\s*=\\s*"([^"]+)"', catalog, re.MULTILINE)
+    ksp_match = re.search(r'^ksp\s*=\s*"([^"]+)"', catalog, re.MULTILINE)
     if not ksp_match:
         raise ValueError("The checked-in KSP version could not be resolved.")
     capabilities = provenance.get("capabilities", {})
     selected = sorted(
         name for name, value in capabilities.items()
-        if isinstance(value, dict) and (value.get("packaged") is True or value.get("runtimeEnabled") is True)
+        if isinstance(value, dict) and value.get("packaged") is True and value.get("runtimeEnabled") is not False
     )
     manifest = build_release_manifest(
         product_id="ghif-android",
