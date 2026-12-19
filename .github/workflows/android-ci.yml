@@ -597,8 +597,8 @@ jobs:
 
   standalone-artifact-smoke:
     name: Install and launch uploaded standalone APK (API 24)
-    needs: [changes, verify]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
+    needs: [changes, verify, instrumented]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true' && needs.instrumented.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
