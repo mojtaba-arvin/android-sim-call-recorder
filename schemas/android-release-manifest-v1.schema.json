@@ -254,7 +254,16 @@
               ]
             },
             "minContains": 1,
-            "maxContains": 1
+            "maxContains": 1,
+            "items": {
+              "properties": {
+                "role": {
+                  "enum": [
+                    "ghif-debug-apk"
+                  ]
+                }
+              }
+            }
           },
           "channel": {
             "const": "debug-test"
@@ -305,7 +314,17 @@
                 "minContains": 1,
                 "maxContains": 1
               }
-            ]
+            ],
+            "items": {
+              "properties": {
+                "role": {
+                  "enum": [
+                    "core-aar",
+                    "shizuku-aar"
+                  ]
+                }
+              }
+            }
           },
           "channel": {
             "const": "public-sdk"
@@ -338,7 +357,16 @@
               ]
             },
             "minContains": 1,
-            "maxContains": 1
+            "maxContains": 1,
+            "items": {
+              "properties": {
+                "role": {
+                  "enum": [
+                    "standalone-debug-apk"
+                  ]
+                }
+              }
+            }
           },
           "channel": {
             "const": "debug-test"
