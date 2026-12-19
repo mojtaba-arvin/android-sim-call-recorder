@@ -7,6 +7,11 @@ import argparse
 import json
 import re
 from pathlib import Path
+import sys
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from scripts.android_release_manifest import artifact_entry, build_release_manifest, validate_release_manifest, verify_artifact_files, write_release_manifest
 from scripts.ghif_release_identity import verify_manifest
