@@ -349,8 +349,7 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
 }
 
 @Composable
-@androidx.media3.common.util.UnstableApi
-internal fun RecordingPlayerScreen(
+fun RecordingPlayerScreen(
     record: HostRecording,
     onBack: () -> Unit,
     onDelete: () -> Unit,
@@ -358,89 +357,153 @@ internal fun RecordingPlayerScreen(
     exportStatus: String? = null,
 ) {
     val file = remember(record.filePath) { File(record.filePath) }
-    if (record.status !in setOf("COMPLETED", "RECOVERED") ||
+    val unavailable = record.status !in setOf("COMPLETED", "RECOVERED") ||
         !file.isFile || !file.canRead() ||
         (record.status == "RECOVERED" && record.fileSha256.isNullOrBlank())
+
+    if (unavailable) {
+        RecordingUnavailableContent(record, onBack, onDelete)
+    } else {
+        RecordingIntegrityGate(record, file, onBack, onDelete, onExport, exportStatus)
+    }
+}
+
+private enum class RecordingIntegrityState {
+    CHECKING,
+    VERIFIED,
+    FAILED,
+}
+
+@Composable
+private fun RecordingUnavailableContent(
+    record: HostRecording,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("Recording unavailable", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                if (record.status == "RECORDING") {
-                    "This recording is still active. Stop capture before removing it."
-                } else {
-                    "This session is ${record.status.lowercase(Locale.ROOT)} or its private WAV file is missing."
-                },
-            )
-            Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
-            record.failureReason?.takeIf { it.isNotBlank() }?.let { reason ->
-                Text("Failure reason", style = MaterialTheme.typography.titleSmall)
-                Text(reason, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            if (record.captureProfile != null || record.captureDiagnostics != null || record.fallbackReason != null) {
-                HorizontalDivider()
-                Text("Capture diagnostics", style = MaterialTheme.typography.titleMedium)
-                record.captureProfile?.let {
-                    Text("Device profile", style = MaterialTheme.typography.labelLarge)
-                    Text(it, style = MaterialTheme.typography.bodySmall)
-                }
-                record.fallbackReason?.let {
-                    Text("Fallback reason", style = MaterialTheme.typography.labelLarge)
-                    Text(it, style = MaterialTheme.typography.bodySmall)
-                }
-                record.captureDiagnostics?.let {
-                    Text("Capture strategy and diagnostics", style = MaterialTheme.typography.labelLarge)
-                    Text(it, style = MaterialTheme.typography.bodySmall)
-                }
-                Text(
-                    "These diagnostics describe the selected input and do not prove that both call participants were captured.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            RecordingQualityDetails(record)
-            Button(onClick = onBack) { Text("Back") }
-            OutlinedButton(
-                onClick = onDelete,
-                enabled = record.status != "RECORDING",
-            ) { Text("Remove record") }
+        Text("Recording unavailable", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            if (record.status == "RECORDING") {
+                "This recording is still active. Stop capture before removing it."
+            } else {
+                "This session is ${record.status.lowercase(Locale.ROOT)} or its private WAV file is missing."
+            },
+        )
+        Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
+        record.failureReason?.takeIf { it.isNotBlank() }?.let { reason ->
+            Text("Failure reason", style = MaterialTheme.typography.titleSmall)
+            Text(reason, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        return
+        if (record.captureProfile != null || record.captureDiagnostics != null || record.fallbackReason != null) {
+            HorizontalDivider()
+            Text("Capture diagnostics", style = MaterialTheme.typography.titleMedium)
+            record.captureProfile?.let {
+                Text("Device profile", style = MaterialTheme.typography.labelLarge)
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+            record.fallbackReason?.let {
+                Text("Fallback reason", style = MaterialTheme.typography.labelLarge)
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+            record.captureDiagnostics?.let {
+                Text("Capture strategy and diagnostics", style = MaterialTheme.typography.labelLarge)
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(
+                "These diagnostics describe the selected input and do not prove that both call participants were captured.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        RecordingQualityDetails(record)
+        Button(onClick = onBack) { Text("Back") }
+        OutlinedButton(
+            onClick = onDelete,
+            enabled = record.status != "RECORDING",
+        ) { Text("Remove record") }
+    }
+}
+
+@Composable
+private fun RecordingIntegrityGate(
+    record: HostRecording,
+    file: File,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+    onExport: () -> Unit,
+    exportStatus: String?,
+) {
+    val expectedSha256 = record.fileSha256
+    var integrityState by remember(file.absolutePath, expectedSha256) {
+        mutableStateOf(
+            if (expectedSha256 == null) RecordingIntegrityState.VERIFIED
+            else RecordingIntegrityState.CHECKING,
+        )
     }
 
-    var integrityVerified by remember(file.absolutePath, record.fileSha256) {
-        mutableStateOf(record.fileSha256 == null)
-    }
-    var integrityFailed by remember(file.absolutePath, record.fileSha256) { mutableStateOf(false) }
-    LaunchedEffect(file.absolutePath, record.fileSha256) {
-        val expected = record.fileSha256
-        if (expected != null) {
-            val actual = runCatching { withContext(Dispatchers.IO) { sha256File(file) } }.getOrNull()
-            integrityVerified = actual != null && actual == expected
-            integrityFailed = !integrityVerified
+    LaunchedEffect(file.absolutePath, expectedSha256) {
+        if (expectedSha256 != null) {
+            val actualSha256 = runCatching { sha256File(file) }.getOrNull()
+            integrityState = if (actualSha256 == expectedSha256) {
+                RecordingIntegrityState.VERIFIED
+            } else {
+                RecordingIntegrityState.FAILED
+            }
         }
-    }
-    if (!integrityVerified) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                if (integrityFailed) "Recording integrity check failed" else "Verifying recording file…",
-                style = MaterialTheme.typography.headlineSmall,
-                color = if (integrityFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                if (integrityFailed) "The private WAV no longer matches its finalized SHA-256. Playback is disabled to avoid presenting corrupted audio."
-                else "The WAV is checked against its finalized digest before playback.",
-            )
-            Button(onClick = onBack) { Text("Back") }
-        }
-        return
     }
 
+    when (integrityState) {
+        RecordingIntegrityState.CHECKING -> RecordingIntegrityPendingContent()
+        RecordingIntegrityState.FAILED -> RecordingIntegrityFailedContent()
+        RecordingIntegrityState.VERIFIED -> RecordingPlayerContent(
+            record = record,
+            file = file,
+            onBack = onBack,
+            onDelete = onDelete,
+            onExport = onExport,
+            exportStatus = exportStatus,
+        )
+    }
+}
+
+@Composable
+private fun RecordingIntegrityPendingContent() {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Verifying recording file…", style = MaterialTheme.typography.headlineSmall)
+        Text("The WAV is checked against its finalized digest before playback.")
+    }
+}
+
+@Composable
+private fun RecordingIntegrityFailedContent() {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            "Recording integrity check failed",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Text("The private WAV no longer matches its finalized SHA-256. Playback is disabled to avoid presenting corrupted audio.")
+    }
+}
+
+@Composable
+private fun RecordingPlayerContent(
+    record: HostRecording,
+    file: File,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+    onExport: () -> Unit,
+    exportStatus: String?,
+) {
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
         ExoPlayer.Builder(context)
