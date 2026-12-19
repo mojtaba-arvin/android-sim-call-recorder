@@ -177,3 +177,14 @@ def write_release_manifest(path: Path, manifest: dict[str, Any]) -> None:
     validate_release_manifest(manifest)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+def verify_artifact_files(manifest: dict[str, Any], directory: Path) -> None:
+    validate_release_manifest(manifest)
+    root = directory.resolve(strict=True)
+    for artifact in manifest["artifacts"]:
+        path = directory / artifact["fileName"]
+        if path.is_symlink() or not path.is_file() or path.resolve(strict=True).parent != root:
+            raise ReleaseManifestError(f"Release artifact is missing or escapes the release directory: {artifact['fileName']}")
+        data = path.read_bytes()
+        if len(data) != artifact["sizeBytes"] or hashlib.sha256(data).hexdigest() != artifact["sha256"]:
+            raise ReleaseManifestError(f"Release artifact bytes do not match the common manifest: {artifact['fileName']}")
