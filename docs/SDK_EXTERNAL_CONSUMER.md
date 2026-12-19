@@ -34,3 +34,5 @@ A successful run proves binary integration and packaging only. It does not prove
 ## Versioned public releases
 
 Public SDK releases use the dedicated immutable `sdk-v<semver>` tag namespace. The tag version must match both versioned AAR filenames and `SDK-ARTIFACTS.json`. The Core AAR is required; the Shizuku AAR is an optional companion whose exact Core compatibility is declared in the same release manifest. The release workflow validates the exact candidate bytes with both external consumer variants before publication. No Maven coordinates are provided; distribution is through the repository's GitHub Releases only. A successful CI consumer build is not itself a published SDK release.
+
+Release tags must pin the exact current protected `main` commit. The workflow rejects a stale ancestor tag, so the public SDK binary, external-consumer validation and release provenance all describe the same source revision.
