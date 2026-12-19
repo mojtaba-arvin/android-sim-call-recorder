@@ -24,7 +24,7 @@ def valid_manifest(product="android-sdk"):
         channel, version, tag = "debug-test", "0.1.0-beta.1", "app-debug-v0.1.0-beta.1-code.3"
         artifacts = [{"role": "standalone-debug-apk", "fileName": "app.apk", "mediaType": "application/vnd.android.package-archive", "sizeBytes": 300, "sha256": "3" * 64}]
     elif product == "ghif-android":
-        channel, version = "debug-test", "0.1.0-beta.1-ghif.2026.12.1.caps.2026.12.2"
+        channel, version = "debug-test", "0.1.0-beta.1-ghif.2026.12.1.caps.2026.12.2.a" + "a" * 12 + ".g" + "b" * 12
         tag = "ghif-android-v0.1.0-beta.1-brand.2026.12.1-caps.2026.12.2-a" + "a" * 40 + "-g" + "b" * 40 + "-code.3"
         source.update({"ghifRepository": "mojtaba-arvin/ghif", "ghifSha": "b" * 40, "brandProfileRevision": "2026.12.1", "capabilityProfileRevision": "2026.12.2"})
         artifacts = [{"role": "ghif-debug-apk", "fileName": "ghif.apk", "mediaType": "application/vnd.android.package-archive", "sizeBytes": 400, "sha256": "4" * 64}]
@@ -32,7 +32,7 @@ def valid_manifest(product="android-sdk"):
     if product == "android-sdk":
         compatibility.update({"coreSdkVersion": "0.1.0-beta.1", "shizukuSdkVersion": "0.1.0-beta.1"})
     else:
-        compatibility.update({"applicationId": "org.example.recorder", "variant": "debug", "appVersionCode": 3})
+        compatibility.update({"appVersionName": version, "applicationId": "org.example.recorder", "variant": "debug", "appVersionCode": 3})
     if product == "ghif-android":
         compatibility.update({"brandProfileRevision": "2026.12.1", "capabilityProfileRevision": "2026.12.2"})
     return build_release_manifest(
@@ -165,6 +165,16 @@ class AndroidReleaseManifestTests(unittest.TestCase):
         manifest = valid_manifest()
         manifest["artifacts"][0]["role"] = {"role": "core-aar"}
         with self.assertRaisesRegex(ReleaseManifestError, "Artifact role"):
+            validate_release_manifest(manifest)
+
+    def test_rejects_product_version_and_source_profile_mismatches(self):
+        manifest = valid_manifest("android-standalone-host")
+        manifest["compatibility"]["appVersionName"] = "0.1.0"
+        with self.assertRaisesRegex(ReleaseManifestError, "appVersionName"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest("ghif-android")
+        manifest["compatibility"]["brandProfileRevision"] = "2026.12.9"
+        with self.assertRaisesRegex(ReleaseManifestError, "must match its immutable source profile"):
             validate_release_manifest(manifest)
 
 
