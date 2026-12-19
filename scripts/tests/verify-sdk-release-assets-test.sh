@@ -31,3 +31,14 @@ missing_manifest="$tmp/missing-manifest"; make_valid_bundle "$missing_manifest";
 empty="$tmp/empty"; make_valid_bundle "$empty"; : > "$empty/$core"; (cd "$empty" && sha256sum "$core" "$shizuku" SDK-ARTIFACTS.json > SHA256SUMS.txt); expect_rejected "$empty"
 symlink="$tmp/symlink"; mkdir -p "$symlink"; printf 'external\n' > "$tmp/external.aar"; ln -s "$tmp/external.aar" "$symlink/$core"; expect_rejected "$symlink"
 echo "SDK release asset verification tests passed."
+
+
+release_workflow=".github/workflows/release.yml"
+grep -Fq 'release-assets/SDK-ARTIFACTS.json' "$release_workflow" || {
+  echo "The publish job must upload SDK-ARTIFACTS.json." >&2
+  exit 1
+}
+grep -Fq 'bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$SOURCE_SHA"' "$release_workflow" || {
+  echo "The publish job must pass the version and source SHA to the release asset verifier." >&2
+  exit 1
+}
