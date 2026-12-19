@@ -51,6 +51,8 @@ def build(args: argparse.Namespace) -> dict:
         or build_identity.get("identifier") != f"ghif-android-{version_name}"
         or build_identity.get("versionName") != version_name
         or build_identity.get("versionCode") != version_code
+        or build_identity.get("brandProfileRevision") != ghif_source.get("profileRevision")
+        or build_identity.get("capabilityProfileRevision") != capability.get("capabilityRevision")
     ):
         raise ValueError("Ghif provenance must carry a consistent Ghif-only build identity and positive versionCode.")
     capabilities = provenance.get("capabilities")
