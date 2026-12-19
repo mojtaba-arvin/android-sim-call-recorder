@@ -274,7 +274,7 @@ def parse_android_capability_profile(capability_profile_bytes: bytes, brand_prof
         raise ProfileError("Android capability schemaVersion must be ghif.android-capabilities/v1.")
     for key in ("capabilityRevision", "brandProfileRevision"):
         value = _string(capability_profile[key], key)
-        if not re.fullmatch(r"[0-9]{4}\\.[0-9]{2}\\.[0-9]+", value):
+        if not re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]+", value):
             raise ProfileError(f"{key} must use YYYY.MM.N format.")
     if capability_profile["brandProfileRevision"] != brand_profile["profileRevision"]:
         raise ProfileError("Android capability profile revision does not match the pinned brand profile revision.")
@@ -666,7 +666,7 @@ def emit_ghif_provenance(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Fetch one immutable Ghif brand profile and its Android ZIP from the same commit, then build Ghif debug.",
+        description="Fetch immutable Ghif brand and Android capability profiles from one commit, then build Ghif debug.",
     )
     parser.add_argument("--repository", required=True, help="Public Ghif repository in owner/name form.")
     parser.add_argument("--commit", required=True, help="Full immutable 40-character Git commit SHA.")
@@ -692,7 +692,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         profile = parse_profile(profile_bytes)
         capability_profile_path = _relative_path(args.capability_profile_path, "--capability-profile-path", ".json")
-        if not re.fullmatch(r"[A-Za-z0-9._/-]+\\.json", capability_profile_path):
+        if not re.fullmatch(r"[A-Za-z0-9._/-]+\.json", capability_profile_path):
             raise ProfileError("--capability-profile-path contains unsupported characters.")
         capability_profile_bytes = fetch_pinned_file(
             raw_url(repository, commit, capability_profile_path),
