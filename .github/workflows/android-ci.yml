@@ -229,10 +229,17 @@ jobs:
           git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
           baseline="callrecorder-sdk/api/callrecorder-sdk.api"
           printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$worktree/$baseline"
-          if (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --console=plain :callrecorder-sdk:releaseApiCheck); then
+          drift_log="$RUNNER_TEMP/core-abi-drift.log"
+          if (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --console=plain :callrecorder-sdk:releaseApiCheck) >"$drift_log" 2>&1; then
+            cat "$drift_log"
             echo "ABI check accepted an unapproved public signature change." >&2
             exit 1
           fi
+          grep -Fq "API check failed for project callrecorder-sdk." "$drift_log" || {
+            cat "$drift_log" >&2
+            echo "Core ABI drift test failed for a reason other than the expected ABI mismatch." >&2
+            exit 1
+          }
           git -C "$worktree" checkout -- "$baseline"
           git -C "$worktree" diff --exit-code -- "$baseline"
           (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck)
@@ -258,10 +265,17 @@ jobs:
           git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
           baseline="callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api"
           printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$worktree/$baseline"
-          if (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --console=plain :callrecorder-sdk-shizuku:releaseApiCheck); then
+          drift_log="$RUNNER_TEMP/shizuku-abi-drift.log"
+          if (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --console=plain :callrecorder-sdk-shizuku:releaseApiCheck) >"$drift_log" 2>&1; then
+            cat "$drift_log"
             echo "Optional Shizuku ABI check accepted an unapproved public signature change." >&2
             exit 1
           fi
+          grep -Fq "API check failed for project callrecorder-sdk-shizuku." "$drift_log" || {
+            cat "$drift_log" >&2
+            echo "Optional Shizuku ABI drift test failed for a reason other than the expected ABI mismatch." >&2
+            exit 1
+          }
           git -C "$worktree" checkout -- "$baseline"
           git -C "$worktree" diff --exit-code -- "$baseline"
           (cd "$worktree" && ./gradlew --no-build-cache --no-daemon --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck)
