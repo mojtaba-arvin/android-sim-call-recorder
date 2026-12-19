@@ -253,6 +253,51 @@ def validate_profile(profile: object) -> dict:
     return profile
 
 
+def parse_android_capability_profile(capability_profile_bytes: bytes, brand_profile: dict) -> dict:
+    if len(capability_profile_bytes) > MAX_PROFILE_BYTES:
+        raise ProfileError("The pinned Android capability profile exceeds the 1 MB size limit.")
+    try:
+        text = capability_profile_bytes.decode("utf-8")
+        capability_profile = json.loads(
+            text,
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_non_finite,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProfileError("The pinned Android capability profile is not valid UTF-8 JSON.") from exc
+    capability_profile = _object(
+        capability_profile,
+        "Android capability profile",
+        {"schemaVersion", "capabilityRevision", "brandProfileRevision", "brandId", "capabilities"},
+    )
+    if capability_profile["schemaVersion"] != "ghif.android-capabilities/v1":
+        raise ProfileError("Android capability schemaVersion must be ghif.android-capabilities/v1.")
+    for key in ("capabilityRevision", "brandProfileRevision"):
+        value = _string(capability_profile[key], key)
+        if not re.fullmatch(r"[0-9]{4}\\.[0-9]{2}\\.[0-9]+", value):
+            raise ProfileError(f"{key} must use YYYY.MM.N format.")
+    if capability_profile["brandProfileRevision"] != brand_profile["profileRevision"]:
+        raise ProfileError("Android capability profile revision does not match the pinned brand profile revision.")
+    if capability_profile["brandId"] != "ghif":
+        raise ProfileError("Android capability profile brandId must be ghif.")
+    capabilities = _object(capability_profile["capabilities"], "capabilities", {"shizuku"})
+    shizuku = _object(
+        capabilities["shizuku"],
+        "capabilities.shizuku",
+        {"packaged", "runtimeOptInRequired"},
+    )
+    if type(shizuku["packaged"]) is not bool:
+        raise ProfileError("capabilities.shizuku.packaged must be a boolean.")
+    if shizuku["runtimeOptInRequired"] is not True:
+        raise ProfileError("capabilities.shizuku.runtimeOptInRequired must remain true.")
+    if shizuku["packaged"] is not True:
+        raise ProfileError(
+            "GHIF_SHIZUKU_PACKAGING_UNSUPPORTED: the current Ghif host UI requires the optional Shizuku artifact; "
+            "a false profile selection must fail closed until the UI and dependency are fully optional."
+        )
+    return capability_profile
+
+
 def validate_repository(repository: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ProfileError("--repository must be an explicit owner/repository pair.")
@@ -510,7 +555,7 @@ def verify_and_extract_archive(
     return resource_root
 
 
-def gradle_properties(profile: dict, archive_path: Path, resource_root: Path) -> dict[str, str]:
+def gradle_properties(profile: dict, archive_path: Path, resource_root: Path, capability_profile: dict) -> dict[str, str]:
     android = profile["platforms"]["android"]
     palette = profile["palette"]
     assets = profile["assets"]["android"]
@@ -524,6 +569,7 @@ def gradle_properties(profile: dict, archive_path: Path, resource_root: Path) ->
         "ghifBrandSha256": assets["sha256"],
         "ghifBrandResourceDirectory": assets["resourceDirectory"],
         "ghifBrandResDir": str(resource_root.resolve()),
+        "ghifShizukuPackaged": str(capability_profile["capabilities"]["shizuku"]["packaged"]).lower(),
     }
     runtime = profile.get("runtime", {})
     if runtime:
@@ -581,6 +627,9 @@ def emit_ghif_provenance(
     profile: dict,
     archive_bytes: bytes,
     capability_catalog_bytes: bytes,
+    capability_profile_path: str,
+    capability_profile_bytes: bytes,
+    capability_profile: dict,
 ) -> Path:
     source_commit = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -603,6 +652,9 @@ def emit_ghif_provenance(
         output_metadata_path=output_metadata_path,
         toolchain=ghif_provenance.read_toolchain(repository_root),
         capability_catalog_bytes=capability_catalog_bytes,
+        capability_profile_path=capability_profile_path,
+        capability_profile_bytes=capability_profile_bytes,
+        capability_profile=capability_profile,
     )
     output = ghif_provenance.write_artifacts(repository_root, apk_path, manifest)
     print(
@@ -619,6 +671,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repository", required=True, help="Public Ghif repository in owner/name form.")
     parser.add_argument("--commit", required=True, help="Full immutable 40-character Git commit SHA.")
     parser.add_argument("--profile-path", required=True, help="Repository-relative JSON profile path at that commit.")
+    parser.add_argument("--capability-profile-path", default="docs/white-label/android-capability-profile.json", help="Repository-relative Android capability profile path at the same commit.")
     parser.add_argument(
         "--verify-reproducibility",
         action="store_true",
@@ -638,6 +691,15 @@ def main(argv: list[str] | None = None) -> int:
             "brand profile",
         )
         profile = parse_profile(profile_bytes)
+        capability_profile_path = _relative_path(args.capability_profile_path, "--capability-profile-path", ".json")
+        if not re.fullmatch(r"[A-Za-z0-9._/-]+\\.json", capability_profile_path):
+            raise ProfileError("--capability-profile-path contains unsupported characters.")
+        capability_profile_bytes = fetch_pinned_file(
+            raw_url(repository, commit, capability_profile_path),
+            MAX_PROFILE_BYTES,
+            "Android capability profile",
+        )
+        capability_profile = parse_android_capability_profile(capability_profile_bytes, profile)
         android_assets = profile["assets"]["android"]
         archive_bytes = fetch_pinned_file(
             raw_url(repository, commit, android_assets["archivePath"]),
@@ -649,6 +711,7 @@ def main(argv: list[str] | None = None) -> int:
         catalog, catalog_bytes = load_capability_catalog(
             repository_root / "config/android-capability-matrix.json",
             profile,
+            capability_profile,
         )
         print(
             f"Validated Android capability catalog {catalog['schemaVersion']} "
@@ -667,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
                 android_assets["resourceDirectory"],
                 temporary_root / "extracted",
             )
-            properties = gradle_properties(profile, archive_file, resource_root)
+            properties = gradle_properties(profile, archive_file, resource_root, capability_profile)
             command = gradle_command(repository_root, properties)
             print(
                 f"Verified Ghif profile {profile['profileRevision']} from "
@@ -693,6 +756,9 @@ def main(argv: list[str] | None = None) -> int:
                 profile,
                 archive_bytes,
                 catalog_bytes,
+                capability_profile_path,
+                capability_profile_bytes,
+                capability_profile,
             )
             return 0
     except CapabilityCatalogError as exc:
