@@ -53,6 +53,9 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_brand_profile.py' -v
       - name: Test Ghif APK provenance contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_provenance.py' -v
+
+      - name: Test Ghif composite release identity contract
+        run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_release_identity.py' -v
       - name: Test Android capability catalog and variant matrix
         run: python3 -m unittest discover -s scripts/tests -p 'test_android_capability_*.py' -v
       - name: Test repeated Ghif APK reproducibility gate
