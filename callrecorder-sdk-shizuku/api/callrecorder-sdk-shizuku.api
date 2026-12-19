@@ -1,0 +1,6 @@
+public abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/ShizukuProviderControl {
+	public abstract fun connectOrRequestPermission ()V
+	public abstract fun getAuthorizedHostUid ()Ljava/lang/Integer;
+	public abstract fun getConnectionStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun refreshConnectionStatus ()V
+}

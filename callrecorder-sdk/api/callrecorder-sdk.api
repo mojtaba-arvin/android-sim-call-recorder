@@ -1,163 +1,3 @@
-public final class com/mojtaba/simcallrecorder/domain/model/AudioRoute {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Lcom/mojtaba/simcallrecorder/domain/model/AudioRoute;
-	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/domain/model/AudioRoute;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/domain/model/AudioRoute;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDeviceType ()Ljava/lang/String;
-	public final fun getDirection ()Ljava/lang/String;
-	public final fun getDisplayName ()Ljava/lang/String;
-	public final fun getSelectedForCommunication ()Z
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/CallRecord {
-	public fun <init> (JJLjava/lang/Long;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIJIILjava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (JJLjava/lang/Long;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIJIILjava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()J
-	public final fun component10 ()I
-	public final fun component11 ()J
-	public final fun component12 ()I
-	public final fun component13 ()I
-	public final fun component14 ()Ljava/lang/Boolean;
-	public final fun component15 ()Ljava/lang/String;
-	public final fun component16 ()Ljava/lang/String;
-	public final fun component17 ()Ljava/lang/String;
-	public final fun component18 ()Ljava/lang/String;
-	public final fun component19 ()Ljava/lang/String;
-	public final fun component2 ()J
-	public final fun component20 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/lang/Long;
-	public final fun component4 ()Ljava/lang/String;
-	public final fun component5 ()I
-	public final fun component6 ()Ljava/lang/String;
-	public final fun component7 ()Ljava/lang/String;
-	public final fun component8 ()Ljava/lang/String;
-	public final fun component9 ()I
-	public final fun copy (JJLjava/lang/Long;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIJIILjava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/domain/model/CallRecord;
-	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/domain/model/CallRecord;JJLjava/lang/Long;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIJIILjava/lang/Boolean;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/domain/model/CallRecord;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAudioSource ()Ljava/lang/String;
-	public final fun getCaptureDiagnostics ()Ljava/lang/String;
-	public final fun getCaptureProfile ()Ljava/lang/String;
-	public final fun getChannelCount ()I
-	public final fun getDataBytes ()J
-	public final fun getDurationMillis ()Ljava/lang/Long;
-	public final fun getFailureReason ()Ljava/lang/String;
-	public final fun getFallbackReason ()Ljava/lang/String;
-	public final fun getFilePath ()Ljava/lang/String;
-	public final fun getFileSha256 ()Ljava/lang/String;
-	public final fun getId ()J
-	public final fun getPeakSample ()I
-	public final fun getPhoneNumber ()Ljava/lang/String;
-	public final fun getRecordingMode ()Ljava/lang/String;
-	public final fun getRmsSample ()I
-	public final fun getSampleRate ()I
-	public final fun getSimSlotIndex ()I
-	public final fun getStartedAtEpochMillis ()J
-	public final fun getStatus ()Ljava/lang/String;
-	public fun hashCode ()I
-	public final fun isSilent ()Ljava/lang/Boolean;
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/CallRecordFilter {
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/Integer;
-	public final fun component2 ()Ljava/lang/Long;
-	public final fun component3 ()Ljava/lang/Long;
-	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/domain/model/CallRecordFilter;
-	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/domain/model/CallRecordFilter;Ljava/lang/Integer;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/String;ILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/domain/model/CallRecordFilter;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFromEpochMillis ()Ljava/lang/Long;
-	public final fun getQuery ()Ljava/lang/String;
-	public final fun getSimSlotIndex ()Ljava/lang/Integer;
-	public final fun getToEpochMillisExclusive ()Ljava/lang/Long;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/CallState : java/lang/Enum {
-	public static final field IDLE Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-	public static final field OFFHOOK Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-	public static final field RINGING Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-	public static final field UNKNOWN Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-	public static fun values ()[Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/CallStateEvent {
-	public fun <init> (ILcom/mojtaba/simcallrecorder/domain/model/CallState;J)V
-	public final fun component1 ()I
-	public final fun component2 ()Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-	public final fun component3 ()J
-	public final fun copy (ILcom/mojtaba/simcallrecorder/domain/model/CallState;J)Lcom/mojtaba/simcallrecorder/domain/model/CallStateEvent;
-	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/domain/model/CallStateEvent;ILcom/mojtaba/simcallrecorder/domain/model/CallState;JILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/domain/model/CallStateEvent;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getObservedAtEpochMillis ()J
-	public final fun getSimSlotIndex ()I
-	public final fun getState ()Lcom/mojtaba/simcallrecorder/domain/model/CallState;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/RecorderSettings {
-	public fun <init> ()V
-	public fun <init> (ILcom/mojtaba/simcallrecorder/domain/model/RecordingMode;Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;)V
-	public synthetic fun <init> (ILcom/mojtaba/simcallrecorder/domain/model/RecordingMode;Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun component2 ()Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public final fun component3 ()Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;
-	public final fun copy (ILcom/mojtaba/simcallrecorder/domain/model/RecordingMode;Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;)Lcom/mojtaba/simcallrecorder/domain/model/RecorderSettings;
-	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/domain/model/RecorderSettings;ILcom/mojtaba/simcallrecorder/domain/model/RecordingMode;Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;ILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/domain/model/RecorderSettings;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getRecordingMode ()Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public final fun getRecordingTrigger ()Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;
-	public final fun getStorageLimitMb ()I
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/RecordingMode : java/lang/Enum {
-	public static final field ACCESSIBILITY_VOICE_RECOGNITION Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public static final field EXTERNAL_PROVIDER Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public static final field OEM_VOICE_RECOGNITION Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public static final field SHIZUKU_VOICE_CALL Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public static final field SPEAKERPHONE_MIC Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public static final field STANDARD Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-	public static fun values ()[Lcom/mojtaba/simcallrecorder/domain/model/RecordingMode;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/RecordingTrigger : java/lang/Enum {
-	public static final field MANUAL Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;
-	public static fun values ()[Lcom/mojtaba/simcallrecorder/domain/model/RecordingTrigger;
-}
-
-public final class com/mojtaba/simcallrecorder/domain/model/SimSlot {
-	public fun <init> (ILjava/lang/String;)V
-	public final fun component1 ()I
-	public final fun component2 ()Ljava/lang/String;
-	public final fun copy (ILjava/lang/String;)Lcom/mojtaba/simcallrecorder/domain/model/SimSlot;
-	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/domain/model/SimSlot;ILjava/lang/String;ILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/domain/model/SimSlot;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getLabel ()Ljava/lang/String;
-	public final fun getSlotIndex ()I
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class com/mojtaba/simcallrecorder/sdk/CaptureAudioEncoding : java/lang/Enum {
 	public static final field PCM_SIGNED_16_BIT Lcom/mojtaba/simcallrecorder/sdk/CaptureAudioEncoding;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -379,6 +219,19 @@ public abstract interface class com/mojtaba/simcallrecorder/sdk/PrivilegedCaptur
 	public abstract fun stopVoiceCallCapture (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class com/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus : java/lang/Enum {
+	public static final field ACTIVE_UNSILENCED Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static final field ERROR Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static final field IDLE Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static final field SILENCED Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static final field UNKNOWN Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static final field UNSUPPORTED Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static final field WAITING_FOR_CONFIGURATION Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkAudioInputStatus;
+}
+
 public final class com/mojtaba/simcallrecorder/sdk/SdkAudioSource : java/lang/Enum {
 	public static final field EXTERNAL_PROVIDER Lcom/mojtaba/simcallrecorder/sdk/SdkAudioSource;
 	public static final field MICROPHONE Lcom/mojtaba/simcallrecorder/sdk/SdkAudioSource;
@@ -391,15 +244,21 @@ public final class com/mojtaba/simcallrecorder/sdk/SdkAudioSource : java/lang/En
 }
 
 public final class com/mojtaba/simcallrecorder/sdk/SdkCallEvent {
-	public fun <init> (Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;J)V
-	public final fun component1 ()Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;
-	public final fun component2 ()J
-	public final fun copy (Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;J)Lcom/mojtaba/simcallrecorder/sdk/SdkCallEvent;
-	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/sdk/SdkCallEvent;Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;JILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/sdk/SdkCallEvent;
+	public fun <init> (Lcom/mojtaba/simcallrecorder/sdk/SdkCallHandle;Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;J)V
+	public final fun component1 ()Lcom/mojtaba/simcallrecorder/sdk/SdkCallHandle;
+	public final fun component2 ()Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;
+	public final fun component3 ()J
+	public final fun copy (Lcom/mojtaba/simcallrecorder/sdk/SdkCallHandle;Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;J)Lcom/mojtaba/simcallrecorder/sdk/SdkCallEvent;
+	public static synthetic fun copy$default (Lcom/mojtaba/simcallrecorder/sdk/SdkCallEvent;Lcom/mojtaba/simcallrecorder/sdk/SdkCallHandle;Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;JILjava/lang/Object;)Lcom/mojtaba/simcallrecorder/sdk/SdkCallEvent;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCallHandle ()Lcom/mojtaba/simcallrecorder/sdk/SdkCallHandle;
 	public final fun getObservedAtEpochMillis ()J
 	public final fun getState ()Lcom/mojtaba/simcallrecorder/sdk/SdkCallState;
 	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/mojtaba/simcallrecorder/sdk/SdkCallHandle {
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -470,6 +329,20 @@ public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingMode : java/lang/
 	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;
 }
 
+public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState : java/lang/Enum {
+	public static final field CANCELLING Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static final field ERROR Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static final field FINALIZING Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static final field IDLE Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static final field MONITORING_ARMED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static final field RECORDING Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static final field STARTING Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static final field UNKNOWN Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+	public static fun values ()[Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingServiceState;
+}
+
 public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingStatus : java/lang/Enum {
 	public static final field COMPLETED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
 	public static final field FAILED Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingStatus;
@@ -525,43 +398,34 @@ public final class com/mojtaba/simcallrecorder/sdk/SdkRecordingTrigger : java/la
 }
 
 public final class com/mojtaba/simcallrecorder/sdk/SimCallRecorderSdk {
-	public final fun activeSimSlots (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun audioRoutes ()Ljava/util/List;
 	public final fun audioSourceLabel (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;)Ljava/lang/String;
 	public final fun captureStrategySnapshot ()Lcom/mojtaba/simcallrecorder/sdk/CaptureStrategySnapshot;
 	public final fun createArmAutomaticRecordingIntent (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;Z)Landroid/content/Intent;
 	public final fun createCancelProviderRecordingIntent ()Landroid/content/Intent;
 	public final fun createStartProviderRecordingIntent (Ljava/lang/String;Lcom/mojtaba/simcallrecorder/sdk/CaptureRequest;)Landroid/content/Intent;
-	public final fun createStartRecordingIntent (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;ILcom/mojtaba/simcallrecorder/domain/model/CallState;Z)Landroid/content/Intent;
+	public final fun createStartRecordingIntent (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;Lcom/mojtaba/simcallrecorder/sdk/SdkCallHandle;Z)Landroid/content/Intent;
+	public static synthetic fun createStartRecordingIntent$default (Lcom/mojtaba/simcallrecorder/sdk/SimCallRecorderSdk;Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;Lcom/mojtaba/simcallrecorder/sdk/SdkCallHandle;ZILjava/lang/Object;)Landroid/content/Intent;
 	public final fun createStopRecordingIntent ()Landroid/content/Intent;
-	public final fun deleteRecording (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun deleteRecording (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getAudioInputDiagnostics ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getAutomaticRecordingArmed ()Lkotlinx/coroutines/flow/StateFlow;
-	public final fun getCallStates ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getCaptureProviderRegistry ()Lcom/mojtaba/simcallrecorder/sdk/CaptureProviderRegistry;
-	public final fun getRecordedItems ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getRecordingStatus ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getRecordingSummaries ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun getSdkSettings ()Lkotlinx/coroutines/flow/StateFlow;
-	public final fun getSettings ()Lkotlinx/coroutines/flow/StateFlow;
 	public final fun hasCallStatePermission ()Z
 	public final fun hasMicrophonePermission ()Z
 	public final fun inspectCaptureProviders (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun isRecordingModeAvailable (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;)Z
 	public final fun missingPermissions (Lcom/mojtaba/simcallrecorder/sdk/SdkPermissionPurpose;)Ljava/util/List;
 	public final fun observeCallEvents ()Lkotlinx/coroutines/flow/Flow;
-	public final fun observeCallStateEvents ()Lkotlinx/coroutines/flow/Flow;
 	public final fun observeLibraryRecordings (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingFilter;)Lkotlinx/coroutines/flow/Flow;
 	public static synthetic fun observeLibraryRecordings$default (Lcom/mojtaba/simcallrecorder/sdk/SimCallRecorderSdk;Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingFilter;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
-	public final fun observeRecordings (Lcom/mojtaba/simcallrecorder/domain/model/CallRecordFilter;)Lkotlinx/coroutines/flow/Flow;
-	public static synthetic fun observeRecordings$default (Lcom/mojtaba/simcallrecorder/sdk/SimCallRecorderSdk;Lcom/mojtaba/simcallrecorder/domain/model/CallRecordFilter;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
 	public final fun openRecording (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingHandle;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun permissionsFor (Lcom/mojtaba/simcallrecorder/sdk/SdkPermissionPurpose;)Ljava/util/List;
 	public final fun selectBestRecordingMode ()Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;
 	public final fun startCapture (Ljava/lang/String;Lcom/mojtaba/simcallrecorder/sdk/CaptureRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun updateRecordingMode (Lcom/mojtaba/simcallrecorder/sdk/SdkRecordingMode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun updateRecordingMode (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun updateStorageLimit (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
