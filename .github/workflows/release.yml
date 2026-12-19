@@ -173,6 +173,7 @@ jobs:
           set -euo pipefail
           VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"
           SOURCE_SHA="$(python3 -c 'import json; print(json.load(open("release-assets/SDK-ARTIFACTS.json", encoding="utf-8"))["source_sha"])')"
+          python3 scripts/verify_release_tag_source.py --product android-sdk --tag-sha "$(git rev-parse HEAD)" --source-sha "$SOURCE_SHA"
           bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$SOURCE_SHA"
       - name: Publish SDK AAR and checksums to GitHub Releases
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
