@@ -75,7 +75,7 @@ class GhifReleaseIdentityTests(unittest.TestCase):
 
     def test_profile_only_and_source_only_changes_change_tag_identity(self):
         profile_change = TAG.replace("brand.2026.12.1", "brand.2026.12.3")
-        source_change = TAG.replace(ANDROID, "c" * 40)
+        source_change = TAG.replace("-a" + ANDROID, "-a" + "c" * 40)
         self.assertNotEqual(parse_tag(TAG), parse_tag(profile_change))
         self.assertNotEqual(parse_tag(TAG), parse_tag(source_change))
 
