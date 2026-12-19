@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.sdk_release_version import validate_sdk_tag
+from scripts.sdk_release_version import validate_monotonic_sdk_tag, validate_sdk_tag
 
 
 class SdkReleaseVersionTests(unittest.TestCase):
@@ -28,6 +28,29 @@ class SdkReleaseVersionTests(unittest.TestCase):
         ):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 validate_sdk_tag(tag)
+
+    def test_enforces_monotonic_semver_precedence(self):
+        self.assertEqual(validate_monotonic_sdk_tag("sdk-v0.1.0-beta.1", []), "0.1.0-beta.1")
+        self.assertEqual(
+            validate_monotonic_sdk_tag("sdk-v0.1.0-beta.10", ["sdk-v0.1.0-beta.2"]),
+            "0.1.0-beta.10",
+        )
+        self.assertEqual(
+            validate_monotonic_sdk_tag("sdk-v0.1.0", ["sdk-v0.1.0-beta.10"]),
+            "0.1.0",
+        )
+        with self.assertRaisesRegex(ValueError, "newer than"):
+            validate_monotonic_sdk_tag("sdk-v0.1.0-beta.2", ["sdk-v0.1.0-beta.10"])
+        with self.assertRaisesRegex(ValueError, "newer than"):
+            validate_monotonic_sdk_tag("sdk-v0.1.0-beta.10+build.2", ["sdk-v0.1.0-beta.10+build.1"])
+
+    def test_ignores_the_current_tag_but_rejects_malformed_prior_sdk_tags(self):
+        self.assertEqual(
+            validate_monotonic_sdk_tag("sdk-v0.1.0-beta.1", ["sdk-v0.1.0-beta.1"]),
+            "0.1.0-beta.1",
+        )
+        with self.assertRaises(ValueError):
+            validate_monotonic_sdk_tag("sdk-v0.2.0", ["sdk-v0.1.0", "sdk-vbad"])
 
 
 if __name__ == "__main__":
