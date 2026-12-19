@@ -28,6 +28,8 @@ def parse_tag(tag: str) -> dict:
             "full Android/Ghif SHAs and a positive versionCode."
         )
     code = int(match.group("code"))
+    if code <= 2:
+        raise ValueError("Published Ghif versionCode must be greater than the existing internal baseline 2.")
     if code > 2_100_000_000:
         raise ValueError("Android versionCode must not exceed 2100000000.")
     version = match.group("version")
