@@ -75,7 +75,10 @@ def validate_monotonic_sdk_tag(tag: str, existing_tags: list[str]) -> str:
             continue
         prior_versions.append(validate_sdk_tag(existing))
     if prior_versions:
-        latest = max(prior_versions, key=lambda candidate: _semver_precedence(candidate))
+        latest = prior_versions[0]
+        for candidate in prior_versions[1:]:
+            if _compare_precedence(candidate, latest) > 0:
+                latest = candidate
         if _compare_precedence(version, latest) <= 0:
             raise ValueError(f"SDK version {version} must be newer than the latest published SDK version {latest}.")
     return version
