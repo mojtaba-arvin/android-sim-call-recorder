@@ -94,13 +94,13 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
           APP_VERSION: ${{ steps.version.outputs.version_name }}
           APP_VERSION_CODE: ${{ steps.version.outputs.version_code }}
-          SOURCE_SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           RUN_NUMBER: ${{ github.run_number }}
         shell: bash
         run: |
           set -euo pipefail
+          SOURCE_SHA="$(git rev-parse HEAD)"
           apk="app/build/outputs/apk/standalone/debug/app-standalone-debug.apk"
           metadata="app/build/outputs/apk/standalone/debug/output-metadata.json"
           test -s "$apk"
@@ -185,10 +185,14 @@ jobs:
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
           python3 - "$RELEASE_TAG" <<'PY'
           import json, pathlib, sys
-          from scripts.android_app_release_version import parse_app_debug_tag
-          version, code = parse_app_debug_tag(sys.argv[1])
+          tag = sys.argv[1]
+          try:
+              version, code_text = tag.removeprefix("app-debug-v").rsplit("-code.", 1)
+              code = int(code_text)
+          except (ValueError, TypeError):
+              raise SystemExit("Invalid standalone debug release tag.")
           manifest = json.loads(pathlib.Path("standalone-debug-release/provenance.json").read_text(encoding="utf-8"))
-          if manifest.get("releaseTag") != sys.argv[1] or manifest.get("versionName") != version or manifest.get("versionCode") != code:
+          if manifest.get("releaseTag") != tag or manifest.get("versionName") != version or manifest.get("versionCode") != code:
               raise SystemExit("Downloaded APK candidate does not match the requested release identity.")
           if manifest.get("channel") != "debug-test" or manifest.get("signing") != "debug-only-not-production-signed":
               raise SystemExit("Refusing to publish an artifact that is not explicitly debug/test-only.")
