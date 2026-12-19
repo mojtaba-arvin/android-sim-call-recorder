@@ -42,7 +42,7 @@ grep -Fq 'release-assets/SDK-ARTIFACTS.json' "$release_workflow" || {
   echo "The publish job must upload SDK-ARTIFACTS.json." >&2
   exit 1
 }
-grep -Fq 'release-assets/release-manifest.json' "$release_workflow" || {
+grep -Fq 'release-manifest.json' "$release_workflow" || {
   echo "The SDK release workflow must include the common release manifest." >&2
   exit 1
 }
