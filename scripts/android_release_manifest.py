@@ -106,9 +106,9 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
             raise ReleaseManifestError("Artifact role does not belong to this product.")
         if not isinstance(name, str) or name in {"", ".", ".."} or not SAFE_NAME.fullmatch(name):
             raise ReleaseManifestError("Artifact filename is unsafe.")
-        if not isinstance(artifact["mediaType"], str) or len(artifact["mediaType"]) < 3:
-            raise ReleaseManifestError("Artifact media type is required.")
-        if not isinstance(artifact["sizeBytes"], int) or artifact["sizeBytes"] <= 0:
+        if not isinstance(artifact["mediaType"], str) or not re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+-]+", artifact["mediaType"]):
+            raise ReleaseManifestError("Artifact media type must be a canonical MIME type.")
+        if not isinstance(artifact["sizeBytes"], int) or isinstance(artifact["sizeBytes"], bool) or artifact["sizeBytes"] <= 0:
             raise ReleaseManifestError("Artifact sizeBytes must be a positive integer.")
         if not SHA64.fullmatch(str(artifact["sha256"])):
             raise ReleaseManifestError("Artifact SHA-256 must contain 64 lowercase hexadecimal characters.")
@@ -123,10 +123,10 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
     if not isinstance(provenance, dict) or set(provenance) != {"workflowRunId", "runAttempt", "sourceRef", "toolchain"}:
         raise ReleaseManifestError("Release provenance fields are incomplete or unknown.")
     for field in ("workflowRunId", "runAttempt"):
-        if not isinstance(provenance[field], int) or provenance[field] <= 0:
+        if not isinstance(provenance[field], int) or isinstance(provenance[field], bool) or provenance[field] <= 0:
             raise ReleaseManifestError(f"{field} must be a positive integer.")
-    if not isinstance(provenance["sourceRef"], str) or not provenance["sourceRef"]:
-        raise ReleaseManifestError("A source ref is required.")
+    if not isinstance(provenance["sourceRef"], str) or provenance["sourceRef"] != manifest["releaseTag"]:
+        raise ReleaseManifestError("Provenance sourceRef must equal the immutable release tag.")
     toolchain = provenance["toolchain"]
     if not isinstance(toolchain, dict) or not toolchain or not set(toolchain).issubset(ALLOWED_TOOLCHAIN):
         raise ReleaseManifestError("Toolchain provenance contains missing or unsafe fields.")
@@ -141,6 +141,15 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
     for key in ("applicationId", "variant", "coreSdkVersion", "shizukuSdkVersion", "brandProfileRevision", "capabilityProfileRevision"):
         if key in compatibility and (not isinstance(compatibility[key], str) or not compatibility[key]):
             raise ReleaseManifestError(f"Compatibility field {key} must be a non-empty string.")
+    required_compatibility = {
+        "android-sdk": {"minSdk", "coreSdkVersion", "shizukuSdkVersion"},
+        "android-standalone-host": {"minSdk", "applicationId", "variant", "appVersionCode"},
+        "ghif-android": {"minSdk", "applicationId", "variant", "appVersionCode", "brandProfileRevision", "capabilityProfileRevision"},
+    }[product]
+    if not required_compatibility.issubset(compatibility):
+        raise ReleaseManifestError("Product compatibility metadata is incomplete.")
+    if "minSdk" in compatibility and "maxSdk" in compatibility and compatibility["minSdk"] > compatibility["maxSdk"]:
+        raise ReleaseManifestError("Compatibility minSdk cannot exceed maxSdk.")
     if "capabilities" in compatibility and (
         not isinstance(compatibility["capabilities"], list)
         or any(not isinstance(value, str) or not value for value in compatibility["capabilities"])
@@ -177,6 +186,8 @@ def write_release_manifest(path: Path, manifest: dict[str, Any]) -> None:
     validate_release_manifest(manifest)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
 
 def verify_artifact_files(manifest: dict[str, Any], directory: Path) -> None:
     validate_release_manifest(manifest)
