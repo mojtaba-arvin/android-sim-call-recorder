@@ -10,8 +10,8 @@ import subprocess
 import sys
 
 
-SEMVER = r"(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?"
-TAG = re.compile(rf"^app-debug-v(?P<version>{SEMVER})-code\\.(?P<code>[1-9][0-9]*)$")
+SEMVER = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?"
+TAG = re.compile(rf"^app-debug-v(?P<version>{SEMVER})-code\.(?P<code>[1-9][0-9]*)$")
 
 
 def parse_app_debug_tag(tag: str) -> tuple[str, int]:
