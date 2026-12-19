@@ -130,3 +130,7 @@ Release tooling and tests must cover:
 - No claim that emulator/CI evidence proves cellular two-way audio or universal device/carrier support.
 - Keep Ghif identity, remote APIs and profile data out of the provider-neutral SDK.
 - Preserve consent, privacy, fail-closed provider selection and local-first standalone behavior.
+
+## 6. Shared-envelope publication gate
+
+A product-specific release candidate is not publishable until its `release-manifest.json` validates against the common schema and every declared artifact digest and byte size has been recomputed from the exact candidate files. The common envelope supplements rather than replaces the SDK, standalone APK or Ghif provenance manifest. Each product workflow must upload the envelope alongside the binaries and include it in the checksum set.
