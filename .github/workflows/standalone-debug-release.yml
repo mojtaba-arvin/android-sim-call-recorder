@@ -160,6 +160,18 @@ jobs:
               f"{data['apk']['sha256']}  {apk.name}\n", encoding="ascii"
           )
           PY
+          python3 scripts/build_standalone_release_manifest.py \
+            --asset-dir standalone-debug-release \
+            --release-tag "$RELEASE_TAG" \
+            --source-sha "$SOURCE_SHA" \
+            --jdk 21 \
+            --gradle 9.9.4 \
+            --agp 9.5.3 \
+            --kotlin 2.5.0 \
+            --ksp 2.3.15 \
+            --compile-sdk 37.2 \
+            --build-tools 37.0.0
+          (cd standalone-debug-release && sha256sum app-standalone-debug.apk provenance.json release-manifest.json RELEASE-NOTES.md > SHA256SUMS.txt)
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
 
       - name: Upload verified standalone debug release candidate
@@ -179,6 +191,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out the exact release tag for final identity verification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Download exact verified APK candidate
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -192,6 +211,25 @@ jobs:
         run: |
           set -euo pipefail
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
+          TAG_SHA="$(git rev-parse HEAD)"
+          git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"
+          REMOTE_TAG_SHA="$(git rev-parse "FETCH_HEAD^{commit}")"
+          [[ "$REMOTE_TAG_SHA" == "$TAG_SHA" && "$TAG_SHA" == "$SOURCE_SHA" ]] || {
+            echo "Remote standalone release tag moved or no longer identifies the exact verified source SHA." >&2
+            exit 1
+          }
+          python3 scripts/build_standalone_release_manifest.py \
+            --verify \
+            --asset-dir standalone-debug-release \
+            --release-tag "$RELEASE_TAG" \
+            --source-sha "$SOURCE_SHA" \
+            --jdk 21 \
+            --gradle 9.9.4 \
+            --agp 9.5.3 \
+            --kotlin 2.5.0 \
+            --ksp 2.3.15 \
+            --compile-sdk 37.2 \
+            --build-tools 37.0.0
           python3 - "$RELEASE_TAG" <<'PY'
           import hashlib, json, os, pathlib, re, sys
           tag = sys.argv[1]
@@ -231,5 +269,6 @@ jobs:
           files: |
             standalone-debug-release/app-standalone-debug.apk
             standalone-debug-release/provenance.json
+            standalone-debug-release/release-manifest.json
             standalone-debug-release/SHA256SUMS.txt
             standalone-debug-release/RELEASE-NOTES.md

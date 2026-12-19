@@ -177,6 +177,9 @@ jobs:
       - name: Test SDK release asset checksum verifier
         run: bash scripts/tests/verify-sdk-release-assets-test.sh
 
+      - name: Test standalone APK release manifest contract
+        run: python3 -m unittest discover -s scripts/tests -p 'test_build_standalone_release_manifest.py' -v
+
       - name: Test shared Android release manifest contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_android_release_manifest.py' -v
 
