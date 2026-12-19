@@ -99,3 +99,7 @@ Google AI Studio remains prohibited for repository development/import/build/expo
 ## Validation
 
 This ADR is a planning/architecture decision, not implementation evidence. The linked issues own code, automated tests, artifact inspection and documentation changes. Each implementation claim must be tied to the exact PR head SHA and passing checks.
+
+### Android capability profile companion
+
+The current Ghif build consumes the canonical `ghif.brand-profile/v1` plus a separate `ghif.android-capabilities/v1` companion file from the same immutable Ghif commit. The companion revision must match the brand profile revision and its digest is bound into APK provenance v2. The current host profile explicitly selects Shizuku packaging; runtime authorization and user initiation remain mandatory. A false Shizuku selection fails closed until the host UI and dependency are fully optional.

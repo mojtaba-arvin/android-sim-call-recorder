@@ -61,6 +61,19 @@ def valid_profile() -> dict:
     }
 
 
+def valid_capability_profile(brand_profile: dict | None = None) -> dict:
+    brand_profile = brand_profile or valid_profile()
+    return {
+        "schemaVersion": "ghif.android-capabilities/v1",
+        "capabilityRevision": "2026.12.1",
+        "brandProfileRevision": brand_profile["profileRevision"],
+        "brandId": "ghif",
+        "capabilities": {
+            "shizuku": {"packaged": True, "runtimeOptInRequired": True},
+        },
+    }
+
+
 def make_archive(
     entries: dict[str, bytes],
     symlink_path: str | None = None,
@@ -101,6 +114,37 @@ class GhifBrandProfileTests(unittest.TestCase):
         parsed = profile.parse_profile(json.dumps(valid_profile()).encode("utf-8"))
         self.assertEqual(parsed["schemaVersion"], "ghif.brand-profile/v1")
         self.assertEqual(parsed["platforms"]["android"]["applicationId"], "com.example.ghif.ci")
+
+    def test_android_capability_profile_is_bound_to_brand_revision(self) -> None:
+        parsed = profile.parse_android_capability_profile(
+            json.dumps(valid_capability_profile()).encode("utf-8"),
+            valid_profile(),
+        )
+        self.assertTrue(parsed["capabilities"]["shizuku"]["packaged"])
+
+    def test_android_capability_profile_revision_mismatch_fails_closed(self) -> None:
+        candidate = valid_capability_profile()
+        candidate["brandProfileRevision"] = "2026.12.2"
+        with self.assertRaisesRegex(profile.ProfileError, "does not match"):
+            profile.parse_android_capability_profile(json.dumps(candidate).encode("utf-8"), valid_profile())
+
+    def test_android_capability_profile_rejects_unknown_fields(self) -> None:
+        candidate = valid_capability_profile()
+        candidate["capabilities"]["shizuku"]["unknown"] = True
+        with self.assertRaisesRegex(profile.ProfileError, "unsupported fields"):
+            profile.parse_android_capability_profile(json.dumps(candidate).encode("utf-8"), valid_profile())
+
+    def test_android_capability_profile_rejects_unsupported_false_selection(self) -> None:
+        candidate = valid_capability_profile()
+        candidate["capabilities"]["shizuku"]["packaged"] = False
+        with self.assertRaisesRegex(profile.ProfileError, "GHIF_SHIZUKU_PACKAGING_UNSUPPORTED"):
+            profile.parse_android_capability_profile(json.dumps(candidate).encode("utf-8"), valid_profile())
+
+    def test_android_capability_profile_keeps_runtime_opt_in_mandatory(self) -> None:
+        candidate = valid_capability_profile()
+        candidate["capabilities"]["shizuku"]["runtimeOptInRequired"] = False
+        with self.assertRaisesRegex(profile.ProfileError, "must remain true"):
+            profile.parse_android_capability_profile(json.dumps(candidate).encode("utf-8"), valid_profile())
 
     def test_unknown_fields_fail_closed(self) -> None:
         candidate = valid_profile()
@@ -146,6 +190,7 @@ class GhifBrandProfileTests(unittest.TestCase):
             parsed,
             Path("/tmp/ghif-brand-assets.zip"),
             Path("/tmp/ghif-brand-res"),
+            valid_capability_profile(parsed),
         )
         self.assertNotIn("ghifApiBaseUrl", properties)
         self.assertNotIn("ghifClientId", properties)
@@ -368,6 +413,7 @@ class GhifBrandProfileTests(unittest.TestCase):
             candidate,
             Path("/tmp/ghif.zip"),
             Path("/tmp/ghif/res"),
+            valid_capability_profile(candidate),
         )
         self.assertEqual(properties["ghifApplicationId"], "com.example.ghif.ci")
         self.assertEqual(properties["ghifAppName"], "Ghif CI")
@@ -375,6 +421,7 @@ class GhifBrandProfileTests(unittest.TestCase):
         self.assertEqual(properties["ghifBrandResourceDirectory"], "android/res")
         self.assertEqual(properties["ghifApiBaseUrl"], "https://api.example.invalid")
         self.assertEqual(properties["ghifClientId"], "public-ci-client")
+        self.assertEqual(properties["ghifShizukuPackaged"], "true")
 
     def test_profile_without_optional_runtime_omits_manifest_properties(self) -> None:
         candidate = valid_profile()
@@ -384,6 +431,7 @@ class GhifBrandProfileTests(unittest.TestCase):
             profile.validate_profile(candidate),
             Path("/tmp/ghif.zip"),
             Path("/tmp/ghif/res"),
+            valid_capability_profile(profile.validate_profile(candidate)),
         )
         self.assertNotIn("ghifApiBaseUrl", properties)
         self.assertNotIn("ghifClientId", properties)

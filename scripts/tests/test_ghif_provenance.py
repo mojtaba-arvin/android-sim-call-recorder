@@ -15,6 +15,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ghif_provenance as provenance
 
 
+def capability_profile_fixture() -> dict:
+    return {
+        "schemaVersion": "ghif.android-capabilities/v1",
+        "capabilityRevision": "2026.12.1",
+        "brandProfileRevision": "2026.12.1",
+        "brandId": "ghif",
+        "capabilities": {"shizuku": {"packaged": True, "runtimeOptInRequired": True}},
+    }
+
+
 def profile_fixture(archive: bytes) -> dict:
     return {
         "schemaVersion": "ghif.brand-profile/v1",
@@ -70,6 +80,9 @@ class GhifProvenanceTests(unittest.TestCase):
             "output_metadata_path": self.metadata,
             "toolchain": {"agp": "9.5.3", "gradle": "9.6.0", "jdkMajor": "21", "kotlin": "2.5.0"},
             "capability_catalog_bytes": b'{"schemaVersion":"android.capability-catalog/v1"}',
+            "capability_profile_path": "docs/white-label/android-capability-profile.json",
+            "capability_profile_bytes": json.dumps(capability_profile_fixture(), sort_keys=True).encode(),
+            "capability_profile": capability_profile_fixture(),
         }
         self.package_metadata = {
             "applicationId": "com.example.ghif",
@@ -93,6 +106,12 @@ class GhifProvenanceTests(unittest.TestCase):
         self.assertEqual(manifest["androidSource"]["commit"], "a" * 40)
         self.assertEqual(manifest["ghifSource"]["commit"], "b" * 40)
         self.assertEqual(manifest["ghifSource"]["profileSha256"], hashlib.sha256(self.profile_bytes).hexdigest())
+        self.assertEqual(manifest["ghifSource"]["androidCapabilityProfile"]["schemaVersion"], "ghif.android-capabilities/v1")
+        self.assertEqual(
+            manifest["ghifSource"]["androidCapabilityProfile"]["sha256"],
+            hashlib.sha256(self.arguments["capability_profile_bytes"]).hexdigest(),
+        )
+        self.assertEqual(manifest["capabilities"]["shizukuIntegration"]["packaged"], True)
         self.assertEqual(
             manifest["capabilityCatalog"]["sha256"],
             hashlib.sha256(self.arguments["capability_catalog_bytes"]).hexdigest(),
@@ -165,6 +184,18 @@ class GhifProvenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(provenance.ProvenanceError, "application label"):
                 provenance.build_manifest(**self.arguments)
 
+    def test_capability_profile_bytes_must_match_parsed_object(self) -> None:
+        arguments = dict(self.arguments)
+        arguments["capability_profile_bytes"] = b"{}"
+        with self.assertRaisesRegex(provenance.ProvenanceError, "does not match the pinned profile bytes"):
+            provenance.build_manifest(**arguments)
+
+    def test_capability_profile_path_must_be_relative(self) -> None:
+        arguments = dict(self.arguments)
+        arguments["capability_profile_path"] = "../outside.json"
+        with self.assertRaisesRegex(provenance.ProvenanceError, "repository-relative"):
+            provenance.build_manifest(**arguments)
+
     def test_archive_digest_mismatch_is_rejected(self) -> None:
         arguments = dict(self.arguments)
         arguments["archive_bytes"] = b"tampered archive"
@@ -212,6 +243,16 @@ class GhifProvenanceTests(unittest.TestCase):
         bundled_apk.write_bytes(self.apk.read_bytes())
         (output / "SHA256SUMS.txt").write_text("0" * 64 + "  " + self.apk.name + "\\n", encoding="ascii")
         with self.assertRaisesRegex(provenance.ProvenanceError, "checksum file"):
+            provenance.verify_artifact_bundle(output)
+
+    def test_artifact_bundle_rejects_mismatched_capability_profile_revision(self) -> None:
+        manifest = provenance.build_manifest(**self.arguments)
+        output = provenance.write_artifacts(self.root, self.apk, manifest)
+        manifest_path = output / "provenance.json"
+        tampered = json.loads(manifest_path.read_text(encoding="utf-8"))
+        tampered["ghifSource"]["androidCapabilityProfile"]["brandProfileRevision"] = "2026.12.2"
+        manifest_path.write_text(json.dumps(tampered, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "capability profile binding is missing or inconsistent"):
             provenance.verify_artifact_bundle(output)
 
     def test_artifact_bundle_rejects_missing_or_tampered_manifest(self) -> None:

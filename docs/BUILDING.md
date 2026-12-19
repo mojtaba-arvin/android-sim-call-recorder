@@ -103,6 +103,7 @@ Pass the required, non-secret inputs as Gradle properties:
 - `ghifBrandSha256`: the profile's lowercase SHA-256 digest over the exact ZIP file bytes before extraction.
 - `ghifBrandResourceDirectory`: the profile's `assets.android.resourceDirectory` path inside the ZIP.
 - `ghifBrandResDir`: the extracted resource directory. The build verifies its complete file set and contents against the verified archive before packaging; it must contain `mipmap-anydpi-v26/ic_launcher.xml` plus a density-specific `mipmap-*/ic_launcher` fallback and all referenced resources.
+- `ghifShizukuPackaged`: must be `true` for the current Ghif host source. Production profile builds derive this value from the pinned `ghif.android-capabilities/v1` companion profile; a false selection is rejected until the host's Shizuku UI and dependency are fully optional.
 - Optional public runtime configuration for the production `ghif` flavor: supply `ghifApiBaseUrl` and `ghifClientId` together or omit both. Non-local endpoints must use HTTPS without embedded credentials, query or fragment. The separate `ghifLocal` flavor is the supported emulator path; it uses the host gateway `http://10.0.2.2:8080`, a clearly local app ID suffix and label, and no production branding assets. It is debug-only and its release variant is disabled. Public client IDs are limited to 128 safe characters; none of these values is a secret.
 
 Example with illustrative values (replace these with owner-approved identity and assets):
@@ -118,6 +119,7 @@ Example with illustrative values (replace these with owner-approved identity and
   -PghifBrandSha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
   -PghifBrandResourceDirectory=android/res \
   -PghifBrandResDir=/absolute/path/to/extracted/android/res \
+  -PghifShizukuPackaged=true \
   -PghifApiBaseUrl=https://api.example.invalid \
   -PghifClientId=public-mobile-client \
   :app:assembleGhifDebug

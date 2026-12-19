@@ -48,9 +48,9 @@
       "id": "shizukuIntegration",
       "owner": "android-sim-call-recorder",
       "module": ":callrecorder-sdk-shizuku",
-      "profileField": null,
-      "default": "Included in this repository's sample host app; opt-in for independent SDK consumers.",
-      "packaging": "The sample app currently declares the optional module as an unconditional dependency in app/build.gradle.kts. Third-party consumers can use the core AAR without it and add the separate Shizuku AAR only when desired.",
+      "profileField": "capabilities.shizuku.packaged",
+      "default": "Disabled by schema default; the current pinned Ghif host profile explicitly selects true.",
+      "packaging": "The Android companion capability profile controls the Ghif variant dependency. The current canonical profile explicitly selects the optional Shizuku AAR; core-only external consumers omit it.",
       "runtimeGate": "Shizuku server available, explicit user authorization, accepted privileged UID, and provider readiness.",
       "permissionsAndComponents": "Shizuku provider declaration and runtime dependency belong to :callrecorder-sdk-shizuku, not :callrecorder-sdk.",
       "failClosedConditions": "Missing optional artifact, unavailable server, denied authorization, or helper/provider failure must not silently switch to microphone capture.",
@@ -60,7 +60,7 @@
         "callrecorder-sdk-shizuku/src/main/java/com/mojtaba/simcallrecorder/sdk/shizuku/ShizukuProviderControl.kt",
         "scripts/verify-shizuku-artifact-isolation.sh"
       ],
-      "buildTimeSelection": "The sample host currently packages the optional module unconditionally; independent Core-only consumers must omit it. No Ghif profile toggle exists in ghif.brand-profile/v1.",
+      "buildTimeSelection": "Read capabilities.shizuku.packaged from docs/white-label/android-capability-profile.json at the same immutable Ghif commit as brand-profile.json. The current host source requires true; false is rejected until the Shizuku UI and dependency are fully optional.",
       "runtimeEnablement": "Only after Shizuku server readiness, explicit user authorization and provider readiness; never inferred from package presence.",
       "gradleDependencies": [
         ":callrecorder-sdk-shizuku",
@@ -83,7 +83,8 @@
       "verification": [
         "verify-shizuku-artifact-isolation.sh",
         "Core-only external consumer fixture",
-        "Core plus optional Shizuku external consumer fixture"
+        "Core plus optional Shizuku external consumer fixture",
+        "Pinned Ghif Android capability profile and provenance binding"
       ]
     },
     {
@@ -233,7 +234,7 @@
       "applicationIdentity": "com.mojtaba.simcallrecorder",
       "brandingInputs": "None; standalone resources and application identity remain unchanged.",
       "ghifRuntime": "Absent",
-      "shizukuModule": "Included in the sample app by current Gradle dependency declaration",
+      "shizukuModule": "Included through standaloneImplementation for the sample host app.",
       "releaseAvailability": "Debug and Release variants are configured; production signing remains owner-controlled."
     },
     {
@@ -241,7 +242,7 @@
       "applicationIdentity": "Required from the pinned ghif.brand-profile/v1 profile",
       "brandingInputs": "Profile plus Android archive fetched from the same immutable Ghif commit and verified by SHA-256.",
       "ghifRuntime": "Only public API URL/client ID; required as a pair when identityDevice is enabled.",
-      "shizukuModule": "Included in the sample app by current Gradle dependency declaration",
+      "shizukuModule": "Included through ghifImplementation only when the pinned Android capability profile explicitly selects packaged=true; current profile selects true.",
       "releaseAvailability": "Debug and Release variants are configured; production signing remains owner-controlled."
     },
     {
@@ -249,7 +250,7 @@
       "applicationIdentity": "Standalone application ID with .ghiflocal suffix",
       "brandingInputs": "Local fixed identity/assets; no production profile is used.",
       "ghifRuntime": "Emulator-only http://10.0.2.2:8080 endpoint and local public client ID.",
-      "shizukuModule": "Included in the sample app by current Gradle dependency declaration",
+      "shizukuModule": "Included through ghifLocalImplementation for the local host experience.",
       "releaseAvailability": "Debug only; ghifLocalRelease is explicitly disabled."
     }
   ],

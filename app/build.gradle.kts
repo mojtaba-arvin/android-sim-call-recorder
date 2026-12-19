@@ -19,6 +19,7 @@ private val ghifBrandResDir = providers.gradleProperty("ghifBrandResDir").orNull
 private val ghifBrandArchive = providers.gradleProperty("ghifBrandArchive").orNull?.let(rootProject::file)
 private val ghifBrandSha256 = providers.gradleProperty("ghifBrandSha256").orNull
 private val ghifBrandResourceDirectory = providers.gradleProperty("ghifBrandResourceDirectory").orNull
+private val ghifShizukuPackaged = providers.gradleProperty("ghifShizukuPackaged").orNull
 private val ghifApiBaseUrl = providers.gradleProperty("ghifApiBaseUrl").orNull
 private val ghifClientId = providers.gradleProperty("ghifClientId").orNull
 
@@ -61,6 +62,14 @@ val verifyGhifBrandInputs = tasks.register("verifyGhifBrandInputs") {
         val onPrimary = ghifBrandOnPrimary?.trim().orEmpty()
         val secondary = ghifBrandSecondary?.trim().orEmpty()
         val resourceDirectory = ghifBrandResDir
+
+        val ghifVariantRequested = gradle.startParameter.taskNames.any { requestedTask ->
+            val taskName = requestedTask.substringAfterLast(':')
+            taskName.contains("Ghif") && !taskName.contains("GhifLocal")
+        }
+        if (ghifVariantRequested && ghifShizukuPackaged != "true") {
+            errors += "ghifShizukuPackaged must be true for the current Ghif host source, which still exposes Shizuku UI and dependency types."
+        }
 
         if (applicationId != ghifApplicationId) {
             errors += "ghifApplicationId must not contain surrounding whitespace."
@@ -380,7 +389,11 @@ tasks.configureEach {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(project(":callrecorder-sdk"))
-    implementation(project(":callrecorder-sdk-shizuku"))
+    add("standaloneImplementation", project(":callrecorder-sdk-shizuku"))
+    add("ghifLocalImplementation", project(":callrecorder-sdk-shizuku"))
+    if (ghifShizukuPackaged == "true") {
+        add("ghifImplementation", project(":callrecorder-sdk-shizuku"))
+    }
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
