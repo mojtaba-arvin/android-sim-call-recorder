@@ -15,9 +15,15 @@ from build_ghif_from_profile import ProfileError, apk_difference_summary, verify
 
 
 class GhifReproducibilityTests(unittest.TestCase):
+    def write_fake_gradle_wrapper(self, root: Path) -> None:
+        wrapper = root / "gradlew"
+        wrapper.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+        wrapper.chmod(0o755)
+
     def test_identical_repeated_apk_builds_pass_and_record_the_digest(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
+            self.write_fake_gradle_wrapper(root)
             apk = root / "app-ghif-debug.apk"
             apk.write_bytes(b"same reproducible APK")
             with patch("build_ghif_from_profile.subprocess.run", return_value=SimpleNamespace(returncode=0)) as run:
