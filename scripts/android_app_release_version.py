@@ -20,6 +20,8 @@ def parse_app_debug_tag(tag: str) -> tuple[str, int]:
         raise ValueError("Standalone debug tags must use app-debug-v<semver>-code.<positive-versionCode>.")
     version = match.group("version")
     code = int(match.group("code"))
+    if code <= 2:
+        raise ValueError("Published standalone debug versionCode must be greater than the existing internal baseline 2.")
     if code > 2_100_000_000:
         raise ValueError("Android versionCode must not exceed 2100000000.")
     prerelease = version.split("-", 1)[1].split("+", 1)[0] if "-" in version else ""
