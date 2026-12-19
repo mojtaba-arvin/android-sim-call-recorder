@@ -3,6 +3,10 @@ name: Publish Ghif profile-driven Android APK
 on:
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: "Correlation ID for Gateway-dispatched release runs."
+        required: false
+        type: string
       release_tag:
         description: Existing immutable composite Ghif tag binding Android/Ghif SHAs, profile revisions and versionCode
         required: true
@@ -153,8 +157,14 @@ jobs:
           set -euo pipefail
           (cd ghif-android-release && sha256sum --check --strict SHA256SUMS.txt)
           TAG_SHA="$(git rev-parse HEAD)"
+          git fetch --no-tags origin main
+          MAIN_SHA="$(git rev-parse FETCH_HEAD)"
           expected_android_sha="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["android_sha"])' "$(python3 scripts/ghif_release_identity.py "$RELEASE_TAG")")"
           python3 scripts/verify_release_tag_source.py --product ghif-android --tag-sha "$TAG_SHA" --source-sha "$expected_android_sha"
+          [[ "$TAG_SHA" == "$MAIN_SHA" ]] || {
+            echo "Ghif release tag must still point to the exact current main commit before publication." >&2
+            exit 1
+          }
           python3 scripts/build_ghif_release_manifest.py \
             --verify \
             --asset-dir ghif-android-release \
