@@ -362,23 +362,6 @@ jobs:
         run: bash scripts/tests/verify-ghif-brand-variant.sh
       - name: Verify standalone and Ghif Local APK identities and variant boundary
         run: bash scripts/verify-android-variant-matrix.sh
-      - name: Build branded Ghif flavor from canonical immutable profile
-        run: python3 scripts/build_ghif_from_profile.py --repository mojtaba-arvin/ghif --commit 2b3f830ccbc836986925fe70bc3a9280b45252cf --profile-path docs/white-label/brand-profile.json --verify-reproducibility
-      - name: Rebuild SDK release AARs and standalone debug APK after clean Ghif build
-        run: ./gradlew --no-daemon --no-build-cache :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug
-
-      - name: Verify core-only and optional Shizuku artifact isolation
-        run: bash scripts/verify-shizuku-artifact-isolation.sh
-
-      - name: Upload Ghif APK and provenance bundle
-        if: success()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: ghif-debug-apk-${{ github.sha }}
-          path: build/ghif-debug-artifact/
-          if-no-files-found: error
-          retention-days: 14
-
       - name: Upload unit test and lint reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -395,6 +378,23 @@ jobs:
             ${{ runner.temp }}/sdk-test-worker-thread-dump.txt
             ${{ runner.temp }}/sdk-shard-*-thread-dump.txt
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Build branded Ghif flavor from canonical immutable profile
+        run: python3 scripts/build_ghif_from_profile.py --repository mojtaba-arvin/ghif --commit 2b3f830ccbc836986925fe70bc3a9280b45252cf --profile-path docs/white-label/brand-profile.json --verify-reproducibility
+      - name: Rebuild SDK release AARs and standalone debug APK after clean Ghif build
+        run: ./gradlew --no-daemon --no-build-cache :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug
+
+      - name: Verify core-only and optional Shizuku artifact isolation
+        run: bash scripts/verify-shizuku-artifact-isolation.sh
+
+      - name: Upload Ghif APK and provenance bundle
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ghif-debug-apk-${{ github.sha }}
+          path: build/ghif-debug-artifact/
+          if-no-files-found: error
           retention-days: 14
 
       - name: Upload SDK release AAR
