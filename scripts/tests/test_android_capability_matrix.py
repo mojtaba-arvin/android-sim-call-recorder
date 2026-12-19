@@ -68,6 +68,8 @@ class AndroidCapabilityMatrixTests(unittest.TestCase):
         self.assertIn('add("ghifLocalImplementation", project(":callrecorder-sdk-shizuku"))', app)
         self.assertIn('add("ghifImplementation", project(":callrecorder-sdk-shizuku"))', app)
         self.assertIn("ghifShizukuPackaged", app)
+        self.assertIn("ghifVariantRequested", app)
+        self.assertIn('!taskName.contains("GhifLocal")', app)
         self.assertIn('api(project(":callrecorder-sdk"))', optional)
         self.assertIn("libs.shizuku.api", optional)
         self.assertIn("libs.shizuku.provider", optional)
