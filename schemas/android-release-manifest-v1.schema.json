@@ -149,5 +149,123 @@
     "compatibility": {
       "type": "object"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "productId": {
+            "const": "ghif-android"
+          }
+        },
+        "required": [
+          "productId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "source": {
+            "required": [
+              "ghifRepository",
+              "ghifSha",
+              "brandProfileRevision",
+              "capabilityProfileRevision"
+            ]
+          },
+          "artifacts": {
+            "contains": {
+              "properties": {
+                "role": {
+                  "const": "ghif-debug-apk"
+                }
+              },
+              "required": [
+                "role"
+              ]
+            },
+            "minContains": 1,
+            "maxContains": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "productId": {
+            "const": "android-sdk"
+          }
+        },
+        "required": [
+          "productId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "artifacts": {
+            "allOf": [
+              {
+                "contains": {
+                  "properties": {
+                    "role": {
+                      "const": "core-aar"
+                    }
+                  },
+                  "required": [
+                    "role"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "properties": {
+                    "role": {
+                      "const": "shizuku-aar"
+                    }
+                  },
+                  "required": [
+                    "role"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "productId": {
+            "const": "android-standalone-host"
+          }
+        },
+        "required": [
+          "productId"
+        ]
+      },
+      "then": {
+        "properties": {
+          "artifacts": {
+            "contains": {
+              "properties": {
+                "role": {
+                  "const": "standalone-debug-apk"
+                }
+              },
+              "required": [
+                "role"
+              ]
+            },
+            "minContains": 1,
+            "maxContains": 1
+          }
+        }
+      }
+    }
+  ]
 }
