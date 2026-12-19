@@ -303,7 +303,17 @@ jobs:
         run: bash scripts/tests/verify-sdk-release-assets-test.sh
 
       - name: Run app unit tests, lint, and assemble artifacts
-        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :app:assembleGhifLocalDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          source scripts/ci/gradle-maven-retry.sh
+          run_gradle_with_maven_rate_limit_retry "$RUNNER_TEMP/app-unit-lint-assemble.log" \
+            --continue :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata \
+            :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest \
+            :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug \
+            :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease \
+            :app:assembleStandaloneDebug :app:assembleGhifLocalDebug \
+            :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
 
       - name: Prepare exact-source AAR inputs for independent consumer builds
         shell: bash
