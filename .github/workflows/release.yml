@@ -3,6 +3,10 @@ name: Publish Android SDK AAR release
 on:
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: "Correlation ID for Gateway-dispatched release runs."
+        required: false
+        type: string
       release_tag:
         description: Existing version tag reachable from main (for example sdk-v0.1.0-beta.1)
         required: true
