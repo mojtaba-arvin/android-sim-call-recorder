@@ -1,7 +1,6 @@
 package com.mojtaba.simcallrecorder.ui
 
 import android.net.Uri
-import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.BackHandler
 import android.content.Intent
@@ -471,13 +470,16 @@ internal fun RecordingPlayerScreen(
                 error = playbackException.message ?: "Playback failed."
             }
         }
-        val mainHandler = Handler(Looper.getMainLooper())
-        mainHandler.post { player.addListener(listener) }
+        check(Looper.myLooper() == player.applicationLooper) {
+            "Playback player listeners must be managed on the player application looper."
+        }
+        player.addListener(listener)
         onDispose {
-            mainHandler.post {
-                player.removeListener(listener)
-                player.release()
+            check(Looper.myLooper() == player.applicationLooper) {
+                "Playback player must be released on its application looper."
             }
+            player.removeListener(listener)
+            player.release()
         }
     }
     LaunchedEffect(player) {
