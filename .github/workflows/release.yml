@@ -211,4 +211,5 @@ jobs:
           files: |
             release-assets/*.aar
             release-assets/SDK-ARTIFACTS.json
+            release-assets/release-manifest.json
             release-assets/SHA256SUMS.txt
