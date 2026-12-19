@@ -185,18 +185,29 @@ jobs:
           set -euo pipefail
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
           python3 - "$RELEASE_TAG" <<'PY'
-          import json, pathlib, sys
+          import hashlib, json, pathlib, re, sys
           tag = sys.argv[1]
-          try:
-              version, code_text = tag.removeprefix("app-debug-v").rsplit("-code.", 1)
-              code = int(code_text)
-          except (ValueError, TypeError):
+          match = re.fullmatch(r"app-debug-v(?P<version>(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?)-code\\.(?P<code>[1-9][0-9]*)", tag)
+          if not match:
               raise SystemExit("Invalid standalone debug release tag.")
-          manifest = json.loads(pathlib.Path("standalone-debug-release/provenance.json").read_text(encoding="utf-8"))
+          version, code = match.group("version"), int(match.group("code"))
+          root = pathlib.Path("standalone-debug-release")
+          manifest = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+          apk = root / "app-standalone-debug.apk"
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          record = manifest.get("apk", {})
+          if manifest.get("schemaVersion") != "android.standalone-debug-release/v1":
+              raise SystemExit("Unsupported standalone APK release manifest schema.")
           if manifest.get("releaseTag") != tag or manifest.get("versionName") != version or manifest.get("versionCode") != code:
               raise SystemExit("Downloaded APK candidate does not match the requested release identity.")
+          if manifest.get("variant") != "standaloneDebug" or manifest.get("applicationId") != "com.mojtaba.simcallrecorder":
+              raise SystemExit("Downloaded APK package identity or variant is invalid.")
           if manifest.get("channel") != "debug-test" or manifest.get("signing") != "debug-only-not-production-signed":
               raise SystemExit("Refusing to publish an artifact that is not explicitly debug/test-only.")
+          if not re.fullmatch(r"[0-9a-f]{40}", manifest.get("sourceCommit", "")):
+              raise SystemExit("Standalone APK source commit must be a full Git SHA.")
+          if record.get("fileName") != apk.name or record.get("sizeBytes") != apk.stat().st_size or record.get("sha256") != digest:
+              raise SystemExit("Standalone APK manifest does not match the downloaded APK bytes.")
           PY
 
       - name: Publish debug/test APK as a prerelease
