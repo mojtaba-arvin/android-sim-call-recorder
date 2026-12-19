@@ -46,3 +46,7 @@ python3 -m unittest discover -s scripts/tests -p 'test_android_capability_*.py' 
 ```
 
 The CI build additionally validates the pinned profile, assembles the actual Ghif debug APK, inspects package identity/label/version metadata, and uploads the APK with its provenance manifest and checksum. A successful build is not evidence of physical cellular call-audio compatibility.
+
+## Immutable Ghif release tags
+
+A Ghif debug/test release tag binds the app SemVer, canonical brand-profile revision, Android capability-profile revision, full Android source SHA, full Ghif source SHA and monotonic Ghif versionCode. The release verifier compares every tag field with the generated provenance manifest and APK metadata. A profile-only update and an Android-source-only update must each change the release identity. The dedicated workflow builds from the immutable Ghif commit and publishes only the exact verified debug/test APK candidate after explicit owner approval.
