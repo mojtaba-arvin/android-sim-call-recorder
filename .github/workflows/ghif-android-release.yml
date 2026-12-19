@@ -164,7 +164,7 @@ jobs:
             echo "Remote Ghif release tag moved after candidate build; refusing publication." >&2
             exit 1
           }
-          EXPECTED_ANDROID_SHA="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["android_sha"])' "$(python3 scripts/ghif_release_identity.py "$RELEASE_TAG")")"
+          EXPECTED_ANDROID_SHA="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["android_sha"])' "$(python3 scripts/ghif_release_identity.py "$RELEASE_TAG" --check-existing-tags)")")"
           python3 scripts/verify_release_tag_identity.py --tag-commit-sha "$REMOTE_TAG_COMMIT_SHA" --source-sha "$EXPECTED_ANDROID_SHA"
           python3 scripts/build_ghif_release_manifest.py \
             --verify \
