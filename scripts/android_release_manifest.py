@@ -64,7 +64,7 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
     if set(manifest) != required:
         raise ReleaseManifestError("Release manifest has missing or unknown top-level fields.")
     product = manifest["productId"]
-    if product not in PRODUCT_CHANNELS:
+    if not isinstance(product, str) or product not in PRODUCT_CHANNELS:
         raise ReleaseManifestError("Unknown Android release productId.")
     if manifest["schemaVersion"] != SCHEMA_VERSION:
         raise ReleaseManifestError("Unsupported Android release manifest schema.")
@@ -102,7 +102,7 @@ def validate_release_manifest(manifest: dict[str, Any]) -> None:
         if not isinstance(artifact, dict) or set(artifact) != {"role", "fileName", "mediaType", "sizeBytes", "sha256"}:
             raise ReleaseManifestError("Artifact entries must contain exactly role, fileName, mediaType, sizeBytes and sha256.")
         role, name = artifact["role"], artifact["fileName"]
-        if role not in PRODUCT_ROLES[product]:
+        if not isinstance(role, str) or role not in PRODUCT_ROLES[product]:
             raise ReleaseManifestError("Artifact role does not belong to this product.")
         if not isinstance(name, str) or name in {"", ".", ".."} or not SAFE_NAME.fullmatch(name):
             raise ReleaseManifestError("Artifact filename is unsafe.")
