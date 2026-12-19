@@ -154,10 +154,7 @@ jobs:
           (cd ghif-android-release && sha256sum --check --strict SHA256SUMS.txt)
           TAG_SHA="$(git rev-parse HEAD)"
           expected_android_sha="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["android_sha"])' "$(python3 scripts/ghif_release_identity.py "$RELEASE_TAG")")"
-          [[ "$TAG_SHA" == "$expected_android_sha" ]] || {
-            echo "Ghif release tag moved or no longer identifies the exact Android source SHA." >&2
-            exit 1
-          }
+          python3 scripts/verify_release_tag_source.py --product ghif-android --tag-sha "$TAG_SHA" --source-sha "$expected_android_sha"
           python3 scripts/build_ghif_release_manifest.py \
             --verify \
             --asset-dir ghif-android-release \
