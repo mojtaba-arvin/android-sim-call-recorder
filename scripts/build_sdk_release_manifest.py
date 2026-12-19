@@ -54,6 +54,16 @@ def build(args: argparse.Namespace) -> dict:
         if not (root / name).is_file():
             raise ValueError(f"SDK artifact is missing: {name}")
     toolchain = metadata.get("toolchain", {})
+    expected_toolchain = {
+        "jdk": args.jdk,
+        "gradle_wrapper": args.gradle,
+        "android_gradle_plugin": args.agp,
+        "kotlin": args.kotlin,
+        "ksp": args.ksp,
+        "compile_sdk": args.compile_sdk,
+    }
+    if not isinstance(toolchain, dict) or any(toolchain.get(key) != value for key, value in expected_toolchain.items()):
+        raise ValueError("SDK product metadata toolchain does not match the verified build toolchain.")
     manifest = build_release_manifest(
         product_id="android-sdk",
         product_version=version,
