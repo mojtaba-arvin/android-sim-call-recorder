@@ -28,11 +28,18 @@ def valid_manifest(product="android-sdk"):
         tag = "ghif-android-v0.1.0-beta.1-brand.2026.12.1-caps.2026.12.2-a" + "a" * 40 + "-g" + "b" * 40 + "-code.3"
         source.update({"ghifRepository": "mojtaba-arvin/ghif", "ghifSha": "b" * 40, "brandProfileRevision": "2026.12.1", "capabilityProfileRevision": "2026.12.2"})
         artifacts = [{"role": "ghif-debug-apk", "fileName": "ghif.apk", "mediaType": "application/vnd.android.package-archive", "sizeBytes": 400, "sha256": "4" * 64}]
+    compatibility = {"minSdk": 24}
+    if product == "android-sdk":
+        compatibility.update({"coreSdkVersion": "0.1.0-beta.1", "shizukuSdkVersion": "0.1.0-beta.1"})
+    else:
+        compatibility.update({"applicationId": "org.example.recorder", "variant": "debug", "appVersionCode": 3})
+    if product == "ghif-android":
+        compatibility.update({"brandProfileRevision": "2026.12.1", "capabilityProfileRevision": "2026.12.2"})
     return build_release_manifest(
         product_id=product, product_version=version, release_tag=tag, source=source,
         artifacts=artifacts,
-        provenance={"workflowRunId": 123, "runAttempt": 1, "sourceRef": "main", "toolchain": {"jdk": "21"}},
-        compatibility={"minSdk": 24},
+        provenance={"workflowRunId": 123, "runAttempt": 1, "sourceRef": tag, "toolchain": {"jdk": "21"}},
+        compatibility=compatibility,
     )
 
 
@@ -132,6 +139,22 @@ class AndroidReleaseManifestTests(unittest.TestCase):
         manifest = valid_manifest()
         manifest["compatibility"]["localPath"] = "/home/runner/work/private"
         with self.assertRaisesRegex(ReleaseManifestError, "unknown or unsafe"):
+            validate_release_manifest(manifest)
+
+    def test_requires_immutable_release_ref_and_complete_product_compatibility(self):
+        manifest = valid_manifest()
+        manifest["provenance"]["sourceRef"] = "main"
+        with self.assertRaisesRegex(ReleaseManifestError, "immutable release tag"):
+            validate_release_manifest(manifest)
+        manifest = valid_manifest("android-standalone-host")
+        del manifest["compatibility"]["appVersionCode"]
+        with self.assertRaisesRegex(ReleaseManifestError, "incomplete"):
+            validate_release_manifest(manifest)
+
+    def test_rejects_boolean_in_numeric_provenance(self):
+        manifest = valid_manifest()
+        manifest["provenance"]["workflowRunId"] = True
+        with self.assertRaisesRegex(ReleaseManifestError, "positive integer"):
             validate_release_manifest(manifest)
 
 
