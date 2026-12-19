@@ -247,8 +247,11 @@ class GhifProvenanceTests(unittest.TestCase):
 
     def test_artifact_bundle_rejects_mismatched_capability_profile_revision(self) -> None:
         manifest = provenance.build_manifest(**self.arguments)
-        manifest["ghifSource"]["androidCapabilityProfile"]["brandProfileRevision"] = "2026.12.2"
         output = provenance.write_artifacts(self.root, self.apk, manifest)
+        manifest_path = output / "provenance.json"
+        tampered = json.loads(manifest_path.read_text(encoding="utf-8"))
+        tampered["ghifSource"]["androidCapabilityProfile"]["brandProfileRevision"] = "2026.12.2"
+        manifest_path.write_text(json.dumps(tampered, sort_keys=True, indent=2) + "\\n", encoding="utf-8")
         with self.assertRaisesRegex(provenance.ProvenanceError, "capability profile binding is missing or inconsistent"):
             provenance.verify_artifact_bundle(output)
 
