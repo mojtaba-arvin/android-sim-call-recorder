@@ -71,8 +71,8 @@ def build(args: argparse.Namespace) -> dict:
     if not isinstance(apk_record, dict):
         raise ValueError("Ghif APK provenance record is missing.")
     apk_name = apk_record.get("fileName")
-    if not isinstance(apk_name, str) or Path(apk_name).name != apk_name:
-        raise ValueError("Ghif APK filename is missing or unsafe.")
+    if apk_name != "app-ghif-debug.apk":
+        raise ValueError("Ghif release must contain the exact app-ghif-debug.apk artifact.")
     apk = root / apk_name
     if not apk.is_file() or apk.is_symlink() or apk.stat().st_size <= 0:
         raise ValueError("Ghif APK candidate is missing, empty or symlinked.")
