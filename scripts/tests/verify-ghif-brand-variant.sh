@@ -145,6 +145,7 @@ grep -F "ghifBrandArchiveSha256 must match the exact ZIP file bytes before extra
     -PghifBrandResourceDirectory=android/res \
     -PghifApiBaseUrl=https://api.example.invalid \
     -PghifClientId=public-ci-client \
+    -PghifShizukuPackaged=true \
     :app:testGhifDebugUnitTest :app:assembleGhifDebug
 
 ghif_apk="app/build/outputs/apk/ghif/debug/app-ghif-debug.apk"
