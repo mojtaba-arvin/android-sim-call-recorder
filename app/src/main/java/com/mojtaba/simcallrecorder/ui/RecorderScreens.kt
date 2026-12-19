@@ -428,6 +428,7 @@ private fun RecordingUnavailableContent(
 }
 
 @Composable
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun RecordingIntegrityGate(
     record: HostRecording,
     file: File,
