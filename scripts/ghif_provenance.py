@@ -134,7 +134,7 @@ def build_manifest(
     if decoded_capability_profile != capability_profile:
         raise ProvenanceError("The parsed Android capability profile does not match the pinned profile bytes.")
     if capability_profile.get("brandId") != "ghif" or not re.fullmatch(
-        r"[0-9]{4}\\.[0-9]{2}\\.[0-9]+", str(capability_profile.get("capabilityRevision", ""))
+        r"[0-9]{4}\.[0-9]{2}\.[0-9]+", str(capability_profile.get("capabilityRevision", ""))
     ):
         raise ProvenanceError("The Android capability profile identity or revision is invalid.")
     expected_archive_digest = profile["assets"]["android"]["sha256"]
@@ -267,7 +267,7 @@ def verify_artifact_bundle(output: Path) -> dict:
         or capability_profile["path"].startswith("/")
         or "\\" in capability_profile["path"]
         or ".." in capability_profile["path"].split("/")
-        or not re.fullmatch(r"[0-9]{4}\\.[0-9]{2}\\.[0-9]+", str(capability_profile.get("capabilityRevision", "")))
+        or not re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]+", str(capability_profile.get("capabilityRevision", "")))
     ):
         raise ProvenanceError("The Android capability profile binding is missing or inconsistent in provenance.")
     shizuku = manifest.get("capabilities", {}).get("shizukuIntegration")
