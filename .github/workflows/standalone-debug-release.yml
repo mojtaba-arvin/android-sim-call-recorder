@@ -212,8 +212,10 @@ jobs:
           set -euo pipefail
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
           TAG_SHA="$(git rev-parse HEAD)"
-          [[ "$TAG_SHA" == "$SOURCE_SHA" ]] || {
-            echo "Standalone release tag moved or no longer identifies the exact verified source SHA." >&2
+          git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"
+          REMOTE_TAG_SHA="$(git rev-parse "FETCH_HEAD^{commit}")"
+          [[ "$REMOTE_TAG_SHA" == "$TAG_SHA" && "$TAG_SHA" == "$SOURCE_SHA" ]] || {
+            echo "Remote standalone release tag moved or no longer identifies the exact verified source SHA." >&2
             exit 1
           }
           python3 scripts/build_standalone_release_manifest.py \
