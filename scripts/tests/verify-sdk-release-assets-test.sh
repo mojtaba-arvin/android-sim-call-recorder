@@ -46,6 +46,10 @@ grep -Fq 'release-manifest.json' "$release_workflow" || {
   echo "The SDK release workflow must include the common release manifest." >&2
   exit 1
 }
+grep -Fq 'release-assets/release-manifest.json' "$release_workflow" || {
+  echo "The public SDK GitHub Release must attach the common release manifest asset." >&2
+  exit 1
+}
 grep -Fq 'bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$SOURCE_SHA"' "$release_workflow" || {
   echo "The publish job must pass the version and source SHA to the release asset verifier." >&2
   exit 1
