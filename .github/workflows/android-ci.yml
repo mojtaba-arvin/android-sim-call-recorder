@@ -206,8 +206,7 @@ jobs:
           fi
           grep -F "APP_RELEASE_SIGNING_INPUTS_MISSING" "$output"
 
-
-
+      # Committed ABI baselines are checked below on every run; never dump over them in CI.
       - name: Enforce generated Android release-variant SDK ABI baseline
         run: |
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
@@ -218,12 +217,7 @@ jobs:
         run: |
           set -euo pipefail
           baseline="callrecorder-sdk/api/callrecorder-sdk.api"
-          backup="$(mktemp)"
-          cp "$baseline" "$backup"
-          restore_baseline() {
-            cp "$backup" "$baseline"
-            rm -f "$backup"
-          }
+          restore_baseline() { git checkout -- "$baseline"; }
           trap restore_baseline EXIT
 
           printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$baseline"
@@ -234,7 +228,8 @@ jobs:
 
           restore_baseline
           trap - EXIT
-          ./gradlew --no-build-cache --console=plain :callrecorder-sdk:releaseApiCheck
+          git diff --exit-code -- "$baseline"
+          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
       - name: Verify provider-neutral and optional Shizuku public API boundaries
         run: python3 scripts/verify_sdk_public_api.py --core callrecorder-sdk/api/callrecorder-sdk.api --shizuku callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api --inventory docs/SDK_PUBLIC_API_INVENTORY.md
 
@@ -248,12 +243,7 @@ jobs:
         run: |
           set -euo pipefail
           baseline="callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api"
-          backup="$(mktemp)"
-          cp "$baseline" "$backup"
-          restore_baseline() {
-            cp "$backup" "$baseline"
-            rm -f "$backup"
-          }
+          restore_baseline() { git checkout -- "$baseline"; }
           trap restore_baseline EXIT
 
           printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$baseline"
@@ -264,7 +254,8 @@ jobs:
 
           restore_baseline
           trap - EXIT
-          ./gradlew --no-build-cache --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
+          git diff --exit-code -- "$baseline"
+          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
 
 
       # Run the complete SDK suite once. The previous filtered class/method invocations
@@ -301,6 +292,9 @@ jobs:
           kill "$watchdog_pid" 2>/dev/null || true
           wait "$watchdog_pid" 2>/dev/null || true
           exit "$status"
+
+      - name: Verify SDK release asset bundle contract
+        run: bash scripts/tests/verify-sdk-release-assets-test.sh
 
       - name: Run app unit tests, lint, and assemble artifacts
         run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :app:assembleGhifLocalDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
@@ -343,7 +337,7 @@ jobs:
       - name: Verify standalone and Ghif Local APK identities and variant boundary
         run: bash scripts/verify-android-variant-matrix.sh
       - name: Build branded Ghif flavor from canonical immutable profile
-        run: python3 scripts/build_ghif_from_profile.py --repository mojtaba-arvin/ghif --commit 4eb74d58a70a7996153b8bffe8316c5f9430c0a7 --profile-path docs/white-label/brand-profile.json --verify-reproducibility
+        run: python3 scripts/build_ghif_from_profile.py --repository mojtaba-arvin/ghif --commit 2b3f830ccbc836986925fe70bc3a9280b45252cf --profile-path docs/white-label/brand-profile.json --verify-reproducibility
       - name: Verify core-only and optional Shizuku artifact isolation
         run: bash scripts/verify-shizuku-artifact-isolation.sh
 
