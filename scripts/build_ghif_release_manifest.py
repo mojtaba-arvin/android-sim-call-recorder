@@ -20,10 +20,16 @@ from scripts.ghif_release_identity import verify_manifest
 def build(args: argparse.Namespace) -> dict:
     root = args.asset_dir.resolve(strict=True)
     provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
-    identity = verify_manifest(args.release_tag, provenance)
-    android_source = provenance.get("androidSource", {})
-    ghif_source = provenance.get("ghifSource", {})
-    capability = ghif_source.get("androidCapabilityProfile", {})
+    if not isinstance(provenance, dict):
+        raise ValueError("Ghif provenance must be a JSON object.")
+    android_source = provenance.get("androidSource")
+    ghif_source = provenance.get("ghifSource")
+    if not isinstance(android_source, dict) or not isinstance(ghif_source, dict):
+        raise ValueError("Ghif provenance must bind Android and Ghif source objects.")
+    capability = ghif_source.get("androidCapabilityProfile")
+    if not isinstance(capability, dict):
+        raise ValueError("Ghif provenance must bind its immutable Android capability profile.")
+    verify_manifest(args.release_tag, provenance)
     if android_source.get("repository") != "mojtaba-arvin/android-sim-call-recorder":
         raise ValueError("Ghif release provenance must identify the canonical Android repository.")
     if ghif_source.get("repository") != "mojtaba-arvin/ghif":
@@ -57,7 +63,9 @@ def build(args: argparse.Namespace) -> dict:
         entry = capabilities.get(forbidden)
         if not isinstance(entry, dict) or entry.get("packaged") is not False or entry.get("runtimeEnabled") is not False:
             raise ValueError(f"Ghif release must keep {forbidden} absent and disabled.")
-    apk_record = provenance.get("apk", {})
+    apk_record = provenance.get("apk")
+    if not isinstance(apk_record, dict):
+        raise ValueError("Ghif APK provenance record is missing.")
     apk_name = apk_record.get("fileName")
     if not isinstance(apk_name, str) or Path(apk_name).name != apk_name:
         raise ValueError("Ghif APK filename is missing or unsafe.")
@@ -68,7 +76,9 @@ def build(args: argparse.Namespace) -> dict:
         raise ValueError("Ghif provenance Android source SHA does not match the checked-out release tag.")
     if apk_record.get("sizeBytes") != apk.stat().st_size or apk_record.get("sha256") != artifact_entry(apk, "ghif-debug-apk", "application/vnd.android.package-archive")["sha256"]:
         raise ValueError("Ghif APK provenance does not match the candidate APK bytes.")
-    toolchain = provenance.get("toolchain", {})
+    toolchain = provenance.get("toolchain")
+    if not isinstance(toolchain, dict):
+        raise ValueError("Ghif toolchain provenance is missing.")
     catalog = (Path.cwd() / "gradle/libs.versions.toml").read_text(encoding="utf-8")
     ksp_match = re.search(r'^ksp\s*=\s*"([^"]+)"', catalog, re.MULTILINE)
     if not ksp_match:
