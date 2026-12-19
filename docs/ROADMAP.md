@@ -1,6 +1,6 @@
 # Engineering Roadmap
 
-Last reviewed: 2026-12-16
+Last reviewed: 2026-12-19
 
 ## Product outcome
 
@@ -18,13 +18,15 @@ A recording is accepted as successful only when the file is finalized, persisted
 
 ## Android deliverable completion tracks
 
-The accepted boundaries and lifecycle decisions are defined in [Android SDK, Host App and Ghif Build Product Boundaries](architecture/ANDROID_DELIVERABLES.md). The remaining repository-owned work is tracked in three distinct tracks:
+The accepted boundaries and lifecycle decisions are defined in [Android SDK, Host App and Ghif Build Product Boundaries](architecture/ANDROID_DELIVERABLES.md). All repository-owned deliverables in the December SDK, host-app and Ghif build tracks are complete and merged. Issues [#329–#338](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues?q=is%3Aissue+is%3Aclosed+329..338) are closed; they are not remaining implementation work.
 
-- **Reusable SDK:** [#338](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/338) migrates legacy app/device DTOs out of the public facade; [#329](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/329) publishes core and optional Shizuku AAR assets; [#330](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/330) proves external Gradle consumption; [#331](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/331) completes developer integration/migration documentation.
-- **Native host/debug app:** [#332](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/332) makes the standalone debug APK discoverable for tester installation; [#333](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/333) audits and completes missing host-to-SDK lifecycle integration tests.
-- **Ghif profile-driven build:** [#334](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/334) defines the Android capability profile; [#335](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/335) emits APK provenance; [#336](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/336) validates supported profile/variant combinations.
+- **Reusable SDK:** [#338](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/338) completed the privacy-safe provider-neutral public facade migration. [#329](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/329) completed the manual release workflow and verification contract for separate core and optional Shizuku AAR artifacts, checksums and metadata. This is implementation of the release path, not publication of a public SDK release; no tag or GitHub Release is authorized or claimed.
+- **External SDK consumption:** [#330](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/330) and [#331](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/331) completed the independent Gradle consumer fixtures and developer integration/migration documentation. The core-only fixture verifies that Shizuku runtime dependencies and provider manifest components do not leak into the core artifact; the optional consumer validates the separate Shizuku AAR.
+- **Native host/debug app:** [#332](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/332) completed the discoverable standalone debug APK CI artifact with checksum/provenance and an install/launch smoke gate. [#333](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/333) completed host-to-SDK lifecycle and offline integration coverage. The debug artifact is not production-signed and is not a public beta release.
+- **Ghif profile-driven build:** [#334](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/334), [#335](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/335), and [#336](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/336) completed the versioned Android capability-profile consumer, APK provenance manifest/checksum, and supported profile/variant compatibility validation. Unsupported telemetry, push and Remote Vault activation remain fail-closed pending their separate prerequisites.
+- **Architecture boundary:** [#337](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/337) recorded the ownership and artifact boundaries among the provider-neutral SDK, native host app and Ghif profile-driven build.
 
-These are software-engineering deliverables. Maven registry publication remains out of scope under #272. Owner-controlled production signing/publication remains separate under #38, and physical-device compatibility feedback remains optional post-completion under #3. Neither may be reintroduced as an implicit software-completion blocker.
+The current repository-owned software foundation is complete. Continue routine maintenance and address newly evidenced defects through focused Issues/PRs; do not reopen these completed tracks or create speculative work to keep branches active. Maven registry creation remains out of scope under #272. Owner-controlled production signing/publication remains separate under #38, and physical-device compatibility feedback remains optional post-completion under #3. Neither may be reintroduced as an implicit software-completion blocker.
 
 ## Current integration tracks
 
