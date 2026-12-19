@@ -56,6 +56,8 @@ class GhifReleaseIdentityTests(unittest.TestCase):
             TAG.replace("code.17", "code.0"),
             TAG.replace("code.17", "code.2100000001"),
             TAG.replace("brand.2026.12.1", "brand.latest"),
+            TAG.replace("v0.1.0-beta.1", "v0.1.0-beta..1"),
+            TAG.replace("v0.1.0-beta.1", "v0.1.0-beta.01"),
         ):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 parse_tag(tag)
