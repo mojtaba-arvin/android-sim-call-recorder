@@ -72,7 +72,10 @@ echo "BUILD SUCCESSFUL"
 MOCK
 chmod +x "$tmp/bin/gradle"
 : > "$GRADLE_MOCK_CALLS"
-if ! GRADLE_MAVEN_RETRY_MAX_ATTEMPTS=5 run_gradle_with_maven_rate_limit_retry "$tmp/extended-retry.log" :app:connectedStandaloneDebugAndroidTest > "$tmp/extended-retry.stdout" 2>&1; then
+unset GRADLE_MAVEN_RETRY_MAX_ATTEMPTS GRADLE_MAVEN_RETRY_BACKOFF_SECONDS
+export SLEEP_LOG="$tmp/backoff.log"
+sleep() { printf '%s\\n' "$1" >> "$SLEEP_LOG"; }
+if ! run_gradle_with_maven_rate_limit_retry "$tmp/extended-retry.log" :app:connectedStandaloneDebugAndroidTest > "$tmp/extended-retry.stdout" 2>&1; then
   echo "FAIL: the extended bounded Maven retry budget did not recover." >&2
   cat "$tmp/extended-retry.log" >&2
   exit 1
@@ -82,6 +85,10 @@ fi
   exit 1
 }
 grep -Fq "retry 5/5" "$tmp/extended-retry.log"
+printf '30\\n60\\n90\\n120\\n150\\n' > "$tmp/expected-backoff.log"
+diff -u "$tmp/expected-backoff.log" "$SLEEP_LOG"
+unset -f sleep
+export GRADLE_MAVEN_RETRY_BACKOFF_SECONDS=0
 
 # A non-dependency failure must not be retried.
 cat > "$tmp/bin/gradle" <<'MOCK'
