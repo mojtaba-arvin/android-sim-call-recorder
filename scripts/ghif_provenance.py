@@ -119,6 +119,24 @@ def build_manifest(
         raise ProvenanceError("Ghif source commit must be a full immutable Git SHA.")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", ghif_repository):
         raise ProvenanceError("Ghif repository must use owner/name form.")
+    if (
+        not isinstance(capability_profile_path, str)
+        or not capability_profile_path
+        or capability_profile_path.startswith("/")
+        or "\\" in capability_profile_path
+        or ".." in capability_profile_path.split("/")
+    ):
+        raise ProvenanceError("The Android capability profile path must be a safe repository-relative path.")
+    try:
+        decoded_capability_profile = json.loads(capability_profile_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProvenanceError("The pinned Android capability profile bytes are not valid UTF-8 JSON.") from exc
+    if decoded_capability_profile != capability_profile:
+        raise ProvenanceError("The parsed Android capability profile does not match the pinned profile bytes.")
+    if capability_profile.get("brandId") != "ghif" or not re.fullmatch(
+        r"[0-9]{4}\\.[0-9]{2}\\.[0-9]+", str(capability_profile.get("capabilityRevision", ""))
+    ):
+        raise ProvenanceError("The Android capability profile identity or revision is invalid.")
     expected_archive_digest = profile["assets"]["android"]["sha256"]
     shizuku_profile = capability_profile.get("capabilities", {}).get("shizuku")
     if (
@@ -245,6 +263,11 @@ def verify_artifact_bundle(output: Path) -> dict:
         or not isinstance(capability_profile.get("sha256"), str)
         or not re.fullmatch(r"[0-9a-f]{64}", capability_profile["sha256"])
         or capability_profile.get("brandProfileRevision") != manifest.get("ghifSource", {}).get("profileRevision")
+        or not isinstance(capability_profile.get("path"), str)
+        or capability_profile["path"].startswith("/")
+        or "\\" in capability_profile["path"]
+        or ".." in capability_profile["path"].split("/")
+        or not re.fullmatch(r"[0-9]{4}\\.[0-9]{2}\\.[0-9]+", str(capability_profile.get("capabilityRevision", "")))
     ):
         raise ProvenanceError("The Android capability profile binding is missing or inconsistent in provenance.")
     shizuku = manifest.get("capabilities", {}).get("shizukuIntegration")
