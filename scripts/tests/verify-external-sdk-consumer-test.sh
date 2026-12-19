@@ -37,3 +37,17 @@ cp "$tmp/shizuku-classes.jar" "$tmp/shizuku-aar/classes.jar"
 (cd "$tmp/shizuku-aar" && zip -q "$duplicate/libs/callrecorder-sdk-shizuku-release.aar" classes.jar)
 expect_fail duplicate-class bash "$verify" --class-overlap-only "$duplicate"
 echo "External AAR consumer negative cases passed."
+
+external_root="sdk-consumer-external/build.gradle.kts"
+grep -Fq 'classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")' "$external_root" || {
+  echo "The external fixture must pin the built-in Kotlin Gradle plugin." >&2
+  exit 1
+}
+grep -Fq 'strictly("2.5.0")' "$external_root" || {
+  echo "The external fixture Kotlin Gradle plugin must match the SDK metadata version." >&2
+  exit 1
+}
+if grep -R -Fq 'org.jetbrains.kotlin.android' sdk-consumer-external/core-consumer sdk-consumer-external/shizuku-consumer; then
+  echo "AGP 9 built-in Kotlin must not be combined with the legacy Kotlin Android plugin." >&2
+  exit 1
+fi
