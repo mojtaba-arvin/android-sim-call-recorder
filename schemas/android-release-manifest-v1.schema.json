@@ -218,6 +218,10 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "appVersionName": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
@@ -273,6 +277,7 @@
           "compatibility": {
             "required": [
               "minSdk",
+              "appVersionName",
               "applicationId",
               "variant",
               "appVersionCode",
@@ -393,6 +398,7 @@
           "compatibility": {
             "required": [
               "minSdk",
+              "appVersionName",
               "applicationId",
               "variant",
               "appVersionCode"
