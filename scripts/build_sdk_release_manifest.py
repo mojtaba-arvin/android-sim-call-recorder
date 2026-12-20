@@ -12,8 +12,24 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from scripts.android_release_manifest import artifact_entry, build_release_manifest, verify_artifact_files, write_release_manifest
-from scripts.sdk_release_version import validate_sdk_tag
+if __package__:
+    from .android_release_manifest import (
+        artifact_entry,
+        build_release_manifest,
+        validate_release_manifest,
+        verify_artifact_files,
+        write_release_manifest,
+    )
+    from .sdk_release_version import validate_sdk_tag
+else:
+    from android_release_manifest import (
+        artifact_entry,
+        build_release_manifest,
+        validate_release_manifest,
+        verify_artifact_files,
+        write_release_manifest,
+    )
+    from sdk_release_version import validate_sdk_tag
 
 
 def build(args: argparse.Namespace) -> dict:
@@ -101,7 +117,6 @@ def build(args: argparse.Namespace) -> dict:
     output = root / "release-manifest.json"
     if args.verify:
         existing = json.loads(output.read_text(encoding="utf-8"))
-        from scripts.android_release_manifest import validate_release_manifest
         validate_release_manifest(existing)
         if existing != manifest:
             raise ValueError("Downloaded SDK common release manifest does not match the AAR and metadata bytes.")
