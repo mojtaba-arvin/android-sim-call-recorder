@@ -210,12 +210,17 @@ def write_emulator_result(
     preflight_manifest_path = artifact_dir / "upgrade-test-manifest.json"
     if not preflight_manifest_path.is_file():
         raise UpgradeSmokeError("Preflight upgrade test manifest is missing while writing emulator results.")
-    result_checksum_lines = [
-        f"{hashlib.sha256(preflight_manifest_path.read_bytes()).hexdigest()}  upgrade-test-manifest.json",
-        f"{hashlib.sha256(result_path.read_bytes()).hexdigest()}  upgrade-test-result.json",
+    checksum_path = artifact_dir / "SHA256SUMS.txt"
+    if not checksum_path.is_file():
+        raise UpgradeSmokeError("Standalone upgrade checksum manifest is missing while writing emulator results.")
+    checksum_lines = [
+        line for line in checksum_path.read_text(encoding="ascii").splitlines()
+        if not line.endswith("  upgrade-test-result.json")
     ]
-    result_checksum_path = artifact_dir / "upgrade-test-result-SHA256SUMS.txt"
-    result_checksum_path.write_text("\n".join(result_checksum_lines) + "\n", encoding="ascii")
+    checksum_lines.append(
+        f"{hashlib.sha256(result_path.read_bytes()).hexdigest()}  upgrade-test-result.json"
+    )
+    checksum_path.write_text("\n".join(checksum_lines) + "\n", encoding="ascii")
     return result
 
 
