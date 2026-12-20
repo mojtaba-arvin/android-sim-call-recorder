@@ -59,6 +59,15 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
         with self.assertRaisesRegex(UpgradeSmokeError, "canonical standalone"):
             validate_pair(lower, higher)
 
+    def test_documentation_keeps_debug_apk_candidates_internal_only(self):
+        documentation = Path(__file__).resolve().parents[2] / "docs" / "INSTALLING_BETA.md"
+        content = documentation.read_text(encoding="utf-8")
+        section = content.split("## Versioned internal debug/test candidates", 1)[1]
+        self.assertIn("short-lived Actions artifact only", section)
+        self.assertIn("publish a GitHub Release", section)
+        self.assertIn("must never be attached to a GitHub Release", section)
+        self.assertNotIn("GitHub prerelease", section)
+
     def test_writes_api_specific_result_manifest_and_self_contained_checksums(self):
         with tempfile.TemporaryDirectory() as temporary:
             artifact_dir = Path(temporary)

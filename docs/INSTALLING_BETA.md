@@ -66,8 +66,10 @@ The Android CI matrix exercises these transitions on emulator API 24, 26 and 35.
 
 This is emulator evidence for Package Manager and app-data lifecycle behavior only. It is not physical-device acceptance, cellular audio compatibility evidence, or permission to distribute a debug-signed APK publicly.
 
-## Versioned debug/test releases
+## Versioned internal debug/test candidates
 
-The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The versionCode must increase across all published standalone debug/test releases and is independent of the SDK SemVer and Ghif APK sequence. An owner-triggered workflow builds and validates the exact tagged source, package identity, version metadata and SHA-256 before it can publish a GitHub prerelease. The artifact remains debug-signed and must never be treated as production-signed or Play Store-ready. No public release exists until an approved tag and publication are explicitly supplied.
+The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The `versionCode` must increase monotonically across internal candidate tags and remains independent of the SDK SemVer and Ghif APK sequence.
 
-A published standalone debug/test tag must point to the exact current protected `main` commit. Its `versionCode` must be greater than the internal baseline `2` and strictly increase across published standalone debug/test releases; this allows a release build to upgrade internal tester builds without conflating the app stream with SDK or Ghif versions.
+The owner-triggered **Build standalone Android debug candidate** workflow validates an existing immutable tag reachable from `main`, the exact source SHA, package identity, version metadata, common release manifest and SHA-256 checksums. It uploads a short-lived Actions artifact only. It does not create or move tags, publish a GitHub Release, provide a public download or create a durable distribution channel. A debug-signed APK must never be attached to a GitHub Release or distributed publicly. Public APK distribution is a separate production-signed, owner-controlled path requiring artifact inspection and the physical-device/owner gates in [Production APK signing](PRODUCTION_APK_SIGNING.md) and [physical-device acceptance](PHYSICAL_DEVICE_ACCEPTANCE.md).
+
+A candidate tag must point to the exact current protected `main` commit. Its `versionCode` must be greater than the internal baseline `2` and strictly increase across internal candidate tags, allowing a new candidate to upgrade internal tester builds without conflating the app stream with SDK or Ghif versions.
