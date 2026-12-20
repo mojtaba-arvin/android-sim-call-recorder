@@ -188,6 +188,7 @@ def run_emulator_transitions(artifact_dir: Path, manifest: dict[str, object]) ->
     if installed_version_code(package) != int(lower["versionCode"]):
         raise UpgradeSmokeError("Package Manager installed an unexpected lower versionCode.")
 
+    adb(["shell", "run-as", package, "mkdir", "-p", "files"])
     adb(
         [
             "shell",
