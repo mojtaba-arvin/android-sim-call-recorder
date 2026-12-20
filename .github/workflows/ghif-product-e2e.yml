@@ -12,6 +12,7 @@ on:
       - "app/build.gradle.kts"
       - "scripts/ci/run-ghif-product-e2e.sh"
       - ".github/workflows/ghif-product-e2e.yml"
+      - ".github/workflows/ghif-android-release.yml"
 
 permissions:
   contents: read
