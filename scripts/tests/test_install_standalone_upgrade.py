@@ -80,6 +80,10 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
             }
             preflight_path = artifact_dir / "upgrade-test-manifest.json"
             preflight_path.write_text(json.dumps(manifest), encoding="utf-8")
+            (artifact_dir / "SHA256SUMS.txt").write_text(
+                f"{hashlib.sha256(preflight_path.read_bytes()).hexdigest()}  upgrade-test-manifest.json\n",
+                encoding="ascii",
+            )
 
             result = write_emulator_result(
                 artifact_dir,
@@ -96,7 +100,7 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
             self.assertEqual(loaded["status"], "passed")
             self.assertEqual(loaded["transitions"]["inPlaceUpgrade"], "passed")
             self.assertEqual(result["apiLevel"], 24)
-            checksum_lines = (artifact_dir / "upgrade-test-result-SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
+            checksum_lines = (artifact_dir / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
             self.assertIn(
                 f"{hashlib.sha256(preflight_path.read_bytes()).hexdigest()}  upgrade-test-manifest.json",
                 checksum_lines,
