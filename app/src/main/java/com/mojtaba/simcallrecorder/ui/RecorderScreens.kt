@@ -428,7 +428,7 @@ private fun RecordingUnavailableContent(
 }
 
 @Composable
-@androidx.media3.common.util.UnstableApi
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 private fun RecordingIntegrityGate(
     record: HostRecording,
     file: File,
@@ -503,7 +503,7 @@ private fun buildRecordingPlayer(context: android.content.Context): ExoPlayer =
         .build()
 
 @Composable
-@androidx.media3.common.util.UnstableApi
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 private fun RecordingPlayerContent(
     record: HostRecording,
     file: File,
