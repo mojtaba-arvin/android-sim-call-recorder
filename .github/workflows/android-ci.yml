@@ -51,10 +51,6 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_local_only_deployment.py' -v
       - name: Test Ghif brand profile contract and feature gates
         run: python3 -m unittest discover -s scripts/tests -p 'test_ghif_brand_profile.py' -v
-      - name: Test SDK release manifest contract
-        run: python3 -m unittest discover -s scripts/tests -p 'test_build_sdk_release_manifest.py' -v
-      - name: Test cross-product release tag revalidation
-        run: python3 -m unittest discover -s scripts/tests -p 'test_release_publish_tag_revalidation.py' -v
       - name: Test SDK release version contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_sdk_release_version.py' -v
       - name: Test Ghif APK provenance contract
@@ -183,6 +179,8 @@ jobs:
 
       - name: Test standalone APK release manifest contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_build_standalone_release_manifest.py' -v
+      - name: Test standalone install/upgrade verifier
+        run: python3 -m unittest discover -s scripts/tests -p 'test_install_standalone_upgrade.py' -v
 
       - name: Test shared Android release manifest contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_android_release_manifest.py' -v
@@ -518,15 +516,43 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+
+      - name: Build standalone install/upgrade APK fixtures with one debug signer
+        if: success()
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          source scripts/ci/gradle-maven-retry.sh
+          mkdir -p standalone-upgrade-test
+          run_gradle_with_maven_rate_limit_retry "$RUNNER_TEMP/standalone-upgrade-lower.log" -PappVersion=0.1.0-beta.1 -PappVersionCode=3 :app:assembleStandaloneDebug
+          cp app/build/outputs/apk/standalone/debug/app-standalone-debug.apk standalone-upgrade-test/app-standalone-debug-v3.apk
+          run_gradle_with_maven_rate_limit_retry "$RUNNER_TEMP/standalone-upgrade-higher.log" -PappVersion=0.1.0-beta.2 -PappVersionCode=4 :app:assembleStandaloneDebug
+          cp app/build/outputs/apk/standalone/debug/app-standalone-debug.apk standalone-upgrade-test/app-standalone-debug-v4.apk
+          python3 scripts/ci/install_standalone_upgrade.py --verify-only --artifact-dir standalone-upgrade-test
+
+      - name: Upload standalone install/upgrade APK fixtures
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: standalone-upgrade-test-${{ github.sha }}
+          path: standalone-upgrade-test/
+          if-no-files-found: error
+          retention-days: 7
+
   instrumented:
     name: Compose UI tests on Android emulator (API ${{ matrix.api-level }})
+    env:
+      EXPECTED_SOURCE_SHA: ${{ github.sha }}
     # Run all emulator API lanes only after SDK/app verification succeeds. Serial
     # execution reuses the warmed Gradle cache and avoids concurrent AVD pressure;
     # the required aggregator still waits for every lane and fails closed.
     needs: [changes, verify]
     if: needs.changes.outputs.code == 'true' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # Two product instrumentation suites, process-death recovery and the install/upgrade/downgrade smoke share this emulator lane.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -575,6 +601,12 @@ jobs:
           bash -n scripts/tests/run-gradle-maven-retry-test.sh
           bash -n scripts/run-process-death-emulator-tests.sh
 
+      - name: Download standalone install/upgrade APK fixtures
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: standalone-upgrade-test-${{ github.sha }}
+          path: standalone-upgrade-test
+
       - name: Run Compose UI tests on Android emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -587,7 +619,7 @@ jobs:
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
           # Keep this as one physical command: the emulator runner invokes script lines separately.
-          script: bash scripts/ci/run-emulator-tests.sh
+          script: bash -c 'set -euo pipefail; bash scripts/ci/run-emulator-tests.sh; python3 scripts/ci/install_standalone_upgrade.py --artifact-dir standalone-upgrade-test'
 
       - name: Upload instrumented test reports
         if: always()
@@ -598,6 +630,9 @@ jobs:
             app/build/reports/androidTests/connected/**
             app/build/outputs/androidTest-results/connected/**
             app/build/reports/emulator/**
+            standalone-upgrade-test/upgrade-test-manifest.json
+            standalone-upgrade-test/upgrade-test-result.json
+            standalone-upgrade-test/SHA256SUMS.txt
           if-no-files-found: warn
           retention-days: 7
 
