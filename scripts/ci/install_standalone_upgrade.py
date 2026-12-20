@@ -206,7 +206,7 @@ def write_emulator_result(
     if error is not None:
         result["error"] = error
     result_path = artifact_dir / "upgrade-test-result.json"
-    result_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    result_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     checksum_path = artifact_dir / "SHA256SUMS.txt"
     if not checksum_path.is_file():
         raise UpgradeSmokeError("Upgrade test checksum file is missing while writing emulator results.")
@@ -216,7 +216,7 @@ def write_emulator_result(
     ]
     digest = hashlib.sha256(result_path.read_bytes()).hexdigest()
     checksum_lines.append(f"{digest}  upgrade-test-result.json")
-    checksum_path.write_text("\\n".join(checksum_lines) + "\\n", encoding="ascii")
+    checksum_path.write_text("\n".join(checksum_lines) + "\n", encoding="ascii")
     return result
 
 
