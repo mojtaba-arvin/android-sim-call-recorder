@@ -53,6 +53,19 @@ Follow the [physical-device acceptance protocol](PHYSICAL_DEVICE_ACCEPTANCE.md) 
 
 For integration through the public `SimCallRecorderSdk` facade, see [SDK integration](SDK_INTEGRATION.md).
 
+## Install, upgrade and downgrade behavior
+
+The standalone internal candidate keeps one application ID and one debug-signing certificate. Candidate `versionCode` values must increase monotonically.
+
+- A fresh install installs the lower candidate version.
+- `adb install -r` with the higher `versionCode` performs an in-place upgrade and must preserve app-private data.
+- A normal `adb install -r` attempt with a lower `versionCode` must be rejected by Package Manager with `INSTALL_FAILED_VERSION_DOWNGRADE`; the higher version and its app data must remain installed. The test does not use `adb install -d` to bypass this protection.
+- Uninstalling and then installing the lower candidate is accepted, but app-private data is reset.
+
+The Android CI matrix exercises these transitions on emulator API 24, 26 and 35. The preflight `upgrade-test-manifest.json` records the exact source commit, package identity, both APK version codes/names, APK SHA-256 digests and signing-certificate digest. Each per-API `compose-instrumented-test-reports-api-<api>` artifact includes `upgrade-test-result.json`, which records the same source commit, the emulator API level, each transition result and the APK digests; `SHA256SUMS.txt` covers the result manifest. These per-API evidence artifacts are retained for 7 days.
+
+This is emulator evidence for Package Manager and app-data lifecycle behavior only. It is not physical-device acceptance, cellular audio compatibility evidence, or permission to distribute a debug-signed APK publicly.
+
 ## Versioned debug/test releases
 
 The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The versionCode must increase across all published standalone debug/test releases and is independent of the SDK SemVer and Ghif APK sequence. An owner-triggered workflow builds and validates the exact tagged source, package identity, version metadata and SHA-256 before it can publish a GitHub prerelease. The artifact remains debug-signed and must never be treated as production-signed or Play Store-ready. No public release exists until an approved tag and publication are explicitly supplied.
