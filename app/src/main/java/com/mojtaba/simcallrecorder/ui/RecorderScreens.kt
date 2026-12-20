@@ -496,14 +496,14 @@ private fun RecordingIntegrityFailedContent() {
     }
 }
 
-@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun buildRecordingPlayer(context: android.content.Context): ExoPlayer =
     ExoPlayer.Builder(context)
         .setLooper(Looper.getMainLooper())
         .build()
 
 @Composable
-@androidx.media3.common.util.UnstableApi
+@OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun RecordingPlayerContent(
     record: HostRecording,
     file: File,
