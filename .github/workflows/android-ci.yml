@@ -182,6 +182,8 @@ jobs:
 
       - name: Test shared Android release manifest contract
         run: python3 -m unittest discover -s scripts/tests -p 'test_android_release_manifest.py' -v
+      - name: Test Ghif shared release manifest contract
+        run: python3 -m unittest discover -s scripts/tests -p 'test_build_ghif_release_manifest.py' -v
 
       - name: Test SDK public API boundary verifier
         run: python3 -m unittest discover -s scripts/tests -p 'test_verify_sdk_public_api.py' -v

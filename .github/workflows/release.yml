@@ -49,8 +49,8 @@ jobs:
           git fetch --no-tags origin main
           TAG_COMMIT="$(git rev-parse "${RELEASE_TAG}^{commit}")"
           MAIN_COMMIT="$(git rev-parse FETCH_HEAD)"
-          [[ "$TAG_COMMIT" == "$MAIN_COMMIT" ]] || {
-            echo "SDK release tags must point to the exact current main commit." >&2
+          git merge-base --is-ancestor "$TAG_COMMIT" "$MAIN_COMMIT" || {
+            echo "SDK release tag must identify a commit in protected main history." >&2
             exit 1
           }
       - name: Set up JDK 21

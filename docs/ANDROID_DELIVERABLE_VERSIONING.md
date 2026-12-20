@@ -63,19 +63,31 @@ Ghif APK distribution is a separate **Ghif debug/test** channel. It must not be 
 
 ## 5. Release manifest and provenance
 
-Each published artifact set must include a UTF-8 JSON manifest and SHA-256 checksum file. The manifest schema must be versioned independently from product versions and include, as applicable:
+Every published artifact set must include the shared UTF-8 `release-manifest.json` envelope and a `SHA256SUMS.txt` file. Product-specific evidence remains in `provenance.json`; the shared envelope does not replace or weaken it.
 
-- `schema_version`, `product_id`, `channel`, `product_version` and immutable release/tag identity;
-- Android repository, full source SHA, source ref/tag, workflow run ID/attempt and build timestamp;
-- artifact filenames, media types, sizes and SHA-256 digests;
-- Android variant, application ID, versionName/versionCode and minSdk/compileSdk;
-- SDK Core/Shizuku versions and exact compatibility relationship for SDK artifacts;
-- Ghif repository/full commit, profile schema/revisions/digests, archive digest and selected capability IDs for Ghif artifacts;
-- toolchain versions and relevant build configuration digest;
-- SBOM/provenance attestation references when generated and verified.
+The canonical shared schema is `android.release-manifest/v1`. Its top-level fields are exactly:
+
+- `schemaVersion`, `productId`, `channel`, `productVersion`, `releaseTag`;
+- `source`: immutable repository and full source SHA bindings;
+- `artifacts`: exact filenames, MIME types, byte sizes and SHA-256 digests;
+- `provenance`: workflow run ID/attempt, immutable source ref and toolchain versions;
+- `compatibility`: product-specific package, SDK, variant and capability metadata.
+
+The product identities and required artifact roles are fixed:
+
+| Product ID | Channel | Required artifact roles |
+|---|---|---|
+| `android-sdk` | `public-sdk` | `core-aar`, `shizuku-aar` |
+| `android-standalone-host` | `debug-test` | `standalone-debug-apk` |
+| `ghif-android` | `debug-test` | `ghif-debug-apk` |
+
+Every artifact entry contains exactly `role`, `fileName`, `mediaType`, `sizeBytes` and `sha256`. The shared validator rejects missing/extra roles, duplicate names, unsafe paths, empty artifacts, malformed digests and product/channel mismatches. The Ghif role is emitted only from the canonical `app-ghif-debug.apk` file; the standalone host remains a separate product and artifact role.
+
+For Ghif, `source` additionally binds `ghifRepository`, full `ghifSha`, `brandProfileRevision` and `capabilityProfileRevision`; these must agree with the product-specific Ghif provenance and the composite release tag. The `compatibility` object records `minSdk`, `appVersionName`, `appVersionCode`, `applicationId`, `variant`, both profile revisions and the selected packaged/runtime capability IDs. The Ghif release builder must reject a non-Ghif variant, cross-product build identity, mismatched profile binding, or packaged Push/Remote Vault capability.
+
+The checksum file covers the exact APK/AAR bytes, product-specific `provenance.json`, `release-manifest.json` and release notes. The workflow verifies the same candidate bytes before upload and again after download immediately before publication. Publish jobs must re-resolve the remote immutable tag and prove it still points to the exact source SHA used to build the candidate.
 
 Do not include secrets, signing material, access tokens, personal data, phone/SIM identifiers, recording content, local absolute paths or environment dumps. A manifest is evidence, not a signature; use signed provenance/attestations when the release workflow can produce and verify them.
-
 ## 6. Channels and publication gates
 
 Keep these concepts separate:
