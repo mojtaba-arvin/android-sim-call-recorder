@@ -348,7 +348,6 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
     }
 }
 
-@androidx.media3.common.util.UnstableApi
 @Composable
 internal fun RecordingPlayerScreen(
     record: HostRecording,
@@ -497,7 +496,7 @@ private fun RecordingIntegrityFailedContent() {
     }
 }
 
-@androidx.media3.common.util.UnstableApi
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 private fun buildRecordingPlayer(context: android.content.Context): ExoPlayer =
     ExoPlayer.Builder(context)
         .setLooper(Looper.getMainLooper())
