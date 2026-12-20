@@ -348,6 +348,7 @@ private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExpo
     }
 }
 
+@androidx.media3.common.util.UnstableApi
 @Composable
 internal fun RecordingPlayerScreen(
     record: HostRecording,
