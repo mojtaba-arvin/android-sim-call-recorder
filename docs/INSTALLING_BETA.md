@@ -53,8 +53,10 @@ Follow the [physical-device acceptance protocol](PHYSICAL_DEVICE_ACCEPTANCE.md) 
 
 For integration through the public `SimCallRecorderSdk` facade, see [SDK integration](SDK_INTEGRATION.md).
 
-## Versioned debug/test releases
+## Versioned debug/test candidates
 
-The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The versionCode must increase across all published standalone debug/test releases and is independent of the SDK SemVer and Ghif APK sequence. An owner-triggered workflow builds and validates the exact tagged source, package identity, version metadata and SHA-256 before it can publish a GitHub prerelease. The artifact remains debug-signed and must never be treated as production-signed or Play Store-ready. No public release exists until an approved tag and publication are explicitly supplied.
+The standalone app keeps its independent `app-debug-v<semver>-code.<versionCode>` candidate namespace. The versionCode must increase across candidate tags and remains independent of the SDK SemVer and Ghif APK sequence.
 
-A published standalone debug/test tag must point to the exact current protected `main` commit. Its `versionCode` must be greater than the internal baseline `2` and strictly increase across published standalone debug/test releases; this allows a release build to upgrade internal tester builds without conflating the app stream with SDK or Ghif versions.
+The owner-triggered **Build standalone Android debug candidate** workflow validates an existing immutable tag, exact protected-main ancestry, package identity, version metadata, source SHA, common release manifest and SHA-256 checksums. It uploads a short-lived Actions artifact (7-day retention) for controlled internal inspection. It does **not** create a tag, GitHub Release, public download or durable distribution channel.
+
+The APK is debug-signed, is not production-signed, is not Play Store-ready and must not be used to claim cellular call-audio compatibility. A debug-signed APK must never be attached to a public release. Public APK distribution remains a separate owner-controlled path requiring production signing, artifact inspection and the physical-device/owner gates in [Production APK signing](PRODUCTION_APK_SIGNING.md) and [physical-device acceptance](PHYSICAL_DEVICE_ACCEPTANCE.md).
