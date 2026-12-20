@@ -62,7 +62,7 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
     def test_writes_api_specific_result_manifest_and_checksum(self):
         with tempfile.TemporaryDirectory() as temporary:
             artifact_dir = Path(temporary)
-            (artifact_dir / "SHA256SUMS.txt").write_text("a" * 64 + "  lower.apk\\n", encoding="ascii")
+            (artifact_dir / "SHA256SUMS.txt").write_text("a" * 64 + "  lower.apk\n", encoding="ascii")
             manifest = {
                 "sourceCommit": "b" * 40,
                 "applicationId": APP_ID,
