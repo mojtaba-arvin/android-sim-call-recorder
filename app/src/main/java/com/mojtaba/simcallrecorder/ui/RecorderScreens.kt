@@ -457,8 +457,8 @@ private fun RecordingIntegrityGate(
     }
 
     when (integrityState) {
-        RecordingIntegrityState.CHECKING -> RecordingIntegrityPendingContent()
-        RecordingIntegrityState.FAILED -> RecordingIntegrityFailedContent()
+        RecordingIntegrityState.CHECKING -> RecordingIntegrityPendingContent(onBack)
+        RecordingIntegrityState.FAILED -> RecordingIntegrityFailedContent(onBack)
         RecordingIntegrityState.VERIFIED -> RecordingPlayerContent(
             record = record,
             file = file,
@@ -471,18 +471,19 @@ private fun RecordingIntegrityGate(
 }
 
 @Composable
-private fun RecordingIntegrityPendingContent() {
+private fun RecordingIntegrityPendingContent(onBack: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Verifying recording file…", style = MaterialTheme.typography.headlineSmall)
         Text("The WAV is checked against its finalized digest before playback.")
+        Button(onClick = onBack) { Text("Back") }
     }
 }
 
 @Composable
-private fun RecordingIntegrityFailedContent() {
+private fun RecordingIntegrityFailedContent(onBack: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -493,6 +494,7 @@ private fun RecordingIntegrityFailedContent() {
             color = MaterialTheme.colorScheme.error,
         )
         Text("The private WAV no longer matches its finalized SHA-256. Playback is disabled to avoid presenting corrupted audio.")
+        Button(onClick = onBack) { Text("Back") }
     }
 }
 
