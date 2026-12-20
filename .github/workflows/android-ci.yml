@@ -630,6 +630,9 @@ jobs:
             app/build/reports/androidTests/connected/**
             app/build/outputs/androidTest-results/connected/**
             app/build/reports/emulator/**
+            standalone-upgrade-test/upgrade-test-manifest.json
+            standalone-upgrade-test/upgrade-test-result.json
+            standalone-upgrade-test/SHA256SUMS.txt
           if-no-files-found: warn
           retention-days: 7
 
