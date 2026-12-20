@@ -34,7 +34,7 @@ Never infer one product version from another. An SDK patch must not increment th
 - `versionName` is a human-facing app release version and is independent of SDK SemVer. Use SemVer-like values for readability, but Android package upgrade ordering is governed by `versionCode`, not the text.
 - A release candidate receives a unique versionCode before publication. Never reuse or decrease a versionCode in a published channel. CI builds that are not release candidates must not consume or reserve public release versionCodes.
 - The artifact identity includes `standalone` variant, exact application ID, versionName, versionCode and Android source SHA.
-- The tester channel is explicitly labelled **debug/test — not production signed**. It may be a GitHub prerelease only after owner-approved publication. Ordinary Actions artifacts remain temporary CI evidence, not releases.
+- Standalone debug builds are internal candidates only: they may be uploaded as short-lived Actions artifacts for controlled inspection, but a debug-signed APK must never be attached to a GitHub Release or distributed as a public release asset. Public APK distribution remains owner-controlled and requires production signing, artifact inspection and the physical-device acceptance gate.
 - Installation/upgrade tests must verify package identity and signing-certificate continuity within the debug channel. A debug signing certificate is not a production certificate and must not be presented as one.
 - Production signing, Play distribution and production certificate custody remain owner-controlled (#38); this issue does not authorize them.
 
