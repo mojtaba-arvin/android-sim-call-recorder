@@ -59,10 +59,9 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
         with self.assertRaisesRegex(UpgradeSmokeError, "canonical standalone"):
             validate_pair(lower, higher)
 
-    def test_writes_api_specific_result_manifest_and_checksum(self):
+    def test_writes_api_specific_result_manifest_and_self_contained_checksums(self):
         with tempfile.TemporaryDirectory() as temporary:
             artifact_dir = Path(temporary)
-            (artifact_dir / "SHA256SUMS.txt").write_text("a" * 64 + "  lower.apk\n", encoding="ascii")
             manifest = {
                 "sourceCommit": "b" * 40,
                 "applicationId": APP_ID,
@@ -79,6 +78,8 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
                     "certificateSha256": "d" * 64,
                 },
             }
+            preflight_path = artifact_dir / "upgrade-test-manifest.json"
+            preflight_path.write_text(json.dumps(manifest), encoding="utf-8")
 
             result = write_emulator_result(
                 artifact_dir,
@@ -95,10 +96,14 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
             self.assertEqual(loaded["status"], "passed")
             self.assertEqual(loaded["transitions"]["inPlaceUpgrade"], "passed")
             self.assertEqual(result["apiLevel"], 24)
-            expected = hashlib.sha256(result_path.read_bytes()).hexdigest()
+            checksum_lines = (artifact_dir / "upgrade-test-result-SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
             self.assertIn(
-                f"{expected}  upgrade-test-result.json",
-                (artifact_dir / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines(),
+                f"{hashlib.sha256(preflight_path.read_bytes()).hexdigest()}  upgrade-test-manifest.json",
+                checksum_lines,
+            )
+            self.assertIn(
+                f"{hashlib.sha256(result_path.read_bytes()).hexdigest()}  upgrade-test-result.json",
+                checksum_lines,
             )
 
 
