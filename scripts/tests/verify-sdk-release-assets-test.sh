@@ -55,7 +55,7 @@ grep -Fq 'bash scripts/verify-external-sdk-consumer.sh' "$release_workflow" || {
   echo "The SDK release build must validate the exact candidate AARs with the external consumer fixture." >&2
   exit 1
 }
-version_parser_calls="$(grep -Fc 'VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG")"' "$release_workflow")"
+version_parser_calls="$(grep -Fc 'VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG" --check-existing-tags)' "$release_workflow")"
 [[ "$version_parser_calls" == "3" ]] || {
   echo "Both SDK build and publish jobs must derive the version from the sdk-v tag validator." >&2
   exit 1
