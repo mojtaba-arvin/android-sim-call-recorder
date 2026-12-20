@@ -40,7 +40,7 @@ def parse_aapt_badging(output: str) -> dict[str, object]:
 
 
 def parse_certificate_sha256(output: str) -> str:
-    match = re.search(r"Signer #1 certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)", output)
+    match = re.search(r"certificate SHA-?256 digest:\s*([0-9A-Fa-f:]+)", output)
     if match is None:
         raise UpgradeSmokeError("apksigner did not report the APK signing certificate SHA-256.")
     digest = match.group(1).replace(":", "").lower()
@@ -94,7 +94,8 @@ def inspect_apk(path: Path) -> dict[str, object]:
     if not path.is_file() or path.stat().st_size == 0:
         raise UpgradeSmokeError(f"Required APK is missing or empty: {path.name}")
     badging = command([find_tool("aapt"), "dump", "badging", str(path)]).stdout
-    signing = command([find_tool("apksigner"), "verify", "--print-certs", str(path)]).stdout
+    signing_result = command([find_tool("apksigner"), "verify", "--print-certs", str(path)])
+    signing = signing_result.stdout + "\n" + signing_result.stderr
     metadata = parse_aapt_badging(badging)
     metadata.update(
         {
