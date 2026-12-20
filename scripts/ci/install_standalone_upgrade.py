@@ -77,9 +77,14 @@ def find_tool(name: str) -> str:
     raise UpgradeSmokeError(f"Required Android SDK tool is unavailable: {name}.")
 
 
-def command(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+def command(
+    args: list[str],
+    *,
+    check: bool = True,
+    input_text: str | None = None,
+) -> subprocess.CompletedProcess[str]:
     try:
-        result = subprocess.run(args, check=False, capture_output=True, text=True)
+        result = subprocess.run(args, check=False, capture_output=True, text=True, input=input_text)
     except FileNotFoundError as error:
         raise UpgradeSmokeError(f"Required command is unavailable: {args[0]}") from error
     if check and result.returncode != 0:
@@ -157,8 +162,13 @@ def verify_downloaded_manifest(artifact_dir: Path, source_sha: str) -> dict[str,
     return manifest
 
 
-def adb(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return command(["adb", *args], check=check)
+def adb(
+    args: list[str],
+    *,
+    check: bool = True,
+    input_text: str | None = None,
+) -> subprocess.CompletedProcess[str]:
+    return command(["adb", *args], check=check, input_text=input_text)
 
 
 def installed_version_code(application_id: str) -> int:
@@ -246,15 +256,12 @@ def run_emulator_transitions(artifact_dir: Path, manifest: dict[str, object]) ->
         transitions["freshInstallLower"] = "passed"
 
         adb(["shell", "run-as", package, "mkdir", "-p", "files"])
+        # Feed the marker through stdin instead of shell redirection. This keeps
+        # the write inside the run-as process on API 24+ and avoids adb shell
+        # interpreting the redirection in the outer shell.
         adb(
-            [
-                "shell",
-                "run-as",
-                package,
-                "sh",
-                "-c",
-                f"printf '%s' '{MARKER}' > files/upgrade-marker",
-            ]
+            ["shell", "run-as", package, "tee", "files/upgrade-marker"],
+            input_text=MARKER,
         )
         transitions["appPrivateMarkerCreated"] = "passed"
         adb(["install", "-r", str(artifact_dir / HIGHER_APK)])
