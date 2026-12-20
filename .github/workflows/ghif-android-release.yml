@@ -1,4 +1,4 @@
-name: Publish Ghif profile-driven Android APK
+name: Build Ghif profile-driven Android candidate
 
 on:
   workflow_dispatch:
@@ -11,16 +11,11 @@ on:
         description: Existing immutable composite Ghif tag binding Android/Ghif SHAs, profile revisions and versionCode
         required: true
         type: string
-      confirm_publish:
-        description: Explicitly publish this verified Ghif debug/test APK as a GitHub prerelease
-        required: true
-        default: false
-        type: boolean
 
 permissions: {}
 
 concurrency:
-  group: ghif-android-release-${{ inputs.release_tag }}
+  group: ghif-android-candidate-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
@@ -100,13 +95,14 @@ jobs:
             --verify-reproducibility
           python3 scripts/ghif_release_identity.py "$RELEASE_TAG" --manifest build/ghif-debug-artifact/provenance.json
           cat > build/ghif-debug-artifact/RELEASE-NOTES.md <<EOF
-          # Ghif Android Debug/Test Release
+          # Ghif Android Debug/Test Candidate
 
           - Composite release tag: $RELEASE_TAG
           - Android app base version: $APP_VERSION
           - Android source: $(git rev-parse HEAD)
           - Ghif source: $GHIF_SHA
           - Channel: debug/test only; not production-signed.
+          - Distribution: short-lived Actions artifact only; no GitHub Release or public download.
           - Not Play Store-ready and not evidence of cellular/two-way audio compatibility.
           EOF
           (cd build/ghif-debug-artifact && sha256sum --check --strict SHA256SUMS.txt)
@@ -124,113 +120,8 @@ jobs:
       - name: Upload exact verified Ghif APK candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ghif-android-release-${{ inputs.release_tag }}
+          name: ghif-android-candidate-${{ inputs.release_tag }}
           path: ghif-android-release/
           if-no-files-found: error
           retention-days: 7
 
-  publish:
-    name: Publish Ghif debug/test GitHub prerelease
-    needs: build
-    if: ${{ inputs.confirm_publish && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Check out the exact composite release tag for final verification
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ inputs.release_tag }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Download exact verified Ghif APK candidate
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: ghif-android-release-${{ inputs.release_tag }}
-          path: ghif-android-release
-
-      - name: Verify candidate checksums and composite identity
-        env:
-          RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          (cd ghif-android-release && sha256sum --check --strict SHA256SUMS.txt)
-          TAG_COMMIT_SHA="$(git rev-parse HEAD)"
-          git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"
-          REMOTE_TAG_COMMIT_SHA="$(git rev-parse "FETCH_HEAD^{commit}")"
-          [[ "$REMOTE_TAG_COMMIT_SHA" == "$TAG_COMMIT_SHA" ]] || {
-            echo "Remote Ghif release tag moved after candidate build; refusing publication." >&2
-            exit 1
-          }
-          EXPECTED_ANDROID_SHA="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["android_sha"])' "$(python3 scripts/ghif_release_identity.py "$RELEASE_TAG" --check-existing-tags)")"
-          python3 scripts/verify_release_tag_identity.py --tag-commit-sha "$REMOTE_TAG_COMMIT_SHA" --source-sha "$EXPECTED_ANDROID_SHA"
-          python3 scripts/build_ghif_release_manifest.py \
-            --verify \
-            --asset-dir ghif-android-release \
-            --release-tag "$RELEASE_TAG" \
-            --android-source-sha "$TAG_COMMIT_SHA" \
-            --workflow-run-id "$GITHUB_RUN_ID" \
-            --run-attempt "$GITHUB_RUN_ATTEMPT"
-          python3 - "$RELEASE_TAG" <<'PY'
-          import hashlib, json, pathlib, re, sys
-          tag = sys.argv[1]
-          semver = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?"
-          revision = r"[0-9]{4}\.[0-9]{2}\.[0-9]+"
-          match = re.fullmatch(
-              rf"ghif-android-v(?P<version>{semver})-brand\.(?P<brand>{revision})-caps\.(?P<caps>{revision})-a(?P<android>[0-9a-f]{{40}})-g(?P<ghif>[0-9a-f]{{40}})-code\.(?P<code>[1-9][0-9]*)",
-              tag,
-          )
-          if not match:
-              raise SystemExit("Invalid Ghif composite release tag.")
-          root = pathlib.Path("ghif-android-release")
-          manifest = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
-          identity = manifest.get("buildIdentity", {})
-          source = manifest.get("androidSource", {})
-          ghif = manifest.get("ghifSource", {})
-          capability = ghif.get("androidCapabilityProfile", {})
-          apk_record = manifest.get("apk", {})
-          apk_name = apk_record.get("fileName")
-          if not isinstance(apk_name, str) or pathlib.Path(apk_name).name != apk_name:
-              raise SystemExit("Ghif APK filename is missing or unsafe.")
-          apk = root / apk_name
-          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
-          version_name = (
-              f"{match.group('version')}-ghif.{match.group('brand')}.caps."
-              f"{match.group('caps')}.a{match.group('android')[:12]}.g{match.group('ghif')[:12]}"
-          )
-          if manifest.get("schemaVersion") != "android.ghif-apk-provenance/v3":
-              raise SystemExit("Unsupported Ghif APK provenance schema.")
-          if identity.get("product") != "ghif-android" or identity.get("identifier") != f"ghif-android-{version_name}":
-              raise SystemExit("Refusing to publish a non-Ghif or mismatched composite build identity.")
-          if source.get("commit") != match.group("android") or ghif.get("commit") != match.group("ghif"):
-              raise SystemExit("Ghif release tag does not match Android/Ghif source commits.")
-          if ghif.get("profileRevision") != match.group("brand") or capability.get("capabilityRevision") != match.group("caps"):
-              raise SystemExit("Ghif release tag does not match the pinned profile revisions.")
-          if manifest.get("versionName") != version_name or identity.get("versionName") != version_name:
-              raise SystemExit("Ghif APK versionName does not match the composite release identity.")
-          if manifest.get("versionCode") != int(match.group("code")) or identity.get("versionCode") != int(match.group("code")):
-              raise SystemExit("Ghif APK versionCode does not match the release tag.")
-          if manifest.get("variant") != "ghifDebug" or not manifest.get("applicationId"):
-              raise SystemExit("Refusing to publish an APK that is not the expected Ghif debug variant.")
-          if apk_record.get("sizeBytes") != apk.stat().st_size or apk_record.get("sha256") != digest:
-              raise SystemExit("Ghif APK provenance does not match the downloaded APK bytes.")
-          PY
-
-      - name: Publish Ghif APK as a prerelease
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
-        with:
-          name: Ghif Android Debug ${{ needs.build.outputs.version }}
-          tag_name: ${{ inputs.release_tag }}
-          draft: false
-          prerelease: true
-          generate_release_notes: true
-          overwrite_files: false
-          fail_on_unmatched_files: true
-          files: |
-            ghif-android-release/*.apk
-            ghif-android-release/provenance.json
-            ghif-android-release/release-manifest.json
-            ghif-android-release/SHA256SUMS.txt
-            ghif-android-release/RELEASE-NOTES.md
