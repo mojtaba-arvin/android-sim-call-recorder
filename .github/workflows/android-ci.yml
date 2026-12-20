@@ -551,7 +551,8 @@ jobs:
     needs: [changes, verify]
     if: needs.changes.outputs.code == 'true' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # Two product instrumentation suites, process-death recovery and the install/upgrade/downgrade smoke share this emulator lane.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 1
