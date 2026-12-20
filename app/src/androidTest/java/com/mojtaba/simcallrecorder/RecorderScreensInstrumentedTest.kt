@@ -109,8 +109,10 @@ class RecorderScreensInstrumentedTest {
                     .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Recording integrity check failed").assertIsDisplayed()
+            composeRule.onNodeWithText("Back").assertIsDisplayed()
             composeRule.onAllNodesWithText("Play").assertCountEquals(0)
         } finally {
+            composeRule.waitForIdle()
             audioFile.delete()
         }
     }
