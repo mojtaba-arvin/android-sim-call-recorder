@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,6 +14,7 @@ from install_standalone_upgrade import (
     parse_aapt_badging,
     parse_certificate_sha256,
     validate_pair,
+    write_emulator_result,
 )
 
 
@@ -54,6 +58,48 @@ class StandaloneUpgradeSmokeTests(unittest.TestCase):
         higher = {"applicationId": APP_ID, "versionCode": 4, "versionName": "0.2.0", "certificateSha256": "a" * 64}
         with self.assertRaisesRegex(UpgradeSmokeError, "canonical standalone"):
             validate_pair(lower, higher)
+
+    def test_writes_api_specific_result_manifest_and_checksum(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            artifact_dir = Path(temporary)
+            (artifact_dir / "SHA256SUMS.txt").write_text("a" * 64 + "  lower.apk\\n", encoding="ascii")
+            manifest = {
+                "sourceCommit": "b" * 40,
+                "applicationId": APP_ID,
+                "lower": {
+                    "versionCode": 3,
+                    "versionName": "0.1.0",
+                    "sha256": "c" * 64,
+                    "certificateSha256": "d" * 64,
+                },
+                "higher": {
+                    "versionCode": 4,
+                    "versionName": "0.2.0",
+                    "sha256": "e" * 64,
+                    "certificateSha256": "d" * 64,
+                },
+            }
+
+            result = write_emulator_result(
+                artifact_dir,
+                manifest,
+                api_level=24,
+                transitions={"freshInstallLower": "passed", "inPlaceUpgrade": "passed"},
+                status="passed",
+            )
+
+            result_path = artifact_dir / "upgrade-test-result.json"
+            loaded = json.loads(result_path.read_text(encoding="utf-8"))
+            self.assertEqual(loaded["sourceCommit"], "b" * 40)
+            self.assertEqual(loaded["apiLevel"], 24)
+            self.assertEqual(loaded["status"], "passed")
+            self.assertEqual(loaded["transitions"]["inPlaceUpgrade"], "passed")
+            self.assertEqual(result["apiLevel"], 24)
+            expected = hashlib.sha256(result_path.read_bytes()).hexdigest()
+            self.assertIn(
+                f"{expected}  upgrade-test-result.json",
+                (artifact_dir / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines(),
+            )
 
 
 if __name__ == "__main__":
