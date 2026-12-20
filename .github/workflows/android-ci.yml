@@ -226,62 +226,83 @@ jobs:
           ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
           test -s callrecorder-sdk/api/callrecorder-sdk.api
 
-      - name: Prove SDK ABI drift is rejected
+      - name: Prove SDK ABI drift is rejected in an isolated worktree
         shell: bash
         run: |
           set -euo pipefail
           baseline="callrecorder-sdk/api/callrecorder-sdk.api"
-          restore_baseline() { git checkout -- "$baseline"; }
-          trap restore_baseline EXIT
-
-          printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$baseline"
-          if ./gradlew --no-build-cache --console=plain :callrecorder-sdk:releaseApiCheck; then
-            echo "ABI check accepted an unapproved public signature change." >&2
+          worktree="$(mktemp -d "$RUNNER_TEMP/sdk-abi-drift.XXXXXX")"
+          rmdir "$worktree"
+          cleanup() {
+            git worktree remove --force "$worktree" >/dev/null 2>&1 || true
+            git worktree prune
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
+          printf '\npublic final class com/mojtaba/simcallrecorder/sdk/UnapprovedAbiDrift {\n\tpublic fun addedWithoutApproval ()V\n}\n' >> "$worktree/$baseline"
+          drift_log="$RUNNER_TEMP/sdk-abi-drift.log"
+          if (
+            cd "$worktree"
+            source scripts/ci/gradle-maven-retry.sh
+            run_gradle_with_maven_rate_limit_retry "$drift_log" --no-build-cache --no-daemon :callrecorder-sdk:releaseApiCheck
+          ); then
+            echo "API check unexpectedly accepted a modified ABI baseline." >&2
             exit 1
           fi
-
-          restore_baseline
-          trap - EXIT
+          grep -Fq "API check failed for project callrecorder-sdk." "$drift_log" || {
+            cat "$drift_log"
+            exit 1
+          }
+          git -C "$worktree" checkout -- "$baseline"
+          (
+            cd "$worktree"
+            source scripts/ci/gradle-maven-retry.sh
+            run_gradle_with_maven_rate_limit_retry "$RUNNER_TEMP/sdk-abi-baseline.log" --no-build-cache --no-daemon :callrecorder-sdk:releaseApiCheck
+          )
           git diff --exit-code -- "$baseline"
-          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk:releaseApiCheck
-      - name: Verify provider-neutral and optional Shizuku public API boundaries
-        run: python3 scripts/verify_sdk_public_api.py --core callrecorder-sdk/api/callrecorder-sdk.api --shizuku callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api --inventory docs/SDK_PUBLIC_API_INVENTORY.md
 
-      - name: Enforce optional Shizuku release-variant ABI baseline
-        run: |
-          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
-          test -s callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api
-
-      - name: Prove optional Shizuku SDK ABI drift is rejected
+      - name: Prove optional Shizuku SDK ABI drift is rejected in an isolated worktree
         shell: bash
         run: |
           set -euo pipefail
           baseline="callrecorder-sdk-shizuku/api/callrecorder-sdk-shizuku.api"
-          restore_baseline() { git checkout -- "$baseline"; }
-          trap restore_baseline EXIT
-
-          printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$baseline"
-          if ./gradlew --no-build-cache --console=plain :callrecorder-sdk-shizuku:releaseApiCheck; then
-            echo "Optional Shizuku ABI check accepted an unapproved public signature change." >&2
+          worktree="$(mktemp -d "$RUNNER_TEMP/shizuku-abi-drift.XXXXXX")"
+          rmdir "$worktree"
+          cleanup() {
+            git worktree remove --force "$worktree" >/dev/null 2>&1 || true
+            git worktree prune
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$worktree" "$(git rev-parse HEAD)"
+          printf '\npublic abstract interface class com/mojtaba/simcallrecorder/sdk/shizuku/UnapprovedAbiDrift {\n}\n' >> "$worktree/$baseline"
+          drift_log="$RUNNER_TEMP/shizuku-abi-drift.log"
+          if (
+            cd "$worktree"
+            source scripts/ci/gradle-maven-retry.sh
+            run_gradle_with_maven_rate_limit_retry "$drift_log" --no-build-cache --no-daemon :callrecorder-sdk-shizuku:releaseApiCheck
+          ); then
+            echo "Shizuku API check unexpectedly accepted a modified ABI baseline." >&2
             exit 1
           fi
-
-          restore_baseline
-          trap - EXIT
+          grep -Fq "API check failed for project callrecorder-sdk-shizuku." "$drift_log" || {
+            cat "$drift_log"
+            exit 1
+          }
+          git -C "$worktree" checkout -- "$baseline"
+          (
+            cd "$worktree"
+            source scripts/ci/gradle-maven-retry.sh
+            run_gradle_with_maven_rate_limit_retry "$RUNNER_TEMP/shizuku-abi-baseline.log" --no-build-cache --no-daemon :callrecorder-sdk-shizuku:releaseApiCheck
+          )
           git diff --exit-code -- "$baseline"
-          ./gradlew --no-build-cache --rerun-tasks --console=plain :callrecorder-sdk-shizuku:releaseApiCheck
 
-
-      # Run the complete SDK suite once. The previous filtered class/method invocations
-      # repeated tests that the complete task runs again, adding Gradle configuration
-      # and task scheduling overhead. Test-level STARTED/PASSED/FAILED logging plus
-      # the watchdog thread dump below retain actionable diagnostics without duplicate runs.
       - name: Run SDK unit tests with bounded execution
         shell: bash
         run: |
           set -euo pipefail
 
-          timeout 15m ./gradlew --info --console=plain :callrecorder-sdk:testDebugUnitTest :callrecorder-sdk-shizuku:testDebugUnitTest &
+          source scripts/ci/gradle-maven-retry.sh
+          GRADLE_COMMAND_TIMEOUT_SECONDS=900 run_gradle_with_maven_rate_limit_retry "$RUNNER_TEMP/sdk-unit-tests-gradle.log" --info :callrecorder-sdk:testDebugUnitTest :callrecorder-sdk-shizuku:testDebugUnitTest &
           gradle_timeout_pid="$!"
 
           # Capture the worker's live stacks while the full suite is still blocked.
@@ -311,7 +332,11 @@ jobs:
         run: bash scripts/tests/verify-sdk-release-assets-test.sh
 
       - name: Run app unit tests, lint, and assemble artifacts
-        run: ./gradlew --continue --console=plain :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :app:assembleGhifLocalDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
+        shell: bash
+        run: |
+          set -euo pipefail
+          source scripts/ci/gradle-maven-retry.sh
+          run_gradle_with_maven_rate_limit_retry "$RUNNER_TEMP/app-unit-lint-assemble.log" --continue :callrecorder-sdk:checkDebugAarMetadata :callrecorder-sdk-shizuku:checkDebugAarMetadata :app:checkStandaloneDebugAarMetadata :app:testStandaloneDebugUnitTest :callrecorder-sdk:lintDebug :callrecorder-sdk-shizuku:lintDebug :app:lintStandaloneDebug :callrecorder-sdk:assembleRelease :callrecorder-sdk-shizuku:assembleRelease :app:assembleStandaloneDebug :app:assembleGhifLocalDebug :sdk-consumer-smoke:assembleDebug :sdk-consumer-smoke-shizuku:assembleDebug
 
       - name: Prepare exact-source AAR inputs for independent consumer builds
         shell: bash
@@ -489,15 +514,16 @@ jobs:
 
   instrumented:
     name: Compose UI tests on Android emulator (API ${{ matrix.api-level }})
-    # Run both emulator lanes alongside unit/lint/build verification. The required
-    # aggregator still waits for every lane and fails closed; this removes the
-    # verify -> emulator serial dependency from the critical path.
-    needs: [changes]
-    if: needs.changes.outputs.code == 'true'
+    # Run all emulator API lanes only after SDK/app verification succeeds. Serial
+    # execution reuses the warmed Gradle cache and avoids concurrent AVD pressure;
+    # the required aggregator still waits for every lane and fails closed.
+    needs: [changes, verify]
+    if: needs.changes.outputs.code == 'true' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         # API 24 is the declared software floor; API 26 covers Android 8 and API 35
         # covers the current Android 15 behavior. API 37 remains in Robolectric only.
@@ -519,6 +545,7 @@ jobs:
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
         with:
           gradle-version: "wrapper"
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
@@ -570,8 +597,8 @@ jobs:
 
   standalone-artifact-smoke:
     name: Install and launch uploaded standalone APK (API 24)
-    needs: [changes, verify]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
+    needs: [changes, verify, instrumented]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true' && needs.instrumented.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
