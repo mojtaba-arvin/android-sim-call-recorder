@@ -178,53 +178,127 @@ def assert_marker(application_id: str, *, present: bool) -> None:
         raise UpgradeSmokeError("App-private marker unexpectedly survived uninstall/reinstall.")
 
 
+def write_emulator_result(
+    artifact_dir: Path,
+    manifest: dict[str, object],
+    *,
+    api_level: int | None,
+    transitions: dict[str, str],
+    status: str,
+    error: str | None = None,
+) -> dict[str, object]:
+    result: dict[str, object] = {
+        "schemaVersion": 1,
+        "sourceCommit": manifest["sourceCommit"],
+        "apiLevel": api_level,
+        "applicationId": manifest["applicationId"],
+        "lower": {
+            key: manifest["lower"][key]
+            for key in ("versionCode", "versionName", "sha256", "certificateSha256")
+        },
+        "higher": {
+            key: manifest["higher"][key]
+            for key in ("versionCode", "versionName", "sha256", "certificateSha256")
+        },
+        "status": status,
+        "transitions": transitions,
+    }
+    if error is not None:
+        result["error"] = error
+    result_path = artifact_dir / "upgrade-test-result.json"
+    result_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    checksum_path = artifact_dir / "SHA256SUMS.txt"
+    if not checksum_path.is_file():
+        raise UpgradeSmokeError("Upgrade test checksum file is missing while writing emulator results.")
+    checksum_lines = [
+        line for line in checksum_path.read_text(encoding="ascii").splitlines()
+        if not line.endswith("  upgrade-test-result.json")
+    ]
+    digest = hashlib.sha256(result_path.read_bytes()).hexdigest()
+    checksum_lines.append(f"{digest}  upgrade-test-result.json")
+    checksum_path.write_text("\\n".join(checksum_lines) + "\\n", encoding="ascii")
+    return result
+
+
 def run_emulator_transitions(artifact_dir: Path, manifest: dict[str, object]) -> None:
     lower = manifest["lower"]
     higher = manifest["higher"]
     package = str(manifest["applicationId"])
-    adb(["get-state"])
-    adb(["uninstall", package], check=False)
-    adb(["install", str(artifact_dir / LOWER_APK)])
-    if installed_version_code(package) != int(lower["versionCode"]):
-        raise UpgradeSmokeError("Package Manager installed an unexpected lower versionCode.")
+    api_level: int | None = None
+    transitions: dict[str, str] = {}
+    status = "failed"
+    error: str | None = None
+    try:
+        api_output = adb(["shell", "getprop", "ro.build.version.sdk"]).stdout.strip()
+        if not re.fullmatch(r"[0-9]+", api_output):
+            raise UpgradeSmokeError(f"Emulator returned an invalid Android API level: {api_output!r}")
+        api_level = int(api_output)
+        transitions["emulatorReady"] = "passed"
+        adb(["get-state"])
+        adb(["uninstall", package], check=False)
+        adb(["install", str(artifact_dir / LOWER_APK)])
+        if installed_version_code(package) != int(lower["versionCode"]):
+            raise UpgradeSmokeError("Package Manager installed an unexpected lower versionCode.")
+        transitions["freshInstallLower"] = "passed"
 
-    adb(["shell", "run-as", package, "mkdir", "-p", "files"])
-    adb(
-        [
-            "shell",
-            "run-as",
-            package,
-            "sh",
-            "-c",
-            f"printf '%s' '{MARKER}' > files/upgrade-marker",
-        ]
-    )
-    adb(["install", "-r", str(artifact_dir / HIGHER_APK)])
-    if installed_version_code(package) != int(higher["versionCode"]):
-        raise UpgradeSmokeError("In-place upgrade did not install the higher versionCode.")
-    assert_marker(package, present=True)
-
-    downgrade = adb(["install", "-r", str(artifact_dir / LOWER_APK)], check=False)
-    combined = downgrade.stdout + downgrade.stderr
-    if downgrade.returncode == 0 or "INSTALL_FAILED_VERSION_DOWNGRADE" not in combined:
-        raise UpgradeSmokeError(
-            "Package Manager did not reject a normal in-place downgrade as expected: "
-            f"{combined[-3000:]}"
+        adb(["shell", "run-as", package, "mkdir", "-p", "files"])
+        adb(
+            [
+                "shell",
+                "run-as",
+                package,
+                "sh",
+                "-c",
+                f"printf '%s' '{MARKER}' > files/upgrade-marker",
+            ]
         )
-    if installed_version_code(package) != int(higher["versionCode"]):
-        raise UpgradeSmokeError("Failed downgrade changed the installed higher versionCode.")
-    assert_marker(package, present=True)
+        transitions["appPrivateMarkerCreated"] = "passed"
+        adb(["install", "-r", str(artifact_dir / HIGHER_APK)])
+        if installed_version_code(package) != int(higher["versionCode"]):
+            raise UpgradeSmokeError("In-place upgrade did not install the higher versionCode.")
+        transitions["inPlaceUpgrade"] = "passed"
+        assert_marker(package, present=True)
+        transitions["appDataPreservedAfterUpgrade"] = "passed"
 
-    adb(["uninstall", package])
-    adb(["install", str(artifact_dir / LOWER_APK)])
-    if installed_version_code(package) != int(lower["versionCode"]):
-        raise UpgradeSmokeError("Clean reinstall did not install the lower versionCode.")
-    assert_marker(package, present=False)
-    print(
-        f"Verified install/upgrade/downgrade policy on emulator: "
-        f"{lower['versionCode']} -> {higher['versionCode']}; normal downgrade rejected; "
-        "uninstall/reinstall accepted with app data reset."
-    )
+        downgrade = adb(["install", "-r", str(artifact_dir / LOWER_APK)], check=False)
+        combined = downgrade.stdout + downgrade.stderr
+        if downgrade.returncode == 0 or "INSTALL_FAILED_VERSION_DOWNGRADE" not in combined:
+            raise UpgradeSmokeError(
+                "Package Manager did not reject a normal in-place downgrade as expected: "
+                f"{combined[-3000:]}"
+            )
+        transitions["normalDowngradeRejected"] = "passed"
+        if installed_version_code(package) != int(higher["versionCode"]):
+            raise UpgradeSmokeError("Failed downgrade changed the installed higher versionCode.")
+        transitions["higherVersionRetainedAfterDowngradeAttempt"] = "passed"
+        assert_marker(package, present=True)
+        transitions["appDataPreservedAfterDowngradeAttempt"] = "passed"
+
+        adb(["uninstall", package])
+        adb(["install", str(artifact_dir / LOWER_APK)])
+        if installed_version_code(package) != int(lower["versionCode"]):
+            raise UpgradeSmokeError("Clean reinstall did not install the lower versionCode.")
+        transitions["cleanUninstallReinstall"] = "passed"
+        assert_marker(package, present=False)
+        transitions["appDataClearedAfterReinstall"] = "passed"
+        status = "passed"
+        print(
+            f"Verified install/upgrade/downgrade policy on Android API {api_level}: "
+            f"{lower['versionCode']} -> {higher['versionCode']}; normal downgrade rejected; "
+            "uninstall/reinstall accepted with app data reset."
+        )
+    except (UpgradeSmokeError, OSError) as exc:
+        error = str(exc)
+        raise
+    finally:
+        write_emulator_result(
+            artifact_dir,
+            manifest,
+            api_level=api_level,
+            transitions=transitions,
+            status=status,
+            error=error,
+        )
 
 
 def main() -> int:
