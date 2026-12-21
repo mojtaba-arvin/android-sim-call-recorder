@@ -10,8 +10,6 @@ plugins {
 }
 
 private val standaloneApplicationId = "com.mojtaba.simcallrecorder"
-private val standaloneDebugVersionName = rootProject.file("app-debug/VERSION").readText().trim()
-private val standaloneDebugVersionCode = rootProject.file("app-debug/VERSION_CODE").readText().trim().toInt()
 private val ghifApplicationId = providers.gradleProperty("ghifApplicationId").orNull
 private val ghifAppName = providers.gradleProperty("ghifAppName").orNull
 private val ghifBrandPrimary = providers.gradleProperty("ghifBrandPrimary").orNull
@@ -255,8 +253,8 @@ android {
         minSdk = 24
         // Keep targetSdk 36 until Android 17 foreground-service and call-audio behavior is validated.
         targetSdk = 36
-        versionCode = providers.gradleProperty("appVersionCode").map(String::toInt).getOrElse(standaloneDebugVersionCode)
-        versionName = providers.gradleProperty("appVersion").getOrElse(standaloneDebugVersionName)
+        versionCode = providers.gradleProperty("appVersionCode").map(String::toInt).getOrElse(2)
+        versionName = providers.gradleProperty("appVersion").getOrElse("0.1.0-beta.1")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
         manifestPlaceholders["appLabel"] = "SIM Call Recorder"
