@@ -1,6 +1,6 @@
 # Live context refresh — 2026-12-21 (post PR #444 merge; tag-trigger alignment in progress)
 
-**Captured at:** `2026-12-21T12:36:14.827Z`
+**Captured at:** `2026-12-21T12:36:50.583Z`
 **Source branch:** `main`
 **Source HEAD:** `047bd31520d196fe08a8890b27957cf7efc1c4df`
 **Integrated main HEAD:** `047bd31520d196fe08a8890b27957cf7efc1c4df`
