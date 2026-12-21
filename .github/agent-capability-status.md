@@ -25,7 +25,7 @@ The qualification proves the App installation and permission map only. It is not
 ---
 
 
-Last reviewed: 2026-12-18
+Historical qualification snapshot: 2026-12-18
 
 ## Target repository
 
