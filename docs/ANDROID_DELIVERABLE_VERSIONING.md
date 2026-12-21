@@ -93,7 +93,7 @@ Do not include secrets, signing material, access tokens, personal data, phone/SI
 Keep these concepts separate:
 
 1. **Pull-request/CI artifacts** — short-lived test evidence, never public releases.
-2. **SDK/AAR prereleases and internal APK candidates** — SDK/AAR prereleases may be durable GitHub prereleases in their own version namespace only after exact-candidate verification and explicit owner authorization. The standalone app's debug/test channel may publish a public, clearly labelled debug-signed APK Release after exact-candidate verification, immutable version/tag checks, manifest/checksum verification and explicit owner authorization. Ghif debug APKs remain short-lived internal Actions artifacts unless their own distribution policy is separately amended.
+2. **SDK/AAR prereleases and standalone debug releases** — SDK/AAR prereleases may be durable GitHub prereleases in their own version namespace only after exact-candidate verification and explicit owner authorization. The standalone app's debug/test channel may publish a public, clearly labelled debug-signed APK Release after exact-candidate verification, immutable version/tag checks, manifest/checksum verification and explicit owner authorization. Ghif debug APKs remain short-lived internal Actions artifacts unless their own distribution policy is separately amended.
 3. **Production Android app** — separately signed and owner-controlled; not produced by debug workflows.
 4. **Physical-device compatibility evidence** — a separate evidence record, never inferred from release CI.
 
