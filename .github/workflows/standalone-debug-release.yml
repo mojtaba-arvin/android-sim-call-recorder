@@ -22,7 +22,7 @@ concurrency:
 jobs:
   build:
     name: Verify and assemble standalone debug candidate
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == format('refs/tags/{0}', inputs.release_tag)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -58,6 +58,11 @@ jobs:
           version_code="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["version_code"])' "$parsed")"
           echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
           echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          marker_version="$(tr -d '\r\n' < app-debug/VERSION)"
+          marker_code="$(tr -d '\r\n' < app-debug/VERSION_CODE)"
+          [[ "$marker_version" == "$version_name" ]] || { echo "Tag version does not match app-debug/VERSION." >&2; exit 1; }
+          [[ "$marker_code" == "$version_code" ]] || { echo "Tag versionCode does not match app-debug/VERSION_CODE." >&2; exit 1; }
+          [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" || "$GITHUB_REF" == "refs/heads/main" ]] || { echo "Workflow ref must be the exact release tag or main." >&2; exit 1; }
           echo "source_sha=$TAG_COMMIT" >> "$GITHUB_OUTPUT"
           echo "Validated standalone debug version $version_name ($version_code) at $TAG_COMMIT."
 
@@ -144,13 +149,17 @@ jobs:
           }
           out = Path("standalone-debug-release")
           (out / "provenance.json").write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          changelog = Path("app-debug/CHANGELOG.md").read_text(encoding="utf-8")
+          heading = f"## [{data['versionName']}]"
+          if changelog.count(heading) != 1:
+              raise SystemExit("Dedicated app-debug changelog must contain exactly one section for this version.")
           (out / "RELEASE-NOTES.md").write_text(
-              "# Standalone Android Debug/Test Candidate\n\n"
-              f"- Version: {data['versionName']} (versionCode {data['versionCode']})\n"
-              f"- Source: {data['sourceCommit']}\n"
-              "- Channel: debug/test only; signed with the debug certificate.\n"
-              "- Distribution: short-lived Actions artifact only; no GitHub Release or public download.\n"
-              "- Not production-signed, not Play Store-ready, and not evidence of cellular/two-way audio compatibility.\n",
+              "# Standalone Android Debug/Test Release\\n\\n"
+              f"- Version: {data['versionName']} (versionCode {data['versionCode']})\\n"
+              f"- Source: {data['sourceCommit']}\\n"
+              "- Channel: PUBLIC DEBUG / TEST; signed with the Android debug certificate.\\n"
+              "- Not production-signed, not Play Store-ready, and not evidence of cellular/two-way audio compatibility.\\n\\n"
+              + changelog,
               encoding="utf-8",
           )
           (out / "SHA256SUMS.txt").write_text(
