@@ -113,9 +113,10 @@ class RecorderScreensInstrumentedTest {
             composeRule.onNodeWithText("Back").assertIsDisplayed()
             composeRule.onAllNodesWithText("Play").assertCountEquals(0)
         } finally {
-            // Dispose the failed-integrity composition while the Activity is still alive.
-            // This makes LaunchedEffect cancellation and Compose slot-table teardown
-            // part of the test instead of deferring them to Activity.onDestroy.
+            // Remove the ComposeView while the Activity is still alive. This mirrors
+            // AndroidComposeTestRule's disposal path; setContent itself is one-shot.
+            // Await idle so LaunchedEffect cancellation and slot-table teardown finish
+            // before the temporary WAV fixture is deleted.
             composeRule.runOnUiThread {
                 val activity = composeRule.activity
                 activity.setContentView(View(activity))
