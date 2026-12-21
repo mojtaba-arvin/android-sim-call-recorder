@@ -112,6 +112,10 @@ class RecorderScreensInstrumentedTest {
             composeRule.onNodeWithText("Back").assertIsDisplayed()
             composeRule.onAllNodesWithText("Play").assertCountEquals(0)
         } finally {
+            // Dispose the failed-integrity composition while the Activity is still alive.
+            // This makes LaunchedEffect cancellation and Compose slot-table teardown
+            // part of the test instead of deferring them to Activity.onDestroy.
+            composeRule.setContent { }
             composeRule.waitForIdle()
             audioFile.delete()
         }
