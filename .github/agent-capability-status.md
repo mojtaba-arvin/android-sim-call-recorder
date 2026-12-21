@@ -1,5 +1,30 @@
 # Gateway capability status
 
+Last reviewed: 2026-12-21
+
+## Current GH-022 qualification — 2026-12-21
+
+**GATEWAY_INSTANCE_QUALIFIED** for the exact target repository and configured Gateway App installation.
+
+- Gateway Inbox Issue: [#11524](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11524)
+- Request ID: `android-sim-call-recorder-gh022-release-permissions-20261221-05`
+- Preview run: [#50795356499](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50795356499)
+- Queue run: [#50795499403](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50795499403)
+- Terminal qualification run: [#50795574764](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50795574764)
+- Terminal result: `status=ok`, `GATEWAY_INSTANCE_QUALIFIED`
+- Qualification attestation SHA-256: `b21aed3f85727741c246c59c7b49665094752685739ff28f47b40774c7ddeb66`
+- Gateway pin: `mojtaba-arvin/github-agent-gateway@f0449ac02c74de7bf2c195b63e70a8198f842d97`, skill `0.1.0-rc.2`
+- Target: public repository ID `1461659929`.
+- Installation: GitHub App ID `6081322`, installation ID `189590100`, verified.
+- Granted permissions: `actions:write`, `contents:write`, `administration:read`, `issues:read`, `metadata:read`, `pull_requests:read`.
+
+This supersedes the 2026-12-18 qualification below, which observed only `actions:read`. The current installation now has the Actions write grant required for owner-triggered workflow dispatch. Gateway PR [#11488](https://github.com/mojtaba-arvin/github-agent-gateway/pull/11488) added release publication to the dedicated Release App profile; PR [#11523](https://github.com/mojtaba-arvin/github-agent-gateway/pull/11523) reduced workflow-backed release publication to the minimum `actions:write` + `contents:write` permissions. Both are merged; current Gateway main is `db9331b05f9bc8bb4f7ac50930b9dbe661dba961`.
+
+The qualification proves the App installation and permission map only. It is not authorization for publication; the public debug release still requires the separate explicit owner-triggered Gateway request and exact artifact/read-back verification.
+
+---
+
+
 Last reviewed: 2026-12-18
 
 ## Target repository
