@@ -1,11 +1,11 @@
 # Standalone Android Debug/Test Changelog
 
-## [0.1.0-beta.3] - 2026-12-21
+## [0.1.0-beta.4] - 2026-12-21
 
 ### Added
-- Establish a public, explicitly labelled standalone debug/test release channel, separate from production distribution.
-- Publish the standalone debug APK with its own immutable versionCode, source provenance, release manifest and SHA-256 checksums.
+- Publish the standalone debug/test APK through the Gateway-controlled immutable tag-push release pipeline.
+- Include the dedicated versionCode, source provenance, release manifest and SHA-256 checksums in the public prerelease.
 
 ### Notes
 - Signed with the Android debug certificate; this is not a production signature and is not Play Store-ready.
-- A public debug release does not claim cellular uplink/downlink or universal device/carrier compatibility.
+- This release makes no claim of cellular uplink/downlink or universal device/carrier compatibility.
