@@ -28,6 +28,13 @@ class ReleasePublishTagRevalidationTests(unittest.TestCase):
         self.assertIn('verify_release_tag_identity.py --tag-commit-sha "$TAG_COMMIT" --source-sha "$SOURCE_SHA"', publish)
         self.assertLess(publish.index("verify_release_tag_identity.py"), publish.index("softprops/action-gh-release"))
 
+    def test_standalone_gradle_defaults_use_dedicated_debug_version_markers(self):
+        gradle = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('rootProject.file("app-debug/VERSION")', gradle)
+        self.assertIn('rootProject.file("app-debug/VERSION_CODE")', gradle)
+        self.assertIn("getOrElse(standaloneDebugVersionName)", gradle)
+        self.assertIn("getOrElse(standaloneDebugVersionCode)", gradle)
+
     def test_standalone_candidate_uses_independent_public_debug_channel(self):
         workflow = self.workflow("standalone-debug-release.yml")
         self.assertNotIn("  publish:", workflow)
