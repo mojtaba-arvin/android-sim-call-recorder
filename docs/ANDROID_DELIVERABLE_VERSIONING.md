@@ -34,7 +34,7 @@ Never infer one product version from another. An SDK patch must not increment th
 - `versionName` is a human-facing app release version and is independent of SDK SemVer. Use SemVer-like values for readability, but Android package upgrade ordering is governed by `versionCode`, not the text.
 - A release candidate receives a unique versionCode before publication. Never reuse or decrease a versionCode in a published channel. CI builds that are not release candidates must not consume or reserve public release versionCodes.
 - The artifact identity includes `standalone` variant, exact application ID, versionName, versionCode and Android source SHA.
-- Standalone debug builds are internal candidates only: they may be uploaded as short-lived Actions artifacts for controlled inspection, but a debug-signed APK must never be attached to a GitHub Release or distributed as a public release asset. Public APK distribution remains owner-controlled and requires production signing, artifact inspection and the physical-device acceptance gate.
+- Standalone debug builds are a separately versioned, publicly distributable **debug/test channel**. A debug-signed APK may be attached to a clearly labelled GitHub prerelease/public Release when its dedicated debug version, versionCode, changelog, source SHA, manifest and checksums are verified. It must be labelled `DEBUG / TEST — NOT FOR PRODUCTION`, disclose that it uses the debug signing certificate, and must not be represented as production-signed, Play Store-ready, or evidence of cellular/two-way audio compatibility. Production distribution remains a separate channel with production signing and its own owner-controlled gates.
 - Installation/upgrade tests must verify package identity and signing-certificate continuity within the debug channel. A debug signing certificate is not a production certificate and must not be presented as one.
 - Production signing, Play distribution and production certificate custody remain owner-controlled (#38); this issue does not authorize them.
 
@@ -93,7 +93,7 @@ Do not include secrets, signing material, access tokens, personal data, phone/SI
 Keep these concepts separate:
 
 1. **Pull-request/CI artifacts** — short-lived test evidence, never public releases.
-2. **SDK/AAR prereleases and internal APK candidates** — SDK/AAR prereleases may be durable GitHub prereleases in their own version namespace only after exact-candidate verification and explicit owner authorization. Standalone and Ghif debug APKs are short-lived internal Actions artifacts only; a debug-signed APK must never be attached to a public GitHub Release. Any public APK distribution is a separate production-signed, artifact-inspected, owner-controlled action.
+2. **SDK/AAR prereleases and internal APK candidates** — SDK/AAR prereleases may be durable GitHub prereleases in their own version namespace only after exact-candidate verification and explicit owner authorization. The standalone app's debug/test channel may publish a public, clearly labelled debug-signed APK Release after exact-candidate verification, immutable version/tag checks, manifest/checksum verification and explicit owner authorization. Ghif debug APKs remain short-lived internal Actions artifacts unless their own distribution policy is separately amended.
 3. **Production Android app** — separately signed and owner-controlled; not produced by debug workflows.
 4. **Physical-device compatibility evidence** — a separate evidence record, never inferred from release CI.
 
