@@ -1,6 +1,7 @@
 package com.mojtaba.simcallrecorder
 
 import androidx.activity.ComponentActivity
+import android.view.View
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -115,7 +116,10 @@ class RecorderScreensInstrumentedTest {
             // Dispose the failed-integrity composition while the Activity is still alive.
             // This makes LaunchedEffect cancellation and Compose slot-table teardown
             // part of the test instead of deferring them to Activity.onDestroy.
-            composeRule.setContent { }
+            composeRule.runOnUiThread {
+                val activity = composeRule.activity
+                activity.setContentView(View(activity))
+            }
             composeRule.waitForIdle()
             audioFile.delete()
         }
