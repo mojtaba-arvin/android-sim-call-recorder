@@ -154,11 +154,11 @@ jobs:
           if changelog.count(heading) != 1:
               raise SystemExit("Dedicated app-debug changelog must contain exactly one section for this version.")
           (out / "RELEASE-NOTES.md").write_text(
-              "# Standalone Android Debug/Test Release\\n\\n"
-              f"- Version: {data['versionName']} (versionCode {data['versionCode']})\\n"
-              f"- Source: {data['sourceCommit']}\\n"
-              "- Channel: PUBLIC DEBUG / TEST; signed with the Android debug certificate.\\n"
-              "- Not production-signed, not Play Store-ready, and not evidence of cellular/two-way audio compatibility.\\n\\n"
+              "# Standalone Android Debug/Test Release\n\n"
+              f"- Version: {data['versionName']} (versionCode {data['versionCode']})\n"
+              f"- Source: {data['sourceCommit']}\n"
+              "- Channel: PUBLIC DEBUG / TEST; signed with the Android debug certificate.\n"
+              "- Not production-signed, not Play Store-ready, and not evidence of cellular/two-way audio compatibility.\n\n"
               + changelog,
               encoding="utf-8",
           )
