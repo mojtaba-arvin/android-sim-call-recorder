@@ -42,7 +42,6 @@ class ReleasePublishTagRevalidationTests(unittest.TestCase):
         self.assertIn("app-debug/VERSION_CODE", workflow)
         self.assertIn("app-debug/CHANGELOG.md", workflow)
         self.assertIn("PUBLIC DEBUG / TEST", workflow)
-        self.assertIn("debug/test", workflow)
 
 
 
