@@ -1,3 +1,36 @@
+# Live context refresh — 2026-12-21 (post PR #438 merge)
+
+**Captured at:** `2026-12-21T07:23:30Z`  
+**Source branch:** `main`  
+**Source HEAD:** `2432b64dd5bd86bca9e91e1116456b0a5d527973`  
+**Integrated main HEAD:** `2432b64dd5bd86bca9e91e1116456b0a5d527973`
+
+## Current authoritative state
+
+- PR #438 merged the independent deliverable versioning policy and roadmap status refresh at the prior mainline base. Its Android CI and Agent System Contracts both passed on exact PR head `6f4ab6a1b690d4bf101d619f6319293b998fe1b9` (runs [#50750541443](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50750541443) and [#50750541369](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50750541369)).
+- Current protected main is `2432b64dd5bd86bca9e91e1116456b0a5d527973`. Post-merge Agent System Contracts correctly detected that the context snapshot source SHA now predates the merged documentation changes; this PR refreshes only the snapshot and benchmark provenance. No validator, benchmark case, rubric, weight, hard-fail condition or evaluation policy is changed.
+- PR #435 merged the Compose integrity teardown repair and PR #432 merged standalone APK install/upgrade/downgrade verification. Issues #406, #418 and #374 are closed. Exact-head Android CI [#50721333475](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50721333475) passed on API 24, 26 and 35 with all 10 upgrade/downgrade transitions passing on each API. The API 35 queue for PR #435 completed successfully in [#50717860146](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50717860146).
+- The SDK implementation is merged and complete; Issue #373 remains open for owner-directed publication only. The candidate tag `sdk-v0.1.0-beta.1` remains intentionally uncreated because the Gateway App installation lacks `actions:write`; Issue #423 tracks the external permission grant and fresh qualification. No bypass, tag or release is authorized while that permission is absent.
+- Parent Issue #372 remains open until all three release tracks and shared policy acceptance are complete. Ghif track #375 and common release manifest integrations #380/#382/#383/#384/#396 are complete. Standalone track #374 is closed. SDK publication remains pending #423.
+- No public SDK Release, SDK tag, production-signed APK, public APK distribution or Maven publication is claimed.
+
+## Live branches, PRs and issues
+
+- Protected `main`: `2432b64dd5bd86bca9e91e1116456b0a5d527973`.
+- PR #438 is merged; no open PR remains.
+- Two obsolete #418 branches remain pending guarded Gateway GH-005 deletion: `test/issue-418-standalone-apk-upgrade-smoke` at `fee930e6a8c97da5cb5c2ed5c1d30c35b0f05ac4` (request [#11222](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11222)) and `test/issue-418-standalone-apk-upgrade-smoke-current-main` at `c28862f91d259aa82648626999957a67883f2668` (request [#11223](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11223)). Both are unreferenced by open PRs; deletion is not complete until Gateway reports terminal success and exact-ref read-back returns 404.
+- Current open issues are #372, #373 and #423. #436 is closed after the API 35 lane completed successfully.
+- No other open product PR exists at capture.
+
+## Capture and device-evidence boundaries
+
+- Physical-device SIM two-way audio evidence remains absent. Emulator, CI, SDK consumer fixtures, APK install/upgrade results, Shizuku authorization or non-empty PCM do not prove intelligible near-end and far-end cellular audio or universal OEM/carrier compatibility.
+- Keep device/route compatibility unknown until exact-tuple physical-device evidence satisfies the repository protocol. Do not upload call audio, phone numbers, ICCIDs, subscription IDs, tokens or unnecessary device identifiers.
+
+**Freshness:** This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
+
+---
+
 # Live context refresh — 2026-12-21
 
 **Captured at:** `2026-12-21T07:21:30Z`  
