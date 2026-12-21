@@ -1,3 +1,38 @@
+# Live context refresh — 2026-12-21
+
+**Captured at:** `2026-12-21T07:21:30Z`  
+**Source branch:** `main`  
+**Source HEAD:** `777acc7d9f8c96d1ddd5b8933c757631f3f7712b`  
+**Integrated main HEAD:** `777acc7d9f8c96d1ddd5b8933c757631f3f7712b`
+
+## Current product and release state
+
+This is the authoritative current-state section captured from live GitHub. Historical sections below are retained for audit context and are not current-state assertions.
+
+- PR #435 merged the Compose integrity-screen teardown repair; Issue #406 is closed. Its exact-head Android CI, including the previously queued API 35 lane, completed successfully in run [#50717860146](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50717860146).
+- PR #432 merged the standalone APK install/upgrade/downgrade verifier; Issues #418 and #374 are closed. Exact-head Android CI [#50721333475](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50721333475) passed on API 24, 26 and 35. Each API reported all 10 transition assertions passed; report and APK checksum evidence was verified. Debug-signed APKs remain short-lived internal CI artifacts only.
+- The current protected-main Android CI run [#50724417770](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50724417770) passed on this exact main SHA.
+- The SDK release implementation in PR #415 is complete and merged; Issue #373 remains open only for the owner-directed publication completion. Candidate `sdk-v0.1.0-beta.1` is intentionally uncreated because the configured Gateway App installation lacks `actions:write`; Issue #423 tracks the external permission grant and fresh qualification. Do not bypass Gateway or create the tag/release while that permission is absent.
+- Parent Issue #372 remains open until the three product tracks and shared policy acceptance are complete. Ghif track #375 and common release manifest integrations #380/#382/#383/#384/#396 are complete. Standalone track #374 is closed. SDK publication remains pending #423.
+- No public SDK Release, SDK tag, production-signed APK, public APK distribution or Maven publication is claimed.
+
+## Live branch and PR inventory
+
+- Protected `main`: `777acc7d9f8c96d1ddd5b8933c757631f3f7712b`.
+- Active documentation branch `docs/issue-372-release-lifecycle-status` is proposed by PR #438. Its changes are limited to `docs/ANDROID_DELIVERABLE_VERSIONING.md` and `docs/ROADMAP.md`; this PR also refreshes this context snapshot and benchmark source provenance. Android CI passed on the PR head. Agent System Contracts must pass after this snapshot/benchmark refresh.
+- Obsolete #418 branches `test/issue-418-standalone-apk-upgrade-smoke` and `test/issue-418-standalone-apk-upgrade-smoke-current-main` have no open PR references and their final implementation is integrated through PR #432. Their guarded Gateway GH-005 deletion requests are [#11222](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11222) and [#11223](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11223); do not report deletion complete until terminal Gateway results and exact-ref 404 read-backs are observed.
+- Issue #436 is closed because the API 35 runner queue completed successfully and PRs #435/#432 merged. Current open product/governance issues are #372, #373 and #423. PR #438 is the active documentation PR.
+- No other open product PR is present at capture.
+
+## Capture and device-evidence boundaries
+
+- Physical-device SIM two-way audio evidence remains absent. Emulator, CI, SDK consumer fixtures, APK install/upgrade results, Shizuku authorization or non-empty PCM do not prove intelligible near-end and far-end cellular audio or universal OEM/carrier compatibility.
+- Keep device/route compatibility unknown until exact-tuple physical-device evidence satisfies the repository protocol. Do not upload call audio, phone numbers, ICCIDs, subscription IDs, tokens or unnecessary device identifiers.
+
+**Freshness:** This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
+
+---
+
 # Live context refresh — 2026-12-19
 
 **Captured at:** `2026-12-19T06:02:39.858Z`  

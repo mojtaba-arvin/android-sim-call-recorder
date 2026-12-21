@@ -1,6 +1,6 @@
 # Android deliverable versioning and release policy
 
-- Status: Proposed implementation contract
+- Status: Normative implementation policy; product paths integrated; public publication remains owner-controlled
 - Parent issue: [#372](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/372)
 - Child tracks: [SDK #373](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/373), [standalone app #374](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/374), [Ghif APK #375](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/375)
 - Product boundaries: [ANDROID_DELIVERABLES.md](architecture/ANDROID_DELIVERABLES.md)
