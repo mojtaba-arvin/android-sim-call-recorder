@@ -1,6 +1,6 @@
 # Live context refresh — 2026-12-21 (post PR #444 merge; tag-trigger alignment in progress)
 
-**Captured at:** `2026-12-21T12:36:50.583Z`
+**Captured at:** `2026-12-21T12:40:30.705Z`
 **Source branch:** `main`
 **Source HEAD:** `047bd31520d196fe08a8890b27957cf7efc1c4df`
 **Integrated main HEAD:** `047bd31520d196fe08a8890b27957cf7efc1c4df`
@@ -10,7 +10,7 @@
 - PR [#444](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/444) is merged at `047bd31520d196fe08a8890b27957cf7efc1c4df`. Exact-head Android CI [#50795827569](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50795827569) passed the full SDK/app checks, lint, AAR and artifact checks, plus emulator UI lanes on API 24, 26 and 35. The PR branch was automatically deleted after merge.
 - The standalone public Debug/Test policy is now separate from Production signing. Debug-signed APK publication is permitted as a clearly labelled public prerelease; production signing, Play Store readiness and physical-device compatibility are separate gates.
 - Main currently contains `app-debug/VERSION=0.1.0-beta.3`, `VERSION_CODE=5`, and the dedicated changelog. Gateway created immutable annotated tag `app-debug-v0.1.0-beta.3-code.5` (tag object `b74d468465b6df20dbbe9ff49a9f6b31afdc5816`) pointing exactly to main commit `047bd31520d196fe08a8890b27957cf7efc1c4df`. The tag is preserved and has no GitHub Release or public APK asset.
-- Gateway request [#11556](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11556), apply run [#50800503695](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50800503695), created that tag but is waiting for the tag-bound workflow artifact. The current Android workflow is `workflow_dispatch`-only, while Gateway GH-008 deliberately requires an exact `push` event on the immutable tag. No release workflow run or Release asset exists yet. Do not claim publication.
+- Gateway request [#11556](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11556), apply run [#50800503695](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50800503695), failed terminally with `EXECUTOR_REJECTED` after creating the tag because no tag-bound workflow run appeared; mutation evidence confirms tag creation only, with no Release or asset publication. The old manual-only workflow trigger is being corrected by Issue #445 / PR #446.
 - Issue [#445](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/445) and branch `fix/issue-445-tag-triggered-debug-release` correct this contract: switch the candidate workflow to `push.tags: app-debug-v*`, advance the publishable candidate to `0.1.0-beta.4` / versionCode `6`, and preserve the existing beta.3 tag without deleting or rewriting it. The next expected public tag is `app-debug-v0.1.0-beta.4-code.6`.
 - Gateway PR [#11488](https://github.com/mojtaba-arvin/github-agent-gateway/pull/11488) merged the Release App profile allowlist fix. Gateway PR [#11523](https://github.com/mojtaba-arvin/github-agent-gateway/pull/11523) removed unused `administration:write`; current workflow-backed release publication requires only `actions:write` and `contents:write`.
 - GH-022 qualification [#11524](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11524), terminal run [#50795574764](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50795574764), returned `GATEWAY_INSTANCE_QUALIFIED`. App ID `6081322`, installation `189590100`, target repository ID `1461659929`; granted permissions include `actions:write`, `contents:write`, `administration:read`, `issues:read`, `metadata:read`, and `pull_requests:read`. Attestation SHA-256: `b21aed3f85727741c246c59c7b49665094752685739ff28f47b40774c7ddeb66`.
@@ -24,7 +24,7 @@
 - Protected main: `047bd31520d196fe08a8890b27957cf7efc1c4df`.
 - Android: Issue #445 open; branch `fix/issue-445-tag-triggered-debug-release` contains the tag-push trigger, beta.4/code6 markers, test and roadmap updates plus this snapshot refresh.
 - Android publication: tag beta.3/code5 exists but has no Release; Gateway request #11556 is awaiting a matching tag-push workflow run.
-- Gateway: PRs #11488 and #11523 merged; GH-022 #11524 terminal qualification succeeded. Gateway request #11556 remains in progress.
+- Gateway: PRs #11488 and #11523 merged; GH-022 #11524 terminal qualification succeeded. Gateway request #11556 is closed after terminal failure; the beta.3 tag remains preserved without a Release.
 
 **Freshness:** This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
 
