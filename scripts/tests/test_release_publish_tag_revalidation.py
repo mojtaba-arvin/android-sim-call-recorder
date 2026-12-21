@@ -28,7 +28,7 @@ class ReleasePublishTagRevalidationTests(unittest.TestCase):
         self.assertIn('verify_release_tag_identity.py --tag-commit-sha "$TAG_COMMIT" --source-sha "$SOURCE_SHA"', publish)
         self.assertLess(publish.index("verify_release_tag_identity.py"), publish.index("softprops/action-gh-release"))
 
-    def test_standalone_candidate_has_no_public_release_path(self):
+    def test_standalone_candidate_uses_independent_public_debug_channel(self):
         workflow = self.workflow("standalone-debug-release.yml")
         self.assertNotIn("  publish:", workflow)
         self.assertNotIn("softprops/action-gh-release", workflow)
@@ -38,7 +38,10 @@ class ReleasePublishTagRevalidationTests(unittest.TestCase):
         self.assertIn("actions/upload-artifact", workflow)
         self.assertIn("retention-days: 7", workflow)
         self.assertIn("debug-only-not-production-signed", workflow)
-        self.assertIn("no GitHub Release or public download", workflow)
+        self.assertIn("app-debug/VERSION", workflow)
+        self.assertIn("app-debug/VERSION_CODE", workflow)
+        self.assertIn("app-debug/CHANGELOG.md", workflow)
+        self.assertIn("PUBLIC DEBUG / TEST", workflow)
 
 
 

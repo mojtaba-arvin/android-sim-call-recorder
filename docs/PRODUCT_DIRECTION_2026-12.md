@@ -65,14 +65,15 @@ This snapshot is maintained by Issues #190 and #197; GitHub Issues and PRs remai
 
 After software completion, the owner may execute the existing [Device Test Matrix](DEVICE_TEST_MATRIX.md) and the former #3 protocol on consented handsets. Test incoming/outgoing calls, near-end/far-end intelligibility, SIM slots, routes, Bluetooth, VoLTE/Wi-Fi Calling, screen-off, battery saver, process death and reboot/reauthorization. Preserve exact device/build/carrier/SIM/route/backend provenance.
 
-**Optional evidence:** only exact tuples with repeated validated evidence may be marked supported. This controls device-support claims only; it is not a software-development completion gate.
+**Optional evidence:** only exact tuples with repeated validated evidence may be marked supported. This controls device-support claims only; it is not a software-development completion gate and does not block a clearly labelled standalone debug/test APK release.
 
 ### Post-completion optional — Owner-controlled publication
 
 - Keep SDK AAR distribution separate from app APK distribution.
 - Any AAR publication requires manual owner approval and version/tag policy.
-- App APK publication is a separate owner-triggered action requiring the protected `android-production-signing` Environment, owner-provisioned keystore secrets, independently verified certificate fingerprint, exact-main CI, signed artifact inspection and separate publication authorization. Physical-device feedback may be requested after completion but is not a development prerequisite.
-- Never distribute debug or internal artifacts as public releases.
+- Standalone debug/test APK publication is a separate, owner-triggered channel with its own immutable version, versionCode and changelog. It may be publicly released after exact-source CI, tag/version validation, manifest/provenance/checksum verification and explicit authorization; it must disclose debug signing and say DEBUG / TEST — NOT FOR PRODUCTION.
+- Production APK publication requires the protected `android-production-signing` Environment, owner-provisioned keystore secrets, independently verified certificate fingerprint, exact-main CI, signed artifact inspection and separate publication authorization. Physical-device feedback does not gate the debug/test channel and remains separate from production distribution.
+- Never present a debug/test APK or an internal CI artifact as production-signed, Play Store-ready or device-compatible.
 - Do not create a tag or release without explicit owner approval and verified artifacts.
 
 ### P4 — Optional Remote Vault

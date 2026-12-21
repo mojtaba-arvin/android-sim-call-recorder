@@ -62,7 +62,7 @@ For the additional metadata checks used in CI:
   :app:checkStandaloneDebugAarMetadata
 ```
 
-The production app release variant is intentionally fail-closed and requires the protected production signing inputs. Do not use a debug APK as a public release artifact. See [production APK signing](PRODUCTION_APK_SIGNING.md) and Issue [#38](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/38).
+The production app release variant is intentionally fail-closed and requires the protected production signing inputs. The standalone debug/test variant has a separate public release channel with its own version, versionCode and changelog; any published APK must be labelled DEBUG / TEST — NOT FOR PRODUCTION and must not be represented as production-signed or Play Store-ready. See [Android deliverable versioning](ANDROID_DELIVERABLE_VERSIONING.md), [beta installation](INSTALLING_BETA.md), and [production APK signing](PRODUCTION_APK_SIGNING.md).
 
 ## CI behavior
 

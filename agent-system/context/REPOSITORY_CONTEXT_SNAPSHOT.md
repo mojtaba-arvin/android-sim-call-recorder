@@ -1,3 +1,30 @@
+# Live context refresh — 2026-12-21 (public standalone debug release channel work)
+
+**Captured at:** `2026-12-21T11:38:17.094Z`  
+**Source branch:** `main`  
+**Source HEAD:** `de170ba24947e72c308fc0d4f80abb9a6cf5d997`  
+**Integrated main HEAD:** `de170ba24947e72c308fc0d4f80abb9a6cf5d997`
+
+## Current authoritative state
+
+- Protected main is `de170ba24947e72c308fc0d4f80abb9a6cf5d997`; no changes in this PR are represented as merged.
+- Issue #443 tracks a new, independent public standalone Android debug/test release channel. PR #444 contains the implementation on `feat/issue-443-public-standalone-debug-channel`; it is not merged.
+- Gateway Issue #11486 tracks release-profile routing and product-scoped release metadata. Gateway PR #11488 contains the implementation; it is not merged.
+- Standalone debug version markers and changelog are scoped to `app-debug/VERSION`, `app-debug/VERSION_CODE`, and `app-debug/CHANGELOG.md`. The intended first public debug release is `0.1.0-beta.3`, versionCode 5, tag `app-debug-v0.1.0-beta.3-code.5`; this tag has not been created and no APK has been published.
+- The standalone debug APK remains debug-signed. Any public release must say DEBUG / TEST — NOT FOR PRODUCTION, must not claim production signing or Play Store readiness, and must be bound to the exact successful workflow artifact, source SHA, manifest and checksums.
+- Production signing and Play distribution remain separate. No physical-device cellular/two-way audio compatibility is claimed by this release work.
+- This refresh updates only context/benchmark provenance to the exact current main SHA. It does not change benchmark tasks, rubrics, weights, hard-fail conditions or evaluation policy.
+
+## Live work inventory
+
+- Android: Issue #443 open; PR #444 open, exact head `6ba48ff92bfbf3260e7e122391b04558da8f83f8`.
+- Gateway: Issue #11486 open; PR #11488 open, exact head `ef567094f37d5953ef1f7c123668c94b5d4801ec`.
+- Previously closed Android Issue #374 remains closed; this new publication channel is tracked independently and does not reopen the completed internal candidate implementation.
+
+**Freshness:** This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
+
+---
+
 # Live context refresh — 2026-12-21 (post PR #438 merge)
 
 **Captured at:** `2026-12-21T07:23:30Z`  
