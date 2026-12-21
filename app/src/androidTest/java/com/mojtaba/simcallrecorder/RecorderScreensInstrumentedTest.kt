@@ -1,6 +1,7 @@
 package com.mojtaba.simcallrecorder
 
 import androidx.activity.ComponentActivity
+import android.view.View
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -112,6 +113,14 @@ class RecorderScreensInstrumentedTest {
             composeRule.onNodeWithText("Back").assertIsDisplayed()
             composeRule.onAllNodesWithText("Play").assertCountEquals(0)
         } finally {
+            // Remove the ComposeView while the Activity is still alive. This mirrors
+            // AndroidComposeTestRule's disposal path; setContent itself is one-shot.
+            // Await idle so LaunchedEffect cancellation and slot-table teardown finish
+            // before the temporary WAV fixture is deleted.
+            composeRule.runOnUiThread {
+                val activity = composeRule.activity
+                activity.setContentView(View(activity))
+            }
             composeRule.waitForIdle()
             audioFile.delete()
         }
