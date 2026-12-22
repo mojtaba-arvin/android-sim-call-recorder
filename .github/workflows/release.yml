@@ -130,11 +130,12 @@ jobs:
           mkdir -p "$fixture/libs"
           cp "release-assets/callrecorder-sdk-$VERSION.aar" "$fixture/libs/callrecorder-sdk-release.aar"
           cp "release-assets/callrecorder-sdk-shizuku-$VERSION.aar" "$fixture/libs/callrecorder-sdk-shizuku-release.aar"
+          CONSUMER_VERSION="ci-$TAG_COMMIT"
           cat > "$fixture/libs/artifact-metadata.properties" <<EOF
-          artifact_version=$VERSION
+          artifact_version=$CONSUMER_VERSION
           source_sha=$TAG_COMMIT
-          core_version=$VERSION
-          shizuku_version=$VERSION
+          core_version=$CONSUMER_VERSION
+          shizuku_version=$CONSUMER_VERSION
           EOF
           (cd "$fixture/libs" && sha256sum callrecorder-sdk-release.aar callrecorder-sdk-shizuku-release.aar > SHA256SUMS.txt)
           bash scripts/verify-external-sdk-consumer.sh
