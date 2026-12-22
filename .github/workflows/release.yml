@@ -172,6 +172,11 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(python3 scripts/sdk_release_version.py "$RELEASE_TAG" --check-existing-tags)"
+          python3 scripts/sdk_release_notes.py \\
+            --version "$VERSION" \\
+            --version-file callrecorder-sdk/VERSION \\
+            --changelog callrecorder-sdk/CHANGELOG.md \\
+            --output release-notes.md
           SOURCE_SHA="$(python3 -c 'import json; print(json.load(open("release-assets/SDK-ARTIFACTS.json", encoding="utf-8"))["source_sha"])')"
           TAG_COMMIT="$(git rev-parse HEAD)"
           git fetch --no-tags origin "refs/tags/${RELEASE_TAG}"
@@ -191,7 +196,7 @@ jobs:
           prerelease: ${{ startsWith(inputs.release_tag, 'sdk-v0.') || contains(inputs.release_tag, '-alpha') || contains(inputs.release_tag, '-beta') || contains(inputs.release_tag, '-rc') }}
           overwrite_files: false
           fail_on_unmatched_files: true
-          generate_release_notes: true
+          body_path: release-notes.md
           files: |
             release-assets/*.aar
             release-assets/SDK-ARTIFACTS.json
