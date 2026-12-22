@@ -68,5 +68,17 @@ class SDKReleaseNotesTests(unittest.TestCase):
             self.assertNotIn("[Unreleased]", notes)
 
 
+class SDKReleaseWorkflowIntegrationTests(unittest.TestCase):
+    def test_release_uses_exact_changelog_body_and_preserves_owner_gate(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn("scripts/sdk_release_notes.py", workflow)
+        self.assertIn("callrecorder-sdk/VERSION", workflow)
+        self.assertIn("callrecorder-sdk/CHANGELOG.md", workflow)
+        self.assertIn("body_path: release-notes.md", workflow)
+        self.assertNotIn("generate_release_notes: true", workflow)
+        self.assertIn("inputs.confirm_publish", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
