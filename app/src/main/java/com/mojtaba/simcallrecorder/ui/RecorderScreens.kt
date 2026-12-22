@@ -482,6 +482,9 @@ private fun AutomaticRecordingSetupCard(
                     )
                 }
             }
+            status?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
 
             if (expanded && recommendedMode != null && methodDescription != null && consentLabel != null) {
                 Text("Recommended method: $methodLabel", style = MaterialTheme.typography.titleSmall)
@@ -515,8 +518,6 @@ private fun AutomaticRecordingSetupCard(
                 ) {
                     Text("Advanced setup")
                 }
-            } else if (recommendedMode == null && status?.isNotBlank() == true) {
-                Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
