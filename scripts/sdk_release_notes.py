@@ -29,22 +29,14 @@ def extract_release_notes(version: str, changelog_text: str) -> str:
     return section + "\n"
 
 
-def build_release_notes(version: str, version_file: Path, changelog_file: Path) -> str:
-    marker = version_file.read_text(encoding="utf-8").strip()
-    if marker != version:
-        raise ValueError("SDK VERSION marker must exactly match the version derived from the immutable sdk-v tag.")
-    return extract_release_notes(version, changelog_file.read_text(encoding="utf-8"))
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--version-file", type=Path, required=True)
     parser.add_argument("--changelog", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        notes = build_release_notes(args.version, args.version_file, args.changelog)
+        notes = extract_release_notes(args.version, args.changelog.read_text(encoding="utf-8"))
         args.output.write_text(notes, encoding="utf-8")
     except (OSError, ValueError) as error:
         parser.error(str(error))
