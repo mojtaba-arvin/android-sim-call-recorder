@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mojtaba.simcallrecorder.library.ImportedAudioItem
 import com.mojtaba.simcallrecorder.library.ImportedAudioOrigin
+import com.mojtaba.simcallrecorder.sdk.CaptureStrategyOption
 import com.mojtaba.simcallrecorder.sdk.CaptureStrategySnapshot
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingFilter
 import com.mojtaba.simcallrecorder.sdk.SdkRecordingMode
@@ -56,6 +57,125 @@ class RecorderScreensInstrumentedTest {
         composeRule.onAllNodesWithText("SIM 2").assertCountEquals(0)
         composeRule.onAllNodesWithText("Call recording").assertCountEquals(2)
         composeRule.onNodeWithTag("record-list-item-1").assertIsDisplayed()
+    }
+
+    @Test
+    fun automaticSetupShowsOnlySpeakerphoneConsentAndStartsAfterConfirmation() {
+        val consent = mutableStateOf(false)
+        var armCalls = 0
+        val snapshot = CaptureStrategySnapshot(
+            options = listOf(
+                CaptureStrategyOption(
+                    mode = SdkRecordingMode.SPEAKERPHONE_MIC,
+                    displayName = "Speakerphone + MIC",
+                    available = true,
+                    recommended = true,
+                    capability = "MICROPHONE",
+                    reason = "Acoustic capture is available.",
+                ),
+            ),
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = records,
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    captureStrategySnapshot = snapshot,
+                    speakerphoneConsentConfirmed = consent.value,
+                    onSpeakerphoneConsentChanged = { consent.value = it },
+                    onArmAutomaticRecording = { armCalls += 1 },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("automatic-recording-card").assertIsDisplayed()
+        composeRule.onNodeWithText("Recommended method: Speakerphone + microphone").assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "I am authorized to use Speakerphone + MIC acoustic recording and have obtained all required participant consent.",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText(
+            "I am authorized to use privileged Shizuku call-audio capture and have obtained all required participant consent.",
+        ).assertCountEquals(0)
+
+        composeRule.onNodeWithTag("automatic-recording-consent").performClick()
+        composeRule.onNodeWithTag("automatic-recording-enable").performClick()
+        composeRule.runOnIdle {
+            assertTrue(consent.value)
+            assertEquals(1, armCalls)
+        }
+    }
+
+    @Test
+    fun automaticSetupUsesSeparateShizukuConsentAndOffersDisarmWhenArmed() {
+        val shizukuConsent = mutableStateOf(true)
+        var disarmCalls = 0
+        val snapshot = CaptureStrategySnapshot(
+            options = listOf(
+                CaptureStrategyOption(
+                    mode = SdkRecordingMode.PRIVILEGED_CALL_AUDIO,
+                    displayName = "Shizuku VOICE_CALL",
+                    available = true,
+                    recommended = true,
+                    capability = "PRIVILEGED_CALL_AUDIO",
+                    reason = "Privileged capture is available.",
+                ),
+            ),
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = records,
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    captureStrategySnapshot = snapshot,
+                    automaticRecordingArmed = true,
+                    speakerphoneConsentConfirmed = true,
+                    shizukuConsentConfirmed = shizukuConsent.value,
+                    onShizukuConsentChanged = { shizukuConsent.value = it },
+                    onDisarmAutomaticRecording = { disarmCalls += 1 },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Enabled. Automatic monitoring is armed and waits for a supported call.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "I am authorized to use privileged Shizuku call-audio capture and have obtained all required participant consent.",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText(
+            "I am authorized to use Speakerphone + MIC acoustic recording and have obtained all required participant consent.",
+        ).assertCountEquals(0)
+        composeRule.onNodeWithTag("automatic-recording-disable").performClick()
+        composeRule.runOnIdle { assertEquals(1, disarmCalls) }
+    }
+
+    @Test
+    fun automaticSetupOffersPermissionContinuationAndDiagnosticsWhenNoModeIsReady() {
+        var armCalls = 0
+        var diagnosticsCalls = 0
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = records,
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    captureStrategySnapshot = CaptureStrategySnapshot(),
+                    onArmAutomaticRecording = { armCalls += 1 },
+                    onOpenDiagnostics = { diagnosticsCalls += 1 },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(
+            "No automatic capture method is ready yet. Continue setup to check required permissions, or open Diagnostics to inspect device support.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("automatic-recording-enable").performClick()
+        composeRule.onNodeWithTag("automatic-recording-advanced").performClick()
+        composeRule.runOnIdle {
+            assertEquals(1, armCalls)
+            assertEquals(1, diagnosticsCalls)
+        }
     }
 
     @Test
