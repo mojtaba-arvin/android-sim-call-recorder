@@ -1,5 +1,7 @@
 name: Publish Android SDK AAR release
 
+run-name: Publish Android SDK AAR / ${{ inputs.gateway_request_id || github.run_id }}
+
 on:
   workflow_dispatch:
     inputs:
@@ -27,7 +29,7 @@ concurrency:
 jobs:
   build:
     name: Test and assemble SDK AAR
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == format('refs/tags/{0}', inputs.release_tag)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -147,7 +149,7 @@ jobs:
   publish:
     name: Publish SDK AAR
     needs: build
-    if: ${{ inputs.confirm_publish && github.ref == 'refs/heads/main' }}
+    if: ${{ inputs.confirm_publish && (github.ref == 'refs/heads/main' || github.ref == format('refs/tags/{0}', inputs.release_tag)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
