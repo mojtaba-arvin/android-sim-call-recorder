@@ -97,8 +97,16 @@ Read the detailed research and safety constraints:
 - **Recordings:** search, SIM-slot filter, date filter, and newest/oldest sorting.
 - **Imported audio:** explicit Storage Access Framework import for validated PCM WAV files, private offline copies, SHA-256 verification, playback and delete. Imported files are not call recordings; see [local imported-audio library](docs/LOCAL_AUDIO_LIBRARY.md).
 - **Player:** Media3 ExoPlayer with play/pause, seek/progress controls; only completed readable private WAVs are playable.
-- **Settings:** capture strategy candidates, Shizuku status, microphone permission, and local storage quota. Consent-gated automatic best-eligible capture can be armed from Diagnostics; its two-way audio performance remains unverified.
+- **Settings:** capture strategy candidates, Shizuku status, microphone permission, and local storage quota. The default Recordings screen exposes a compact consent-gated automatic-recording setup card; advanced troubleshooting remains in Diagnostics. Two-way audio performance remains unverified.
 - **Diagnostics:** the SIM-state, audio-route, and Shizuku connection panel remains available as a dedicated tab.
+
+## First-run automatic recording setup
+
+1. Open the default **Recordings** screen and find the **Automatic recording** card.
+2. Review the recommended capture method. Shizuku privileged call audio is device-dependent; Speakerphone + microphone is acoustic capture and may miss or distort the other participant.
+3. Confirm the consent acknowledgement for the displayed method. Speakerphone and Shizuku consent are stored separately and are never shared or inferred from one another.
+4. Choose **Enable automatic recording**. The app requests call-state, microphone, and notification permissions only when the existing setup flow needs them. If no capture method is ready, **Continue setup** checks required permissions; **Advanced setup** opens Diagnostics.
+5. The card shows whether monitoring is armed and offers **Disable automatic recording**. Arming waits for a supported call; it does not prove that both participants will be recorded intelligibly.
 
 ## Diagnostics implementation
 
