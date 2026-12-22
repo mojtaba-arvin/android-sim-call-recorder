@@ -9,24 +9,24 @@ import re
 
 
 VERSION_PATTERN = re.compile(
-    r"^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
 )
 
 
 def extract_release_notes(version: str, changelog_text: str) -> str:
     if not isinstance(version, str) or not VERSION_PATTERN.fullmatch(version):
         raise ValueError("SDK release notes require a valid semantic version.")
-    heading = re.compile(r"(?m)^## \\[" + re.escape(version) + r"\\](?:\\s+.*)?$")
+    heading = re.compile(r"(?m)^## \[" + re.escape(version) + r"\](?:\s+.*)?$")
     matches = list(heading.finditer(changelog_text))
     if len(matches) != 1:
         raise ValueError("SDK changelog must contain exactly one heading for the requested version.")
     match = matches[0]
-    following = re.search(r"(?m)^## \\[", changelog_text[match.end():])
+    following = re.search(r"(?m)^## \[", changelog_text[match.end():])
     end = match.end() + following.start() if following else len(changelog_text)
     section = changelog_text[match.start():end].strip()
-    if not re.search(r"(?m)^### (?:Added|Changed|Fixed|Deprecated|Removed|Security|Known limitations)\\b", section):
+    if not re.search(r"(?m)^### (?:Added|Changed|Fixed|Deprecated|Removed|Security|Known limitations)\b", section):
         raise ValueError("SDK changelog section must contain at least one categorized release note.")
-    return section + "\\n"
+    return section + "\n"
 
 
 def build_release_notes(version: str, version_file: Path, changelog_file: Path) -> str:
