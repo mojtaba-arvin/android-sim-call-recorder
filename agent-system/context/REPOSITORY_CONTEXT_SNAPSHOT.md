@@ -1,32 +1,31 @@
-# Live context refresh — 2026-12-22 (pre-onboarding merge; API 24 emulator stabilization)
+# Live context refresh — 2026-12-22 (post-onboarding merge; post-merge contract refresh)
 
-**Captured at:** `2026-12-22T06:11:48.692Z`  
+**Captured at:** `2026-12-22T16:25:18.342Z`  
 **Source branch:** `main`  
-**Source HEAD:** `d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43`  
-**Integrated main HEAD:** `d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43`
+**Source HEAD:** `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`  
+**Integrated main HEAD:** `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`
 
 ## Current authoritative state
 
-- Protected Android `main` is `d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43`. SDK metadata PR #465 is merged; independent SDK version/changelog markers and deterministic Release-note extraction are present. Candidate `sdk-v0.1.0-beta.1` remains intentionally unpublished: no SDK tag or GitHub Release exists.
-- The public standalone Debug/Test APK channel remains live: Release [`app-debug-v0.1.0-beta.3-code.5`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.3-code.5) points to source `047bd31520d196fe08a8890b27957cf7efc1c4df`. It is debug-signed and labelled DEBUG / TEST — NOT FOR PRODUCTION. No Play Store readiness or cellular/two-way compatibility is claimed.
-- Gateway GH-008 source reconciliation is complete. Gateway main is `9e4a318f9fd313793c4927c173eeeedc81198e00`, version 0.2.1. Gateway PR #11966 merged the self-consumer manifest update; `bootstrap-manifest.json` records `INSTALLED_QUALIFIED` with the successful GH-022 attestation SHA-256 `91d95db1d78e0d9801bdbbef77134322e99a59b92902c393600dbb9c9341b64b`. Gateway GH-005 requests #11955–#11957 and #11982–#11983 completed with terminal success and exact-ref 404 read-back; all five superseded Gateway branches were deleted only after their content trees were reconciled with main.
-- Android's consumer config is deliberately still pinned to Gateway v0.2.0 at `3a4c433942f0f35d253efb3114a7ec351d3f075b`; GH-022 #11524 is qualification evidence for that old source, not for v0.2.1. Issue #423 tracks the normal-PR pin update, fresh target-installation qualification, and eventual GH-007 tag / GH-001 workflow dispatch with `confirm_publish=true` / GH-008 Release-and-asset verification. Do not create the SDK tag or publish before those gates.
-- Onboarding PR #463 / issue #460 remains open. PR #463 is draft on `feat/issue-460-simple-automatic-recording-setup-current-main`, head `fb8529c095cec261cceedfcc86803ea524ad93de`. It adds a compact, consent-preserving automatic-recording setup card to the default screen and keeps detailed consent/setup controls available on demand. Test-only commit `fb8529c` disposes the player subtree through Compose state rather than replacing the Activity content view behind the test rule; no app runtime behavior changes in that test fix.
-- Agent System Contracts passed on exact PR head `fb8529c095cec261cceedfcc86803ea524ad93de`. Android CI run #50985518609 passed the SDK/app/lint/AAR/debug-APK job; its API 24 Google APIs emulator lane stalled during instrumented tests after the preceding API 24 lane showed a system_server display-thread crash. The API 24 lane is now switched to the AOSP `default` image because the suite needs platform APIs only; API 26 and 35 retain Google APIs images. Keep API 24/26/35 coverage and require the new exact-head run to pass before merge.
-- The baseline main run #50980736298 passed API 24 and API 26; API 35 exposed a pre-existing Compose test teardown bug in `RecorderScreensInstrumentedTest.playerRefusesToPlayAFileWhoseFinalizedDigestDoesNotMatch`. The current PR fixes the test by removing the player subtree through Compose state and waiting for disposal before deleting the WAV fixture. Do not weaken the assertion or skip API 35.
-- Issues #443 and #458 are closed by merged PR #459. The Android branch inventory contains protected `main` and the active PR #463 branch only. PR #465 is merged; no other Android PR is open.
-- Parent #372 remains open until SDK publication and shared release-architecture acceptance are complete. SDK implementation #373 is complete; publication is gated under #423. Issue #454 is the machine-maintained `bootstrap:state` pending-work index; read it only and never edit it manually. Issue #464 is the post-onboarding source-bound context/capability-status refresh and must be completed after PR #463 merges.
-- Production signing and distribution remain separate owner-controlled actions. No production-signed APK, Play Store release, or Maven publication is claimed.
-- Physical-device cellular/two-way audio evidence remains optional post-completion work. Emulator CI, Shizuku authorization, non-empty WAV, or an available capture strategy do not establish intelligible near-end and far-end cellular audio.
+- Protected Android `main` is `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`. PR [#463](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/463) merged at this SHA and closed Issue [#460](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/460). The default Recordings screen now exposes the compact Automatic recording setup card; method-specific consent remains independent, permissions remain explicitly user-triggered, and advanced setup remains in Diagnostics.
+- PR #463 exact head was `05e55032fe9c012ea88bd9f50d7cbf664d40672a`. Android CI run [#50988100439](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50988100439) passed, including Compose UI emulator tests on API 24, 26 and 35; Agent System Contracts run [#50988100445](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50988100445) passed. The merge commit is signed and has parents `d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43` and the exact PR head.
+- Post-merge Android CI run [#51107418110](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51107418110) was in progress at capture. Post-merge Agent System Contracts run [#51107418371](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51107418371) failed only because the snapshot still pointed to the pre-onboarding base; the validator enumerated the five merged foundation paths from PR #463. This refresh changes only the context snapshot and benchmark source metadata; it does not modify validators, benchmark tasks, rubrics, weights, hard-fail rules or evaluation policy.
+- The standalone public Debug/Test APK channel remains live: Release [`app-debug-v0.1.0-beta.3-code.5`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.3-code.5) points to source `047bd31520d196fe08a8890b27957cf7efc1c4df`; target workflow run [#50813043146](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50813043146) succeeded. It is debug-signed and labelled DEBUG / TEST — NOT FOR PRODUCTION. No Play Store readiness or cellular/two-way compatibility is claimed.
+- The Android consumer remains pinned to Gateway v0.2.0 at `3a4c433942f0f35d253efb3114a7ec351d3f075b`. GH-022 [#11524](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11524) qualifies that exact pin and the target installation permissions; it is not qualification evidence for Gateway v0.2.1. Gateway live main has since advanced to `ae2c2dc23f7056016981f232f52e8bf6d718bd50`, VERSION `0.2.1`; consumer pin upgrade and fresh target-specific GH-022 remain tracked under Issue [#423](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/423).
+- Gateway GH-001 workflow dispatch has exact target run evidence [#50813043146](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50813043146). GH-007 annotated archive-tag creation has exact Gateway request [#11874](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11874) and tag-object read-back; this is archive evidence, not the SDK release tag. The SDK candidate `sdk-v0.1.0-beta.1` remains intentionally unpublished: do not create its tag or publish until the target consumer pin, fresh GH-022 and GH-008 exact publication/read-back gates in #423 are complete.
+- Open Android issues at capture: #372, #373, #423, #454 and #464. Issue #454 is the machine-maintained `bootstrap:state` index; read it only and never edit it manually. Open PRs are Dependabot #466–#471. Their first CI attempts failed because the exact Dependabot author account was not yet authorized by the existing `allow-automation-commits` PR label; that label is now applied to each genuine Dependabot PR and failed jobs have been re-run. Results remain pending.
+- Branch inventory at capture: protected `main`; this issue's branch `chore/issue-464-post-onboarding-context-gateway-status`; and six Dependabot branches corresponding to PRs #466–#471. The #463 head branch is absent after merge because repository merge cleanup deleted it. No unique onboarding work remains on that ref.
+- Parent #372 remains open until SDK publication and shared release-architecture acceptance are complete. SDK implementation #373 is complete; its owner-directed publication is gated under #423. Production signing and distribution remain separate owner-controlled actions.
+- Physical-device cellular/two-way audio evidence remains absent. Emulator, CI, Shizuku authorization, non-empty WAV, or an available capture strategy do not establish intelligible near-end and far-end cellular audio or universal OEM/carrier compatibility.
 
 ## Live work inventory
 
-- Protected Android `main`: `d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43`.
-- Open Android issues: #372, #373, #423, #454, #460, #464. Issue #454 is machine-maintained; never edit it manually.
-- Open Android PR: #463 (Draft), branch `feat/issue-460-simple-automatic-recording-setup-current-main`, head `fb8529c095cec261cceedfcc86803ea524ad93de`. PR #465 is merged; no other Android PR is open.
-- Complete Android branch inventory at capture: protected `main` and the active PR #463 branch only.
-- Gateway main: `9e4a318f9fd313793c4927c173eeeedc81198e00`, version 0.2.1; self-consumer manifest is qualified; PR #11966 merged. GH-005 branch deletion requests #11955–#11957 and #11982–#11983 are complete with exact-ref 404 verification.
-- PR #463 exact-head Agent System Contracts passed. Android CI run #50985518609 passed the main SDK/app job; API 24/26/35 exact-head emulator lanes must all pass on the new AOSP/API24 matrix before merge.
+- Protected Android `main`: `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`.
+- Open Android issues: #372, #373, #423, #454 (machine-maintained), and #464.
+- Open Android PRs: #466, #467, #468, #469, #470 and #471 (Dependabot); all have the existing automation-commit authorization label and their failed CI jobs have been re-run.
+- Active human task branch: `chore/issue-464-post-onboarding-context-gateway-status` from the exact main SHA above. The merged onboarding branch from PR #463 has been removed by repository merge cleanup.
+- Gateway consumer lock remains v0.2.0 at `3a4c433942f0f35d253efb3114a7ec351d3f075b`; the current Gateway v0.2.1 source is not yet qualified for this target installation. Issue #423 owns the normal-PR consumer upgrade, fresh GH-022, and SDK publication sequence.
+- Public Debug/Test APK beta.3 is published and verified; SDK beta.1 remains an unpublished candidate; no production-signed APK or Maven publication is claimed.
 
 ## Capture and device-evidence boundaries
 
@@ -34,6 +33,7 @@
 - Keep device/route compatibility unknown until exact-tuple physical-device evidence satisfies the repository protocol. Do not upload call audio, phone numbers, ICCIDs, subscription IDs, tokens or unnecessary device identifiers.
 
 **Freshness:** This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. More than 30 minutes elapsed since capture is a hard invalidation signal; refresh live state before any later mutation.
+
 ---
 
 # Live context refresh — 2026-12-21 (post PR #438 merge)
