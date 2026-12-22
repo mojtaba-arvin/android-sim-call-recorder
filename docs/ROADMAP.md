@@ -1,6 +1,6 @@
 # Engineering Roadmap
 
-Last reviewed: 2026-12-21
+Last reviewed: 2026-12-22
 
 ## Product outcome
 
@@ -13,7 +13,7 @@ A recording is accepted as successful only when the file is finalized, persisted
 - The local app and provider-neutral `:callrecorder-sdk` are integrated, including the public Capture Provider SPI, SDK-owned provider lifecycle, optional `:callrecorder-sdk-shizuku` artifact, core-only and dual-AAR consumer smoke variants, generated Kotlin ABI enforcement, and a privacy-safe typed public facade.
 - Offline import, verified SAF WAV export, and recoverable WAV lifecycle are integrated.
 - Owner decisions keep physical-device compatibility feedback and production APK signing as optional post-completion actions, not software-development blockers. The deferred benchmark and Remote Vault client remain closed as `not_planned` with explicit reopen triggers.
-- Physical cellular two-way evidence remains zero. No signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
+- Physical cellular two-way evidence remains zero. No production-signed public APK, universal carrier compatibility or real Remote Vault interoperability is claimed.
 - The agent workflow is governed by repository-root `AGENTS.md`; detailed process lessons are in [Engineering Execution Policy](ENGINEERING_EXECUTION_POLICY.md).
 
 ## Android deliverable completion tracks
