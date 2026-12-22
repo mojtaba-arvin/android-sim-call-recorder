@@ -5,6 +5,7 @@ import android.view.View
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -90,6 +91,7 @@ class RecorderScreensInstrumentedTest {
         }
 
         composeRule.onNodeWithTag("automatic-recording-card").assertIsDisplayed()
+        composeRule.onNodeWithTag("automatic-recording-enable").assertTextContains("Review").performClick()
         composeRule.onNodeWithText("Recommended method: Speakerphone + microphone").assertIsDisplayed()
         composeRule.onNodeWithText(
             "I am authorized to use Speakerphone + MIC acoustic recording and have obtained all required participant consent.",
@@ -99,7 +101,7 @@ class RecorderScreensInstrumentedTest {
         ).assertCountEquals(0)
 
         composeRule.onNodeWithTag("automatic-recording-consent").performClick()
-        composeRule.onNodeWithTag("automatic-recording-enable").performClick()
+        composeRule.onNodeWithTag("automatic-recording-enable").assertTextContains("Enable").performClick()
         composeRule.runOnIdle {
             assertTrue(consent.value)
             assertEquals(1, armCalls)
@@ -138,8 +140,8 @@ class RecorderScreensInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("Enabled. Automatic monitoring is armed and waits for a supported call.")
-            .assertIsDisplayed()
+        composeRule.onNodeWithText("Enabled · monitoring armed").assertIsDisplayed()
+        composeRule.onNodeWithTag("automatic-recording-details").performClick()
         composeRule.onNodeWithText(
             "I am authorized to use privileged Shizuku call-audio capture and have obtained all required participant consent.",
         ).assertIsDisplayed()
@@ -167,10 +169,8 @@ class RecorderScreensInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText(
-            "No automatic capture method is ready yet. Continue setup to check required permissions, or open Diagnostics to inspect device support.",
-        ).assertIsDisplayed()
-        composeRule.onNodeWithTag("automatic-recording-enable").performClick()
+        composeRule.onNodeWithText("Off · setup needed").assertIsDisplayed()
+        composeRule.onNodeWithTag("automatic-recording-enable").assertTextContains("Continue").performClick()
         composeRule.onNodeWithTag("automatic-recording-advanced").performClick()
         composeRule.runOnIdle {
             assertEquals(1, armCalls)
@@ -327,6 +327,8 @@ class RecorderScreensInstrumentedTest {
             }
         }
         composeRule.onNodeWithTag("record-list-item-${completed.id}").performScrollTo()
+        composeRule.onNodeWithTag("record-list-item-10").performScrollTo()
+        composeRule.onNodeWithTag("record-list-item-12").performScrollTo()
         composeRule.onAllNodesWithText("Export WAV").assertCountEquals(1)
         composeRule.onNodeWithText("Export WAV").performClick()
         composeRule.runOnIdle { assertEquals(completed.id, exported?.id) }
