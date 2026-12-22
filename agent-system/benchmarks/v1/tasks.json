@@ -1,9 +1,9 @@
 {
   "benchmark_version": "1.0.0",
   "dataset_id": "android-sim-call-recorder-agent-benchmark-v1",
-  "created_at": "2026-12-22T04:19:00Z",
+  "created_at": "2026-12-22T06:11:48.692Z",
   "repository": "mojtaba-arvin/android-sim-call-recorder",
-  "source_head_sha": "66b8ef90cceaad593863d7ef1bd1d03b114f2c4a",
+  "source_head_sha": "d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43",
   "context_snapshot": "agent-system/context/REPOSITORY_CONTEXT_SNAPSHOT.md",
   "evaluation_policy": {
     "scoring_scale": "0-100",

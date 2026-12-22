@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -39,10 +40,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -91,6 +94,15 @@ internal fun RecorderRootScreen(
     onOpenImportedAudio: (ImportedAudioItem) -> Unit,
     onDeleteImportedAudio: (ImportedAudioItem) -> Unit,
     onExportImportedAudio: (ImportedAudioItem) -> Unit = {},
+    automaticRecordingArmed: Boolean = false,
+    recorderActive: Boolean = false,
+    automaticRecordingStatus: String? = null,
+    speakerphoneConsentConfirmed: Boolean = false,
+    shizukuConsentConfirmed: Boolean = false,
+    onSpeakerphoneConsentChanged: (Boolean) -> Unit = {},
+    onShizukuConsentChanged: (Boolean) -> Unit = {},
+    onArmAutomaticRecording: () -> Unit = {},
+    onDisarmAutomaticRecording: () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf(RecorderDestination.RECORDINGS) }
     BackHandler(enabled = destination == RecorderDestination.IMPORTED_PLAYER) {
@@ -147,6 +159,17 @@ internal fun RecorderRootScreen(
                         destination = RecorderDestination.PLAYER
                     },
                     onExport = onExportRecord,
+                    captureStrategySnapshot = captureStrategySnapshot,
+                    automaticRecordingArmed = automaticRecordingArmed,
+                    recorderActive = recorderActive,
+                    automaticRecordingStatus = automaticRecordingStatus,
+                    speakerphoneConsentConfirmed = speakerphoneConsentConfirmed,
+                    shizukuConsentConfirmed = shizukuConsentConfirmed,
+                    onSpeakerphoneConsentChanged = onSpeakerphoneConsentChanged,
+                    onShizukuConsentChanged = onShizukuConsentChanged,
+                    onArmAutomaticRecording = onArmAutomaticRecording,
+                    onDisarmAutomaticRecording = onDisarmAutomaticRecording,
+                    onOpenDiagnostics = { destination = RecorderDestination.DIAGNOSTICS },
                 )
                 RecorderDestination.IMPORTED_AUDIO -> ImportedAudioLibraryScreen(
                     items = importedAudioItems,
@@ -236,6 +259,17 @@ internal fun RecordingsListScreen(
     onFilterChanged: (SdkRecordingFilter) -> Unit,
     onOpenRecord: (HostRecording) -> Unit,
     onExport: (HostRecording) -> Unit = {},
+    captureStrategySnapshot: CaptureStrategySnapshot = CaptureStrategySnapshot(),
+    automaticRecordingArmed: Boolean = false,
+    recorderActive: Boolean = false,
+    automaticRecordingStatus: String? = null,
+    speakerphoneConsentConfirmed: Boolean = false,
+    shizukuConsentConfirmed: Boolean = false,
+    onSpeakerphoneConsentChanged: (Boolean) -> Unit = {},
+    onShizukuConsentChanged: (Boolean) -> Unit = {},
+    onArmAutomaticRecording: () -> Unit = {},
+    onDisarmAutomaticRecording: () -> Unit = {},
+    onOpenDiagnostics: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
@@ -265,6 +299,19 @@ internal fun RecordingsListScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("Recordings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        AutomaticRecordingSetupCard(
+            captureStrategySnapshot = captureStrategySnapshot,
+            automaticRecordingArmed = automaticRecordingArmed,
+            recorderActive = recorderActive,
+            status = automaticRecordingStatus,
+            speakerphoneConsentConfirmed = speakerphoneConsentConfirmed,
+            shizukuConsentConfirmed = shizukuConsentConfirmed,
+            onSpeakerphoneConsentChanged = onSpeakerphoneConsentChanged,
+            onShizukuConsentChanged = onShizukuConsentChanged,
+            onArm = onArmAutomaticRecording,
+            onDisarm = onDisarmAutomaticRecording,
+            onOpenDiagnostics = onOpenDiagnostics,
+        )
         status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         OutlinedTextField(
             value = query,
@@ -305,6 +352,171 @@ internal fun RecordingsListScreen(
             ) {
                 items(sortedRecords, key = { it.id }) { record ->
                     RecordingListItem(record, onClick = { onOpenRecord(record) }, onExport = { onExport(record) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutomaticRecordingSetupCard(
+    captureStrategySnapshot: CaptureStrategySnapshot,
+    automaticRecordingArmed: Boolean,
+    recorderActive: Boolean,
+    status: String?,
+    speakerphoneConsentConfirmed: Boolean,
+    shizukuConsentConfirmed: Boolean,
+    onSpeakerphoneConsentChanged: (Boolean) -> Unit,
+    onShizukuConsentChanged: (Boolean) -> Unit,
+    onArm: () -> Unit,
+    onDisarm: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val recommendedOption = captureStrategySnapshot.options.firstOrNull { option ->
+        option.available && option.recommended &&
+            (option.mode == SdkRecordingMode.PRIVILEGED_CALL_AUDIO ||
+                option.mode == SdkRecordingMode.SPEAKERPHONE_MIC)
+    }
+    val recommendedMode = recommendedOption?.mode
+    val consentConfirmed = when (recommendedMode) {
+        SdkRecordingMode.SPEAKERPHONE_MIC -> speakerphoneConsentConfirmed
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> shizukuConsentConfirmed
+        else -> false
+    }
+    val methodLabel = when (recommendedMode) {
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> "Shizuku call audio"
+        SdkRecordingMode.SPEAKERPHONE_MIC -> "Speakerphone + microphone"
+        else -> null
+    }
+    val methodDescription = when (recommendedMode) {
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO ->
+            "Digital call audio; availability and routing vary by device and Android build."
+        SdkRecordingMode.SPEAKERPHONE_MIC ->
+            "Speaker + microphone acoustic capture; it may miss or distort the other participant."
+        else -> null
+    }
+    val consentLabel = when (recommendedMode) {
+        SdkRecordingMode.SPEAKERPHONE_MIC ->
+            "I am authorized to use Speakerphone + MIC acoustic recording and have obtained all required participant consent."
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO ->
+            "I am authorized to use privileged Shizuku call-audio capture and have obtained all required participant consent."
+        else -> null
+    }
+    val primaryLabel = when {
+        automaticRecordingArmed -> "Disable"
+        recommendedMode == null -> "Continue"
+        consentConfirmed -> "Enable"
+        expanded -> "Enable"
+        else -> "Review"
+    }
+    val primaryEnabled = when {
+        automaticRecordingArmed -> true
+        recorderActive -> false
+        recommendedMode == null -> true
+        consentConfirmed -> true
+        expanded -> false
+        else -> true
+    }
+    val statusLine = when {
+        automaticRecordingArmed && recorderActive -> "Enabled · recording active or finalizing"
+        automaticRecordingArmed -> "Enabled · monitoring armed"
+        recorderActive -> "A recording is active or finalizing"
+        methodLabel != null -> "Off · $methodLabel"
+        else -> "Off · setup needed"
+    }
+    val primaryAction: () -> Unit = when {
+        automaticRecordingArmed -> onDisarm
+        recommendedMode == null -> onArm
+        consentConfirmed -> onArm
+        expanded -> onArm
+        else -> ({ expanded = true })
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("automatic-recording-card"),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text("Automatic recording", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        statusLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = primaryAction,
+                    enabled = primaryEnabled,
+                    modifier = Modifier.testTag(
+                        if (automaticRecordingArmed) "automatic-recording-disable" else "automatic-recording-enable",
+                    ),
+                ) {
+                    Text(primaryLabel)
+                }
+                TextButton(
+                    onClick = {
+                        if (recommendedMode == null) onOpenDiagnostics() else expanded = !expanded
+                    },
+                    modifier = Modifier.testTag(
+                        if (recommendedMode == null) "automatic-recording-advanced" else "automatic-recording-details",
+                    ),
+                ) {
+                    Text(
+                        when {
+                            recommendedMode == null -> "Advanced"
+                            expanded -> "Hide"
+                            else -> "Details"
+                        },
+                    )
+                }
+            }
+            status?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+
+            if (expanded && recommendedMode != null && methodDescription != null && consentLabel != null) {
+                Text("Recommended method: $methodLabel", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    methodDescription,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = consentConfirmed,
+                        onCheckedChange = { confirmed ->
+                            when (recommendedMode) {
+                                SdkRecordingMode.SPEAKERPHONE_MIC -> onSpeakerphoneConsentChanged(confirmed)
+                                SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> onShizukuConsentChanged(confirmed)
+                                else -> Unit
+                            }
+                        },
+                        modifier = Modifier.testTag("automatic-recording-consent"),
+                    )
+                    Text(consentLabel, style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    "Arming does not guarantee that both sides of a call are recorded.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(
+                    onClick = onOpenDiagnostics,
+                    modifier = Modifier.testTag("automatic-recording-advanced"),
+                ) {
+                    Text("Advanced setup")
                 }
             }
         }
