@@ -108,19 +108,19 @@ jobs:
             ]
           }
           EOF
-          python3 scripts/build_sdk_release_manifest.py \\
-            --asset-dir release-assets \\
-            --release-tag "$RELEASE_TAG" \\
-            --version "$VERSION" \\
-            --source-sha "$TAG_COMMIT" \\
-            --workflow-run-id "$GITHUB_RUN_ID" \\
-            --run-attempt "$GITHUB_RUN_ATTEMPT" \\
-            --jdk 21 \\
-            --gradle 9.9.4 \\
-            --agp 9.5.3 \\
-            --kotlin 2.5.0 \\
-            --ksp 2.3.15 \\
-            --compile-sdk 37.2 \\
+          python3 scripts/build_sdk_release_manifest.py \
+            --asset-dir release-assets \
+            --release-tag "$RELEASE_TAG" \
+            --version "$VERSION" \
+            --source-sha "$TAG_COMMIT" \
+            --workflow-run-id "$GITHUB_RUN_ID" \
+            --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --jdk 21 \
+            --gradle 9.9.4 \
+            --agp 9.5.3 \
+            --kotlin 2.5.0 \
+            --ksp 2.3.15 \
+            --compile-sdk 37.2 \
             --build-tools 37.0.0
           (cd release-assets && sha256sum *.aar SDK-ARTIFACTS.json release-manifest.json > SHA256SUMS.txt)
           bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$TAG_COMMIT"
