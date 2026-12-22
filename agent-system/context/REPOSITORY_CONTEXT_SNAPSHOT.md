@@ -1,8 +1,8 @@
 # Live context refresh — 2026-12-22 (post Gateway v0.2.1 qualification; transitional source binding)
 
-Captured at: 2026-12-22T20:27:14.485Z
-Source HEAD: a4d240e575567ce0e98da15524b74024cc1f510e
-Integrated main HEAD: a4d240e575567ce0e98da15524b74024cc1f510e
+Captured at: 2026-12-22T20:28:53.932Z
+**Source HEAD:** `a4d240e575567ce0e98da15524b74024cc1f510e`
+**Integrated main HEAD:** `a4d240e575567ce0e98da15524b74024cc1f510e`
 Source branch: main
 Repository: mojtaba-arvin/android-sim-call-recorder
 Freshness: revalidate after any main merge or after 30 minutes; this is a transitional source binding for the Gateway qualification documentation PR.
@@ -556,7 +556,7 @@ Production signing workflow hardening is based on the implementation commit abov
 
 **Captured at:** `2026-11-30T13:14:00Z`  
 **Source branch:** `chore/issue-80-commit-identity-enforcement-refresh`  
-**Source HEAD:** `48cfc6b5a23cb6fbbae5ff450e9d4cffa79ef6df`
+**Source HEAD:** `a4d240e575567ce0e98da15524b74024cc1f510e`
 
 The context and benchmark are pinned to this branch's completed A3.1 implementation commit. Only the context snapshot and benchmark source pin are changed after the captured source SHA. More than 30 minutes have elapsed since capture invalidates this snapshot; refresh before future mutations.
 
