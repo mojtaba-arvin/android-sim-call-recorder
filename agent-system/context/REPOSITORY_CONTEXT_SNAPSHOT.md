@@ -1,15 +1,15 @@
-# Live context refresh — 2026-12-22 (public debug release and Gateway branch lifecycle)
+# Live context refresh — 2026-12-22 (public debug release and active PR reconciliation)
 
-**Captured at:** `2026-12-22T04:10:00Z`  
+**Captured at:** `2026-12-22T04:11:30Z`  
 **Source branch:** `main`  
 **Source HEAD:** `64171fcb0ceba92abf5f8974eb88ee50be7a80f4`  
 **Integrated main HEAD:** `64171fcb0ceba92abf5f8974eb88ee50be7a80f4`
 
 ## Current authoritative state
 
-- Protected `main` is `64171fcb0ceba92abf5f8974eb88ee50be7a80f4`. No changes from the open documentation PRs are represented as merged.
+- Protected `main` is `64171fcb0ceba92abf5f8974eb88ee50be7a80f4`. No open-PR changes are represented as merged.
 - The standalone public Debug/Test APK channel is live. Release [`app-debug-v0.1.0-beta.3-code.5`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.3-code.5) points to exact source SHA `047bd31520d196fe08a8890b27957cf7efc1c4df`; target workflow run [#50813043146](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50813043146) succeeded. The public Release includes the standalone debug APK, provenance, release manifest, release notes and SHA-256 checksums. The APK is debug-signed and labelled DEBUG / TEST — NOT FOR PRODUCTION; no Play Store readiness or cellular/two-way compatibility is claimed.
-- Issue #443's publication acceptance is satisfied by the verified beta.3 Release. Draft PR #457 reconciles README and roadmap release status. Its exact head is `a14484f5a1ee6368cc10db43d6a13c83919e01d9`; it is not merged.
+- Issue #443's publication acceptance is satisfied by the verified beta.3 Release. PR #459 carries the README/roadmap reconciliation and this required source-bound context refresh; it is Draft and not merged. Earlier PR #457 is closed as superseded; its changes are retained in PR #459.
 - The SDK implementation and release workflow are complete under #373. The first owner-authorized candidate is `sdk-v0.1.0-beta.1`; no SDK tag or GitHub Release exists. The configured Gateway App installation has `actions:write` and `contents:write`, but operation-specific GH-001/GH-007/GH-008 qualification and the exact SDK publication/read-back remain pending under #423. Do not treat the GH-022 permission observation alone as operation qualification.
 - Parent #372 remains open until the SDK release and all shared release-architecture acceptance are complete. Ghif track #375 and common release-manifest integrations #380/#382/#383/#384/#396 are complete. Standalone implementation track #374 is closed.
 - Production signing and distribution remain separate owner-controlled actions; no production-signed APK, Play Store release, or Maven publication is claimed.
@@ -19,10 +19,11 @@
 
 - Protected `main`: `64171fcb0ceba92abf5f8974eb88ee50be7a80f4`.
 - Open product/governance Issues: #372, #373, #423, #443, and #458. Issue #454 is the machine-maintained `bootstrap:state` pending-work index; read it only and never edit it manually.
-- Open PR: #457 (Draft), release documentation reconciliation; exact head `a14484f5a1ee6368cc10db43d6a13c83919e01d9`.
-- Complete branch inventory at capture: `main`; `docs/issue-443-reconcile-debug-release-status` at `a14484f5a1ee6368cc10db43d6a13c83919e01d9` (PR #457); `chore/issue-458-refresh-agent-context-snapshot` at the same SHA (Issue #458); and `fix/issue-445-tag-triggered-debug-release` at `7a919347f45b34723391c903659ee30cd8706f9c`.
+- Open PR: #459 (Draft), release documentation and agent-context reconciliation; branch `chore/issue-458-refresh-agent-context-snapshot`. PR #457 is closed/superseded.
+- Complete branch inventory at capture: `main`; `chore/issue-458-refresh-agent-context-snapshot` (PR #459); `docs/issue-443-reconcile-debug-release-status` (PR #457 closed, cleanup pending); and `fix/issue-445-tag-triggered-debug-release` at `7a919347f45b34723391c903659ee30cd8706f9c`.
 - Former PR #446 and Issue #445 are closed. The full branch commit is preserved by verified annotated tag [`archive/issue-445-tag-triggered-debug-release-7a919347`](https://github.com/mojtaba-arvin/android-sim-call-recorder/tree/archive/issue-445-tag-triggered-debug-release-7a919347), whose peeled target is exactly `7a919347f45b34723391c903659ee30cd8706f9c`. Gateway GH-005 deletion request [#11853](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11853) is admitted/dispatching but has no terminal result yet; the branch still exists and must not be reported deleted until terminal success plus exact-ref 404 read-back.
-- Main Android CI run [#50966628971](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50966628971) is not terminal: SDK/app tests, lint, AAR and debug APK build passed; emulator lanes remain queued/in progress. PR #457 Android CI [#50968725784](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50968725784) is not terminal. Agent System Contracts [#50968725660](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50968725660) failed only at the final foundation-freshness guard because the snapshot source SHA predates foundation changes; its 113 agent-system tests and preceding validators passed. Issue #458 tracks the required snapshot/benchmark refresh; no validator or policy weakening is permitted.
+- The superseded docs branch `docs/issue-443-reconcile-debug-release-status` has no open PR and its full changes are preserved in PR #459; its guarded Gateway GH-005 cleanup has not yet been submitted. Do not report it deleted until Gateway terminal success and exact-ref 404 read-back.
+- Main Android CI run [#50966628971](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50966628971) is not terminal: SDK/app tests, lint, AAR and debug APK build passed; emulator lanes remain queued/in progress. PR #459 Android CI and Agent System Contracts runs are pending on its final head. The earlier Agent System Contracts run [#50968725660](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50968725660) failed only at the final foundation-freshness guard because the snapshot source SHA predates foundation changes; its 113 agent-system tests and preceding validators passed. This refresh uses the exact protected-main base and does not weaken any validator or policy.
 
 **Freshness:** This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
 
