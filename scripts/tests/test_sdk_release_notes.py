@@ -37,12 +37,12 @@ class SDKReleaseNotesTests(unittest.TestCase):
             extract_release_notes("0.1.0-beta.2", CHANGELOG)
 
     def test_rejects_duplicate_version_headings(self):
-        duplicate = CHANGELOG + "\\n## [0.1.0-beta.1] - 2026-12-23\\n\\n### Fixed\\n- Duplicate.\\n"
+        duplicate = CHANGELOG + "\n## [0.1.0-beta.1] - 2026-12-23\n\n### Fixed\n- Duplicate.\n"
         with self.assertRaisesRegex(ValueError, "exactly one heading"):
             extract_release_notes(VERSION, duplicate)
 
     def test_rejects_a_section_without_categorized_notes(self):
-        empty = "# SDK Changelog\\n\\n## [0.1.0-beta.1] - 2026-12-22\\n\\n## [Unreleased]\\n"
+        empty = "# SDK Changelog\n\n## [0.1.0-beta.1] - 2026-12-22\n\n## [Unreleased]\n"
         with self.assertRaisesRegex(ValueError, "categorized release note"):
             extract_release_notes(VERSION, empty)
 
@@ -51,7 +51,7 @@ class SDKReleaseNotesTests(unittest.TestCase):
             root = Path(directory)
             version_file = root / "VERSION"
             changelog_file = root / "CHANGELOG.md"
-            version_file.write_text("0.1.0-beta.2\\n", encoding="utf-8")
+            version_file.write_text("0.1.0-beta.2\n", encoding="utf-8")
             changelog_file.write_text(CHANGELOG, encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "must exactly match"):
                 build_release_notes(VERSION, version_file, changelog_file)
@@ -61,7 +61,7 @@ class SDKReleaseNotesTests(unittest.TestCase):
             root = Path(directory)
             version_file = root / "VERSION"
             changelog_file = root / "CHANGELOG.md"
-            version_file.write_text(VERSION + "\\n", encoding="utf-8")
+            version_file.write_text(VERSION + "\n", encoding="utf-8")
             changelog_file.write_text(CHANGELOG, encoding="utf-8")
             notes = build_release_notes(VERSION, version_file, changelog_file)
             self.assertIn("## [0.1.0-beta.1] - 2026-12-22", notes)
