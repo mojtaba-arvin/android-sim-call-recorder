@@ -54,9 +54,9 @@ class RecorderScreensInstrumentedTest {
         }
         composeRule.onNodeWithText("Recordings").assertIsDisplayed()
         composeRule.onAllNodesWithText("SIM 1").assertCountEquals(0)
+        composeRule.onNodeWithTag("record-list-item-1").performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("SIM 2").assertCountEquals(0)
-        composeRule.onAllNodesWithText("Call recording").assertCountEquals(2)
-        composeRule.onNodeWithTag("record-list-item-1").assertIsDisplayed()
+        composeRule.onNodeWithTag("record-list-item-2").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -326,6 +326,7 @@ class RecorderScreensInstrumentedTest {
                 )
             }
         }
+        composeRule.onNodeWithTag("record-list-item-${completed.id}").performScrollTo()
         composeRule.onAllNodesWithText("Export WAV").assertCountEquals(1)
         composeRule.onNodeWithText("Export WAV").performClick()
         composeRule.runOnIdle { assertEquals(completed.id, exported?.id) }
@@ -352,6 +353,7 @@ class RecorderScreensInstrumentedTest {
                 )
             }
         }
+        composeRule.onNodeWithTag("record-list-item-${recovered.id}").performScrollTo()
         composeRule.onAllNodesWithText("Export WAV").assertCountEquals(1)
         composeRule.onNodeWithText("Export WAV").performClick()
         composeRule.runOnIdle { assertEquals(recovered.id, exported?.id) }
