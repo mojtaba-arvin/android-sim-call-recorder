@@ -1,6 +1,6 @@
 # Live context refresh — 2026-12-22 (post-roadmap merge; final source-bound refresh)
 
-**Captured at:** `2026-12-22T16:55:48.283Z`  
+**Captured at:** `2026-12-22T16:57:01.124Z`  
 **Source branch:** `main`  
 **Source HEAD:** `3fc518093f3d7937299bc509fd3753a687c34c5b`  
 **Integrated main HEAD:** `3fc518093f3d7937299bc509fd3753a687c34c5b`
