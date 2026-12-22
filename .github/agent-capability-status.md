@@ -1,10 +1,10 @@
 # Gateway capability status
 
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-21
 
-## Current GH-022 qualification — 2026-12-21 (reconciled to the consumer lock)
+## Current GH-022 qualification — 2026-12-21
 
-**GATEWAY_INSTANCE_QUALIFIED** for the exact target repository and configured Gateway App installation, using the consumer's currently pinned Gateway v0.2.0 source.
+**GATEWAY_INSTANCE_QUALIFIED** for the exact target repository and configured Gateway App installation.
 
 - Gateway Inbox Issue: [#11524](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11524)
 - Request ID: `android-sim-call-recorder-gh022-release-permissions-20261221-05`
@@ -13,22 +13,18 @@ Last reviewed: 2026-12-22
 - Terminal qualification run: [#50795574764](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/50795574764)
 - Terminal result: `status=ok`, `GATEWAY_INSTANCE_QUALIFIED`
 - Qualification attestation SHA-256: `b21aed3f85727741c246c59c7b49665094752685739ff28f47b40774c7ddeb66`
-- Consumer Gateway pin in `.github/agent-gateway.json` and Skill lock: `mojtaba-arvin/github-agent-gateway@3a4c433942f0f35d253efb3114a7ec351d3f075b`, Skill `0.2.0`.
+- Gateway pin: `mojtaba-arvin/github-agent-gateway@f0449ac02c74de7bf2c195b63e70a8198f842d97`, skill `0.1.0-rc.2`
 - Target: public repository ID `1461659929`.
 - Installation: GitHub App ID `6081322`, installation ID `189590100`, verified.
 - Granted permissions: `actions:write`, `contents:write`, `administration:read`, `issues:read`, `metadata:read`, `pull_requests:read`.
 
-The prior top-level pin reference to Gateway `f0449ac0...` / Skill `0.1.0-rc.2` was stale and is superseded by the exact v0.2.0 consumer lock above. This qualification proves the App installation and permission map for that immutable source only; it is not qualification of the later v0.2.1 Gateway source and is not authorization for publication.
+This supersedes the 2026-12-18 qualification below, which observed only `actions:read`. The current installation now has the Actions write grant required for owner-triggered workflow dispatch. Gateway PR [#11488](https://github.com/mojtaba-arvin/github-agent-gateway/pull/11488) added release publication to the dedicated Release App profile; PR [#11523](https://github.com/mojtaba-arvin/github-agent-gateway/pull/11523) reduced workflow-backed release publication to the minimum `actions:write` + `contents:write` permissions. Both are merged; current Gateway main is `db9331b05f9bc8bb4f7ac50930b9dbe661dba961`.
 
-## Operation-specific evidence and current boundaries
-
-- **GH-001 — workflow dispatch:** exact target workflow run [#50813043146](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50813043146) succeeded for the owner-authorized standalone Debug/Test release workflow.
-- **GH-007 — annotated tag creation:** Gateway request [#11874](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11874) created and independently read back the archive-proof tag and tag-object SHA. This is branch-lifecycle archive evidence only; it is not the SDK publication tag.
-- **GH-008 — SDK publication:** not yet qualified/completed for the Android target. Gateway PR [#11931](https://github.com/mojtaba-arvin/github-agent-gateway/pull/11931) reconciled the v0.2.1 API contract, executor, Skill and capability catalog, but the Android consumer remains pinned to v0.2.0 and requires a reviewed consumer update plus fresh GH-022 before any SDK tag or Release operation.
-- Current Gateway default branch has advanced to `ae2c2dc23f7056016981f232f52e8bf6d718bd50`, VERSION `0.2.1`. That live source is not covered by GH-022 #11524. Issue [#423](https://github.com/mojtaba-arvin/android-sim-call-recorder/issues/423) owns the consumer pin upgrade, fresh qualification and subsequent exact GH-008 publication/read-back sequence.
-- The public standalone Debug/Test APK beta.3 is already published and verified. It is debug-signed and explicitly not for production. No SDK tag/Release, Maven publication, production-signed APK or Play Store release is claimed.
+The qualification proves the App installation and permission map only. It is not authorization for publication; the public debug release still requires the separate explicit owner-triggered Gateway request and exact artifact/read-back verification.
 
 ---
+
+
 Historical qualification snapshot: 2026-12-18
 
 ## Target repository
