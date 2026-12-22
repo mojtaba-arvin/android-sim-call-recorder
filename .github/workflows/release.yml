@@ -184,7 +184,7 @@ jobs:
           python3 scripts/verify_release_tag_identity.py --tag-commit-sha "$TAG_COMMIT" --source-sha "$SOURCE_SHA"
           bash scripts/verify-sdk-release-assets.sh release-assets "$VERSION" "$SOURCE_SHA"
       - name: Publish SDK AAR and checksums to GitHub Releases
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: ${{ inputs.release_tag }}
           tag_name: ${{ inputs.release_tag }}
