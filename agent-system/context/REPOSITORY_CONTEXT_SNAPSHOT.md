@@ -1,6 +1,6 @@
-# Live context refresh — 2026-12-22 (post-merge release state and remaining Android work)
+# Live context refresh — 2026-12-22 (post-merge release state and current CI inventory)
 
-**Captured at:** `2026-12-22T04:18:00Z`  
+**Captured at:** `2026-12-22T04:19:00Z`  
 **Source branch:** `main`  
 **Source HEAD:** `66b8ef90cceaad593863d7ef1bd1d03b114f2c4a`  
 **Integrated main HEAD:** `66b8ef90cceaad593863d7ef1bd1d03b114f2c4a`
@@ -12,7 +12,7 @@
 - Issues #443 and #458 are closed by merged PR #459. The public debug/test release acceptance is complete and the README/roadmap accurately distinguish it from the unpublished SDK AAR and production-signed APK.
 - The SDK implementation and release workflow are complete under #373. The first owner-authorized candidate is `sdk-v0.1.0-beta.1`; no SDK tag or GitHub Release exists. The configured Gateway App installation has `actions:write` and `contents:write`, but operation-specific GH-001/GH-007/GH-008 qualification and exact SDK publication/read-back remain pending under #423. The target is pinned to Gateway v0.2.0 at `3a4c433942f0f35d253efb3114a7ec351d3f075b`; that pinned skill documents GH-008 workflow publication as requiring `administration:write` and a `vVERSION` tag plus a `CHANGELOG.md` heading. The target App has only `administration:read`, and the SDK uses `sdk-v0.1.0-beta.1` with its own workflow/version parser. Do not broaden permissions or bypass the pinned contract; a supported least-privilege SDK release path must be qualified first.
 - Parent #372 remains open until SDK publication and all shared release-architecture acceptance are complete. Ghif track #375 and common release-manifest integrations #380/#382/#383/#384/#396 are complete. Standalone implementation track #374 is closed.
-- New product UX issue #460 captures the known onboarding problem: automatic recording activation is buried in Diagnostics, while the app opens on the Recordings list. Its intended fix is a compact, consent-preserving automatic-recording setup card on the default screen; no implementation branch exists yet.
+- New product UX issue #460 captures the onboarding problem: automatic recording activation is buried in Diagnostics, while the app opens on the Recordings list. Its intended fix is a compact, consent-preserving automatic-recording setup card on the default screen; no implementation branch exists yet.
 - Production signing and distribution remain separate owner-controlled actions; no production-signed APK, Play Store release, or Maven publication is claimed.
 - Physical-device cellular/two-way audio evidence remains optional post-completion work. Emulator CI, Shizuku authorization, non-empty WAV, or an available capture strategy do not establish intelligible near-end and far-end cellular audio.
 
@@ -20,12 +20,12 @@
 
 - Protected `main`: `66b8ef90cceaad593863d7ef1bd1d03b114f2c4a`.
 - Open product/governance Issues: #372, #373, #423, #460 and #461. Issue #454 is the machine-maintained `bootstrap:state` pending-work index; read it only and never edit it manually.
-- Open PRs at capture: none.
-- Complete branch inventory at capture: `main`; `chore/issue-461-post-merge-context-refresh` at `66b8ef90cceaad593863d7ef1bd1d03b114f2c4a` (Issue #461); `docs/issue-443-reconcile-debug-release-status` at `a14484f5a1ee6368cc10db43d6a13c83919e01d9` (closed PR #457, merged content in main); and `fix/issue-445-tag-triggered-debug-release` at `7a919347f45b34723391c903659ee30cd8706f9c` (closed PR #446 and issue #445).
+- Open PR: #462 (Draft), post-merge source-bound context/benchmark refresh; branch `chore/issue-461-post-merge-context-refresh` (head before this inventory refresh: `2ee287b9ac825d12123b9e795309163bfa280dc3`).
+- Complete branch inventory at capture: `main`; `chore/issue-461-post-merge-context-refresh` (PR #462); `docs/issue-443-reconcile-debug-release-status` at `a14484f5a1ee6368cc10db43d6a13c83919e01d9` (closed PR #457, merged content in main); and `fix/issue-445-tag-triggered-debug-release` at `7a919347f45b34723391c903659ee30cd8706f9c` (closed PR #446 and issue #445).
 - The old fix branch commit is preserved by annotated tag [`archive/issue-445-tag-triggered-debug-release-7a919347`](https://github.com/mojtaba-arvin/android-sim-call-recorder/tree/archive/issue-445-tag-triggered-debug-release-7a919347), but Gateway GH-005 rejected it as archive proof because its annotation did not use the exact required ref/commit/disposition markers. Corrected tag-proof request #11874 is being retried; no new archive-proof tag or branch deletion is verified yet. Earlier GH-005 request #11853 failed terminally with `ARCHIVE_TAG_PROOF_INVALID`.
 - The superseded docs branch `docs/issue-443-reconcile-debug-release-status` has no open PR and all its changes are merged in main by PR #459. Gateway GH-005 request #11886 is pending; the branch remains present and must not be reported deleted until terminal success plus exact-ref 404 read-back.
 - The generated pending-work index #454 last refreshed successfully in run [#50970674111](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50970674111), but its current body still records #443 and #445 as orphaned branch claims because their refs remain. Do not edit the issue manually; refresh it through the repository's supported automation after Gateway cleanup.
-- Main Android CI run [#50970201591](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50970201591) is still pending. Post-merge Agent System Contracts run [#50970201614](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50970201614) failed only at the final foundation-freshness guard because the snapshot source SHA predated merged README/roadmap changes; its 113 agent-system tests and preceding validators passed. Issue #461 tracks this exact two-file post-merge refresh; no validator or policy weakening is permitted.
+- Main Android CI run [#50970201591](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50970201591) is still pending. Post-merge Agent System Contracts run [#50970201614](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50970201614) failed only at the final foundation-freshness guard because the snapshot source SHA predated merged README/roadmap changes; its 113 agent-system tests and preceding validators passed. PR #462 is the corrective two-file refresh; no validator or policy weakening is permitted.
 
 **Freshness:** This snapshot expires after 30 minutes or immediately when main SHA, open PRs/issues, branches, workflows or relevant repository state changes. Refresh live state before any later mutation.
 
