@@ -569,7 +569,7 @@ jobs:
           - api-level: 24
             target: default
           - api-level: 26
-            target: ${{ matrix.target }}
+            target: google_apis
           - api-level: 35
             target: google_apis
 
@@ -623,7 +623,7 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: ${{ matrix.api-level }}
-          target: google_apis
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_2
           force-avd-creation: true
