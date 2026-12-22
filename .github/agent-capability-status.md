@@ -4,11 +4,11 @@ Last reviewed: 2026-12-22
 
 ## Current consumer pin and qualification state
 
-**UNQUALIFIED** — the current Android consumer pin and the current live Gateway source do not have a matching GH-022 attestation.
+**UNQUALIFIED — consumer pin updated; exact-source qualification pending.** The consumer config and Skill lock now point to the same immutable Gateway v0.2.1 source. No operation is authorized by the historical GH-022 attestation until a fresh qualification is terminal and read back.
 
-- Consumer config: `.github/agent-gateway.json` pins `mojtaba-arvin/github-agent-gateway@3a4c433942f0f35d253efb3114a7ec351d3f075b`, Gateway Skill `0.2.0`.
-- Consumer Skill lock: `.github/agent-gateway-skill.json` pins the same exact ref and version `0.2.0`.
-- Gateway live default branch at review: `ae2c2dc23f7056016981f232f52e8bf6d718bd50`, VERSION `0.2.1`. It is not the consumer's configured ref and has not been qualified for this target.
+- Consumer config: `.github/agent-gateway.json` pins `mojtaba-arvin/github-agent-gateway@ae2c2dc23f7056016981f232f52e8bf6d718bd50`, Gateway Skill `0.2.1`.
+- Consumer Skill lock: `.github/agent-gateway-skill.json` pins the same exact ref and version `0.2.1`.
+- Gateway `VERSION` and `skills/github-agent-gateway/SKILL.md` were read at that exact immutable commit; `VERSION` is `0.2.1`. The executable registry and capability catalog were also inspected at the same SHA.
 
 ## Historical GH-022 permission evidence — 2026-12-21
 
@@ -28,8 +28,8 @@ This is historical installation/permission evidence only. It does **not** qualif
 - **GH-001 — workflow dispatch:** exact target workflow run [#50813043146](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/50813043146) succeeded for the owner-authorized standalone Debug/Test release workflow.
 - **GH-007 — annotated archive tag:** Gateway request [#11874](https://github.com/mojtaba-arvin/github-agent-gateway/issues/11874) created and independently read back the archive-proof tag and tag-object SHA. This is branch-lifecycle evidence only, not the SDK publication tag.
 - **GH-005 — branch deletion:** historical attestation #11524 recorded `contents:write`, `administration:read`, `pull_requests:read`, `issues:read`, and `actions:write` (which includes read). This is permission evidence for the old `f0449...` source only; it is not current-pin qualification. Each future deletion still requires exact-source qualification, request-specific lifecycle evidence and exact-ref read-back. The PR #463 branch disappeared automatically after merge; no GH-005 deletion is claimed for it.
-- **GH-020 — guarded PR branch update:** current Gateway main v0.2.1's executable contract requests `pull_requests:write`, `contents:write`, and `workflows:write`; the permission reference explains the workflow scope for PR diffs containing workflow files, while the catalog lists the base PR/contents grants. The historical GH-022 attestation contains only `pull_requests:read`; it does not authorize GH-020. Do not use GH-020 until a fresh exact-source GH-022 confirms the required installation grants and the target consumer Skill/catalog are aligned. No direct branch-ref mutation is attempted; stale Dependabot PR branch #466 remains pending a qualified Gateway update or a separately tracked fresh-branch replacement; PR #467 has since rebased to the current main base.
-- **GH-008 — SDK publication:** not qualified/completed for this Android target. No SDK tag or GitHub Release is created. The consumer pin, fresh GH-022, owner authorization and exact artifact/tag/read-back gates tracked under #423 must all complete first.
+- **GH-020 — guarded PR branch update:** Gateway v0.2.1 requires `pull_requests:write`, `contents:write`, and `workflows:write`. The historical GH-022 attestation has only `pull_requests:read` and does not authorize this operation. Independently, the target commit-identity validator allows `github-actions[bot]` and `dependabot[bot]`, not `mojtaba-repository-automation[bot]`; do not use GH-020 until a target-owned, explicitly approved identity-contract change is implemented and validated. No direct branch-ref mutation is attempted. PR #466 is 44 commits behind current main; PRs #467–#471 are 30 commits behind. Their branch refresh remains pending a compatible authorized route; PR #467 was rebased to an earlier main SHA but is no longer current.
+- **GH-008 — SDK publication:** not qualified/completed for this Android target. The current v0.2.1 `publish_from_workflow` path requires `actions:write` and `contents:write`; no `administration:write` is required. No SDK tag or GitHub Release is created. Fresh GH-022 for the exact v0.2.1 pin, operation-specific qualification, owner authorization and exact artifact/tag/read-back gates tracked under #423 must all complete first.
 - The public standalone Debug/Test APK beta.3 is already published and verified. It is debug-signed and explicitly not for production. No SDK tag/Release, Maven publication, production-signed APK or Play Store release is claimed.
 
 ---
