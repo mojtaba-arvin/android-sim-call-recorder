@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -371,6 +372,7 @@ private fun AutomaticRecordingSetupCard(
     onDisarm: () -> Unit,
     onOpenDiagnostics: () -> Unit,
 ) {
+    var expanded by remember { mutableStateOf(false) }
     val recommendedOption = captureStrategySnapshot.options.firstOrNull { option ->
         option.available && option.recommended &&
             (option.mode == SdkRecordingMode.PRIVILEGED_CALL_AUDIO ||
@@ -389,9 +391,9 @@ private fun AutomaticRecordingSetupCard(
     }
     val methodDescription = when (recommendedMode) {
         SdkRecordingMode.PRIVILEGED_CALL_AUDIO ->
-            "Uses privileged digital call audio when supported. Availability and audio routing vary by device and Android build."
+            "Digital call audio; availability and routing vary by device and Android build."
         SdkRecordingMode.SPEAKERPHONE_MIC ->
-            "Uses the speaker and microphone. This is acoustic capture and may miss or distort the other participant."
+            "Speaker + microphone acoustic capture; it may miss or distort the other participant."
         else -> null
     }
     val consentLabel = when (recommendedMode) {
@@ -401,28 +403,94 @@ private fun AutomaticRecordingSetupCard(
             "I am authorized to use privileged Shizuku call-audio capture and have obtained all required participant consent."
         else -> null
     }
+    val primaryLabel = when {
+        automaticRecordingArmed -> "Disable"
+        recommendedMode == null -> "Continue"
+        consentConfirmed -> "Enable"
+        expanded -> "Enable"
+        else -> "Review"
+    }
+    val primaryEnabled = when {
+        automaticRecordingArmed -> true
+        recorderActive -> false
+        recommendedMode == null -> true
+        consentConfirmed -> true
+        expanded -> false
+        else -> true
+    }
+    val statusLine = when {
+        automaticRecordingArmed && recorderActive -> "Enabled · recording active or finalizing"
+        automaticRecordingArmed -> "Enabled · monitoring armed"
+        recorderActive -> "A recording is active or finalizing"
+        methodLabel != null -> "Off · $methodLabel"
+        else -> "Off · setup needed"
+    }
+    val primaryAction: () -> Unit = when {
+        automaticRecordingArmed -> onDisarm
+        recommendedMode == null -> onArm
+        consentConfirmed -> onArm
+        expanded -> onArm
+        else -> ({ expanded = true })
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth().testTag("automatic-recording-card"),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("Automatic recording", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(
-                when {
-                    automaticRecordingArmed ->
-                        "Enabled. Automatic monitoring is armed and waits for a supported call."
-                    recorderActive ->
-                        "A recording is already active. Stop it before enabling automatic monitoring."
-                    else -> "Off. Choose Enable to set up automatic monitoring for supported calls."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (methodLabel != null && methodDescription != null && consentLabel != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text("Automatic recording", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        statusLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Button(
+                    onClick = primaryAction,
+                    enabled = primaryEnabled,
+                    modifier = Modifier.testTag(
+                        if (automaticRecordingArmed) "automatic-recording-disable" else "automatic-recording-enable",
+                    ),
+                ) {
+                    Text(primaryLabel)
+                }
+                TextButton(
+                    onClick = {
+                        if (recommendedMode == null) onOpenDiagnostics() else expanded = !expanded
+                    },
+                    modifier = Modifier.testTag(
+                        if (recommendedMode == null) "automatic-recording-advanced" else "automatic-recording-details",
+                    ),
+                ) {
+                    Text(
+                        when {
+                            recommendedMode == null -> "Advanced"
+                            expanded -> "Hide"
+                            else -> "Details"
+                        },
+                    )
+                }
+            }
+
+            if (expanded && recommendedMode != null && methodDescription != null && consentLabel != null) {
                 Text("Recommended method: $methodLabel", style = MaterialTheme.typography.titleSmall)
-                Text(methodDescription, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    methodDescription,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
                         checked = consentConfirmed,
@@ -437,43 +505,19 @@ private fun AutomaticRecordingSetupCard(
                     )
                     Text(consentLabel, style = MaterialTheme.typography.bodySmall)
                 }
-            } else if (!automaticRecordingArmed) {
                 Text(
-                    "No automatic capture method is ready yet. Continue setup to check required permissions, or open Diagnostics to inspect device support.",
+                    "Arming does not guarantee that both sides of a call are recorded.",
                     style = MaterialTheme.typography.bodySmall,
                 )
-            }
-            status?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (automaticRecordingArmed) {
-                    Button(
-                        onClick = onDisarm,
-                        modifier = Modifier.testTag("automatic-recording-disable"),
-                    ) {
-                        Text("Disable automatic recording")
-                    }
-                } else {
-                    Button(
-                        onClick = onArm,
-                        enabled = !recorderActive && (recommendedMode == null || consentConfirmed),
-                        modifier = Modifier.testTag("automatic-recording-enable"),
-                    ) {
-                        Text(if (recommendedMode == null) "Continue setup" else "Enable automatic recording")
-                    }
-                }
                 TextButton(
                     onClick = onOpenDiagnostics,
                     modifier = Modifier.testTag("automatic-recording-advanced"),
                 ) {
                     Text("Advanced setup")
                 }
+            } else if (recommendedMode == null && status?.isNotBlank() == true) {
+                Text(status, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(
-                "Arming does not guarantee that both sides of a call are recorded.",
-                style = MaterialTheme.typography.bodySmall,
-            )
         }
     }
 }
