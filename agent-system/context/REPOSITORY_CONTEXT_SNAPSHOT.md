@@ -1,31 +1,32 @@
-# Live context refresh — 2026-12-22 (post Gateway v0.2.1 qualification; transitional source binding)
+# Live context refresh — 2026-12-22 (post PR #479 merge; final source-bound refresh)
 
-Captured at: 2026-12-22T20:28:53.932Z
-**Source HEAD:** `a4d240e575567ce0e98da15524b74024cc1f510e`
-**Integrated main HEAD:** `a4d240e575567ce0e98da15524b74024cc1f510e`
+Captured at: 2026-12-22T20:35:21.814Z
+**Source HEAD:** `65937431e09a80701d149af2c0a31d6aff6646b1`
+**Integrated main HEAD:** `65937431e09a80701d149af2c0a31d6aff6646b1`
 Source branch: main
 Repository: mojtaba-arvin/android-sim-call-recorder
-Freshness: revalidate after any main merge or after 30 minutes; this is a transitional source binding for the Gateway qualification documentation PR.
+Freshness: captured against protected main; revalidate after any main merge or after 30 minutes.
 
 ## Current authoritative state
 
-- Protected `main` is at exact SHA `a4d240e575567ce0e98da15524b74024cc1f510e`. PR #476 merged the Android consumer Gateway config and Skill lock to v0.2.1 at immutable source `ae2c2dc23f7056016981f232f52e8bf6d718bd50`.
-- Fresh exact-source GH-022 qualification succeeded for the two required operation sets: Gateway #12468 / run #51155163753 (GH-005) and Gateway #12471 / run #51156367689 (GH-008). The attestation digests and separate permission subsets are recorded in `.github/agent-capability-status.md`.
-- Both stale issue-linked branches were deleted through Gateway GH-005: Gateway #12495 / run #51158848850 retired the completed issue-464 branch; Gateway #12501 / run #51159170100 retired the superseded issue-423 pin branch. Both operations used expected-SHA preconditions and exact-ref HTTP 404 read-back. Only obsolete capability-status text was discarded; the pin/lock and roadmap outcomes remain preserved on main.
-- The current branch `docs/issue-423-gateway-qualification-status-clean` carries the capability-status and roadmap reconciliation, plus this transitional snapshot/benchmark binding. Issue #477 owns the final source-bound refresh after this PR merges.
-- The first public SDK candidate `sdk-v0.1.0-beta.1` is owner-authorized in #373. No SDK tag or GitHub Release exists. Publication will use the one-request Gateway GH-008 `rest.releases.publish_from_workflow` route against the final reviewed main SHA and verify the workflow artifact, release assets, checksums and immutable tag read-back.
+- Protected `main` is at exact SHA `65937431e09a80701d149af2c0a31d6aff6646b1`. PR #479 merged by squash auto-merge and brought the Gateway qualification/capability-status and roadmap reconciliation into main.
+- The Android consumer config and Skill lock remain pinned to Gateway v0.2.1 at immutable source `ae2c2dc23f7056016981f232f52e8bf6d718bd50`.
+- Exact-source GH-022 qualifications completed: Gateway #12468 qualifies the GH-005 permission subset; Gateway #12471 qualifies the GH-008 SDK publication subset. Their separate attestation digests and permission sets are recorded in `.github/agent-capability-status.md`.
+- Gateway GH-005 branch retirements completed with exact-ref HTTP 404 read-back: #12495 (superseded issue-464 branch), #12501 (superseded issue-423 pin branch), and #12549 (malformed temporary docs branch, with its unique roadmap content preserved in merged PR #479). No obsolete issue-specific branch remains.
+- PR #479 exact-head Agent System Contracts run #51162073648 and Android CI run #51162144624 succeeded. Post-merge Android CI run #51162749398 succeeded. Post-merge Agent System Contracts run #51162749592 failed because the snapshot still referenced the pre-PR-479 source SHA `a4d240e575567ce0e98da15524b74024cc1f510e`; this final refresh rebinds it to the current main SHA.
+- The owner-authorized first public SDK candidate remains `sdk-v0.1.0-beta.1` (authorization in #373). No SDK tag or GitHub Release exists yet. Publication will use the one-request Gateway GH-008 `rest.releases.publish_from_workflow` route after this final context refresh and will verify the workflow artifact, release assets, checksums and immutable tag read-back.
 - The standalone public Debug/Test APK beta.3 is published and verified. It is debug-signed and explicitly not for production. No SDK Maven publication, production-signed APK or Play Store release is claimed.
 - The provider-neutral SDK, standalone host app and Ghif profile-driven build implementation are complete. Emulator CI does not establish physical-device two-way cellular audio; that remains a separate evidence gate under #3. Production signing/distribution remains owner-controlled under #38.
 - Issue #454 is a machine-maintained `bootstrap:state` index; do not edit it manually.
 
 ## Live work inventory
 
-- Open Issues: #372 (release parent), #373 (owner-authorized SDK publication), #423 (Gateway consumer/qualification and release orchestration), #454 (machine-maintained index), and #477 (final post-merge context refresh). Issue #464 is closed after PRs #472/#474/#475 and its obsolete branch retirement; issue #473 is closed.
-- Open PRs: Dependabot #466–#471. PR #471 is rebased to base `a4d240e575567ce0e98da15524b74024cc1f510e` and its title was shortened to `chore(deps): bump KSP to 2.3.16`; Android CI run #51156176545 has passed title validation, SDK/app tests, lint, AAR and debug APK, while emulator API 24/26/35 jobs are still running/queued. PRs #467/#468 have successful failed-job reruns after transient emulator timeouts, but their bases are stale. PRs #466/#469/#470 also remain on older bases; native `@dependabot rebase` requests were posted to all six. No Dependabot PR is merged or auto-merged; repository policy requires explicit owner authorization to merge another contributor's PR.
-- Branch inventory after Gateway cleanup: protected `main` at `a4d240e575567ce0e98da15524b74024cc1f510e`; six active Dependabot branches; and `docs/issue-423-gateway-qualification-status-clean` for the current documentation PR. The superseded issue-423 and issue-464 branches are absent.
+- Open Issues: #372 (release parent), #373 (owner-authorized SDK publication), #423 (Gateway consumer/qualification and release orchestration), #454 (machine-maintained index), and #477 (this final context refresh). Issue #464 is closed.
+- Open PRs: Dependabot #466–#471 only. All six currently target older main SHAs after main advanced to `65937431e09a80701d149af2c0a31d6aff6646b1`; fresh `@dependabot rebase` requests were posted to all six. PRs #467/#468 have successful emulator-timeout reruns on their older heads; PRs #466/#469/#470 had successful prior CI on older bases; PR #471's previous Android CI run remains queued. Revalidate each PR after Dependabot rebases.
+- Branch inventory at capture: protected `main` at `65937431e09a80701d149af2c0a31d6aff6646b1`, six Dependabot branches, and `chore/issue-477-final-source-bound-context` for this PR. No stale issue-linked branches remain. The merged PR #479 branch was automatically deleted; Gateway verified deletion of the obsolete refs above.
 - Dependabot branch heads at capture: `dependabot/github_actions/actions/github-script-9.0.0` = `b45cedd2d071d0ed0d831aeb90203e5cdb214d14`; `dependabot/github_actions/actions/setup-python-7.1.0` = `28813a8bcb349b4d3273f6a6bed150cd7d39773d`; `dependabot/github_actions/gradle/actions/setup-gradle-6.5.0` = `da9e457ae3f57d36a5dc97df52db8df0acc61d11`; `dependabot/github_actions/softprops/action-gh-release-3.0.6` = `019374ba27188366f93509042db5ae85616649fc`; `dependabot/gradle/androidx-89f48550c9` = `b75c2da1f4b7c18b89afbc043dca24d70f0dffbf`; `dependabot/gradle/kotlin-tooling-7ff9383c1c` = `faa1e1972ab7a64e64a69015ce471d7c7bf08a67`.
-- GH-022 permission subsets are qualified only for the exact v0.2.1 source: GH-005 requires the #12468 subset; GH-008 requires the #12471 subset. GH-020 direct branch update remains disallowed by the target identity contract and lacks a separate exact permission qualification; use native Dependabot rebase instead.
-- The current docs PR updates the capability-status and roadmap statements to reflect the new qualifications. After it merges, the source-bound snapshot must be refreshed again to the resulting exact main SHA in #477; do not treat this transitional capture as the final post-merge snapshot.
+- GH-022 permission subsets are qualified only for the exact v0.2.1 source: GH-005 via #12468 and GH-008 via #12471. GH-020 direct branch update remains disallowed by the target identity/permission contract; use native Dependabot rebase instead. No Dependabot PR is merged or auto-merged.
+- The source-bound snapshot and benchmark are the only files changed by this PR. After merge, only these two allowed paths will differ from source SHA `65937431e09a80701d149af2c0a31d6aff6646b1`; the post-merge Agent System Contracts workflow is also available for explicit dispatch on `main`.
 
 ## Capture and device-evidence boundaries
 
