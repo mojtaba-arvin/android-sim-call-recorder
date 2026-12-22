@@ -103,9 +103,9 @@ Read the detailed research and safety constraints:
 ## First-run automatic recording setup
 
 1. Open the default **Recordings** screen and find the **Automatic recording** card.
-2. Review the recommended capture method. Shizuku privileged call audio is device-dependent; Speakerphone + microphone is acoustic capture and may miss or distort the other participant.
-3. Confirm the consent acknowledgement for the displayed method. Speakerphone and Shizuku consent are stored separately and are never shared or inferred from one another.
-4. Choose **Enable automatic recording**. The app requests call-state, microphone, and notification permissions only when the existing setup flow needs them. If no capture method is ready, **Continue setup** checks required permissions; **Advanced setup** opens Diagnostics.
+2. The card shows the recommended method and current status. Tap **Review** or **Details** to expand the method explanation and its limitations. Shizuku privileged call audio is device-dependent; Speakerphone + microphone is acoustic capture and may miss or distort the other participant.
+3. Confirm the exact consent acknowledgement for the displayed method. Speakerphone and Shizuku consent are stored separately and are never shared or inferred from one another.
+4. Choose **Enable**. The app requests call-state, microphone, and notification permissions only after that explicit action and only when the existing setup flow needs them. If no capture method is ready, **Continue** checks required permissions; **Advanced** opens Diagnostics.
 5. The card shows whether monitoring is armed and offers **Disable automatic recording**. Arming waits for a supported call; it does not prove that both participants will be recorded intelligibly.
 
 ## Diagnostics implementation
