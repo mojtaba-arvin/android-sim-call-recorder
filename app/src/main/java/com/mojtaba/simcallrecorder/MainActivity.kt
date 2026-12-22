@@ -332,6 +332,24 @@ class MainActivity : ComponentActivity() {
                         settings = recorderSettings,
                         selectedRecord = selectedRecord,
                         captureStrategySnapshot = captureStrategySnapshot,
+                        automaticRecordingArmed = automaticRecordingArmed,
+                        recorderActive = recordingServiceState == SdkRecordingServiceState.RECORDING ||
+                            recordingServiceState == SdkRecordingServiceState.FINALIZING,
+                        automaticRecordingStatus = recorderCaptureStatus,
+                        speakerphoneConsentConfirmed = speakerphoneConsentConfirmed,
+                        shizukuConsentConfirmed = shizukuConsentConfirmed,
+                        onSpeakerphoneConsentChanged = { confirmed ->
+                            speakerphoneConsentConfirmed = confirmed
+                            secureRecordingStateStore.setConsent(SdkRecordingMode.SPEAKERPHONE_MIC, confirmed)
+                            if (!confirmed && consentProtectedCaptureActive()) stopForConsentWithdrawal()
+                        },
+                        onShizukuConsentChanged = { confirmed ->
+                            shizukuConsentConfirmed = confirmed
+                            secureRecordingStateStore.setConsent(SdkRecordingMode.PRIVILEGED_CALL_AUDIO, confirmed)
+                            if (!confirmed && consentProtectedCaptureActive()) stopForConsentWithdrawal()
+                        },
+                        onArmAutomaticRecording = ::requestArmAutomaticRecording,
+                        onDisarmAutomaticRecording = ::disarmAutomaticRecording,
                         importedAudioItems = importedAudioItems,
                         selectedImportedAudio = selectedImportedAudio,
                         selectedImportedAudioFile = selectedImportedAudioFile,
