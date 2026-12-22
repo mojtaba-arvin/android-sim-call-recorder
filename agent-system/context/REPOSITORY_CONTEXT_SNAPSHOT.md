@@ -1,6 +1,6 @@
 # Live context refresh — 2026-12-22 (post-roadmap merge; final source-bound refresh)
 
-**Captured at:** `2026-12-22T16:59:06.926Z`  
+**Captured at:** `2026-12-22T17:00:17.530Z`  
 **Source branch:** `main`  
 **Source HEAD:** `3fc518093f3d7937299bc509fd3753a687c34c5b`  
 **Integrated main HEAD:** `3fc518093f3d7937299bc509fd3753a687c34c5b`
@@ -21,7 +21,7 @@
 - Dependabot PRs #466–#471 remain open. The missing `allow-automation-commits` authorization label caused their initial commit-identity checks to fail; the label is now present and failed jobs were re-run. Their exact branch heads are #466 `019374ba...`, #467 `28813a8b...`, #468 `b45cedd2...`, #469 `da9e457a...`, #470 `b75c2da1...`, #471 `bbd9402f...`. All six are now behind current main: #466 is 35 commits behind / 1 ahead; #467–#471 are 21 behind / 1 ahead. #467 was rebased to the earlier main `8618...` but is now stale after #472/#474. Do not merge until branch freshness is resolved through qualified Gateway GH-020 or a separately tracked fresh-branch replacement, exact-head CI passes, and no review threads remain. The historical GH-022 permission map has only `pull_requests:read`; it does not authorize GH-020.
 - Open Android issues: #372, #373, #423, #454 (machine-maintained), #464 and #473. Open PRs are Dependabot #466–#471 and final snapshot refresh PR #475.
 - Branch inventory: protected `main` at `3fc518093f3d7937299bc509fd3753a687c34c5b`; final refresh branch `docs/issue-473-capability-roadmap-status` at capture head `3f65e023f80806fc29f4f8d9a0aac1a50f575051` (based on `3fc518093f3d7937299bc509fd3753a687c34c5b`); superseded staged branch `docs/issue-464-capability-roadmap-status` at `e09821b17d820c1d1293d368f4498dd347c95fc6`; six Dependabot branches listed above. Branches for #463, #472 and #474 were automatically deleted after merge.
-- Issue #454 is a machine-maintained `bootstrap:state` index. Its last generated view predates the #473 branch and current PR state; allow its workflow to refresh it. Never edit it manually.
+- Issue #454 is a machine-maintained `bootstrap:state` index, regenerated at `2026-12-22T16:59:00Z`. It now lists #464 and #473 with one matched branch each, links PR #475 to #473, and reports no unlinked branches. Never edit it manually; let its workflow refresh after later branch/PR changes.
 - Parent #372 remains open until SDK publication and shared release-architecture acceptance are complete. SDK implementation #373 is complete; owner-directed publication is gated under #423. Production signing and distribution remain separate owner-controlled actions.
 - Physical-device cellular/two-way audio evidence remains absent. Emulator, CI, Shizuku authorization, non-empty WAV, or an available capture strategy do not establish intelligible near-end and far-end cellular audio or universal OEM/carrier compatibility.
 
