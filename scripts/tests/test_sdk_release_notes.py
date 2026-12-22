@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-import tempfile
 import unittest
 
-from scripts.sdk_release_notes import build_release_notes, extract_release_notes
+from scripts.sdk_release_notes import extract_release_notes
 
 
 VERSION = "0.1.0-beta.1"
@@ -46,26 +45,9 @@ class SDKReleaseNotesTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "categorized release note"):
             extract_release_notes(VERSION, empty)
 
-    def test_version_marker_must_match_tag_version(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            version_file = root / "VERSION"
-            changelog_file = root / "CHANGELOG.md"
-            version_file.write_text("0.1.0-beta.2\n", encoding="utf-8")
-            changelog_file.write_text(CHANGELOG, encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "must exactly match"):
-                build_release_notes(VERSION, version_file, changelog_file)
-
-    def test_build_returns_notes_only_when_marker_and_changelog_match(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            version_file = root / "VERSION"
-            changelog_file = root / "CHANGELOG.md"
-            version_file.write_text(VERSION + "\n", encoding="utf-8")
-            changelog_file.write_text(CHANGELOG, encoding="utf-8")
-            notes = build_release_notes(VERSION, version_file, changelog_file)
-            self.assertIn("## [0.1.0-beta.1] - 2026-12-22", notes)
-            self.assertNotIn("[Unreleased]", notes)
+    def test_rejects_invalid_semver_input(self):
+        with self.assertRaisesRegex(ValueError, "valid semantic version"):
+            extract_release_notes("sdk-v0.1.0-beta.1", CHANGELOG)
 
 
 class SDKReleaseWorkflowIntegrationTests(unittest.TestCase):
@@ -73,10 +55,10 @@ class SDKReleaseWorkflowIntegrationTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         workflow = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
         self.assertIn("scripts/sdk_release_notes.py", workflow)
-        self.assertIn("callrecorder-sdk/VERSION", workflow)
         self.assertIn("callrecorder-sdk/CHANGELOG.md", workflow)
         self.assertIn("body_path: release-notes.md", workflow)
         self.assertNotIn("generate_release_notes: true", workflow)
+        self.assertNotIn("--version-file", workflow)
         self.assertIn("inputs.confirm_publish", workflow)
 
 
