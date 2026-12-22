@@ -563,9 +563,15 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        # API 24 is the declared software floor; API 26 covers Android 8 and API 35
-        # covers the current Android 15 behavior. API 37 remains in Robolectric only.
-        api-level: [24, 26, 35]
+        # API 24 is the declared software floor and uses the lean AOSP image; the suite
+        # needs platform APIs only. API 26/35 retain Google APIs images for their lanes.
+        include:
+          - api-level: 24
+            target: default
+          - api-level: 26
+            target: ${{ matrix.target }}
+          - api-level: 35
+            target: google_apis
 
     steps:
       - name: Check out source
