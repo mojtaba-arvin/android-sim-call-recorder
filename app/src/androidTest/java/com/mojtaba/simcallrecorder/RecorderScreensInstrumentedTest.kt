@@ -327,8 +327,6 @@ class RecorderScreensInstrumentedTest {
             }
         }
         composeRule.onNodeWithTag("record-list-item-${completed.id}").performScrollTo()
-        composeRule.onNodeWithTag("record-list-item-10").performScrollTo()
-        composeRule.onNodeWithTag("record-list-item-12").performScrollTo()
         composeRule.onAllNodesWithText("Export WAV").assertCountEquals(1)
         composeRule.onNodeWithText("Export WAV").performClick()
         composeRule.runOnIdle { assertEquals(completed.id, exported?.id) }
