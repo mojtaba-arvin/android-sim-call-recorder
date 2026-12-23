@@ -129,6 +129,7 @@ enum class SdkRecordingServiceState {
     MONITORING_ARMED,
     FINALIZING,
     CANCELLING,
+    /** Terminal permission/start failure; retained after service teardown until the next start. */
     ERROR,
     UNKNOWN,
 }

@@ -24,6 +24,8 @@ import com.mojtaba.simcallrecorder.domain.repository.RecorderSettingsRepository
 import com.mojtaba.simcallrecorder.recording.PrivilegedAudioRecorderClient
 import com.mojtaba.simcallrecorder.sdk.CaptureCapability
 import com.mojtaba.simcallrecorder.sdk.CaptureProviderRegistry
+import com.mojtaba.simcallrecorder.sdk.SdkRecordingServiceState
+import com.mojtaba.simcallrecorder.sdk.toSdkRecordingServiceState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -915,7 +917,10 @@ internal class CallRecordingForegroundService : Service() {
         automaticMonitorJob?.cancel()
         automaticPolicy.disarm()
         setAutomaticMonitoringArmed(false)
-        _serviceStatus.value = "Service stopped"
+        // Keep terminal failures observable even when Android immediately destroys a failed service.
+        if (_serviceStatus.value.toSdkRecordingServiceState() != SdkRecordingServiceState.ERROR) {
+            _serviceStatus.value = "Service stopped"
+        }
         watchCaptureStatusJob?.cancel()
         watchCallEndJob?.cancel()
         val mode = activeMode
