@@ -113,13 +113,13 @@ The profile-driven build helper accepts `identityDevice=true` only with both pub
 ### Post-completion optional — Owner-controlled publication and distribution
 
 1. The standalone debug/test channel may publish a clearly labelled debug-signed APK after exact-source CI, immutable version/tag checks, artifact provenance, manifest and checksum verification, and explicit owner authorization. The first public release is `0.1.0-beta.3` / versionCode 5; see [the immutable Release](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.3-code.5).
-2. SDK AAR publication is a separate owner-triggered action. Explicit authorization for `sdk-v0.1.0-beta.1` is recorded in #373, and exact-source Gateway v0.2.1 GH-022 qualification for GH-008 is complete. No SDK Release is claimed until the final reviewed source, Core/optional-Shizuku artifact verification, Gateway publication and read-back complete.
+2. SDK AAR publication is a separate owner-triggered action. Explicit authorization for `sdk-v0.1.0-beta.1` is recorded in #373, and exact-source Gateway v0.2.1 GH-022 qualification for GH-008 is complete. The first public prerelease [`sdk-v0.1.0-beta.1`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/sdk-v0.1.0-beta.1) was published on 2026-12-22 after Core/optional-Shizuku artifact verification, Gateway workflow execution, and exact Release/checksum read-back. Subsequent SDK publications remain separately owner-authorized and use the exact-source Gateway workflow.
 3. Production APK signing and distribution remain separate owner-controlled actions requiring the protected signing Environment, secrets and independently verified certificate fingerprint. A public debug/test APK is not production-signed, Play Store-ready, or evidence of cellular/two-way compatibility.
 4. Validate installation, upgrade/downgrade policy, data preservation, uninstall behavior, and artifact checksum on an owner-selected device when the owner elects to perform that optional acceptance.
 5. Document SDK integration, public API stability, permissions, lifecycle ownership, and supported Android floor.
 6. Keep PRs Draft until software acceptance and exact-head CI are complete; merge through the required protected-branch process. Owner publication approval remains separate.
 
-**Exit criteria:** no public SDK release or production-signed APK is required for software-development completion. The separately authorized public debug/test APK channel is already published; any future publication follows the product-specific owner approval, artifact-verification, and truthful-claims controls above.
+**Exit criteria:** the owner-authorized SDK AAR prerelease beta.1 and standalone debug/test APK beta.3 are published under separate versioned channels. No production-signed APK or Play Store distribution is required for software-development completion. Any subsequent publication follows the product-specific owner approval, artifact-verification, and truthful-claims controls above.
 
 ### P5 — Optional remote sync (deferred)
 

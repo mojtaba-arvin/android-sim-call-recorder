@@ -1,6 +1,6 @@
 # SDK API and versioning policy
 
-**Status:** policy defined; no SDK release has been published yet.
+**Status:** policy defined; the first public SDK prerelease [`sdk-v0.1.0-beta.1`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/sdk-v0.1.0-beta.1) was published on 2026-12-22. No Maven repository or coordinates are published.
 
 ## Public API boundary
 
