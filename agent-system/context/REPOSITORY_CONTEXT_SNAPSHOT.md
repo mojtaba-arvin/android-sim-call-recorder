@@ -1,3 +1,33 @@
+# Live context refresh — 2026-12-23 (post standalone debug UX merge)
+
+Captured at: `2026-12-23T12:19:14Z`
+**Source HEAD:** `88fdf89ab435c17f9df407f340e7da3b914f50c7`
+**Integrated main HEAD:** `88fdf89ab435c17f9df407f340e7da3b914f50c7`
+Source branch: `main`
+Repository: `mojtaba-arvin/android-sim-call-recorder`
+Freshness: captured against protected main immediately after PR #491 merged; revalidate after any main merge, relevant PR/issue/branch/workflow state change, or after 30 minutes.
+
+## Current authoritative state
+
+- PR [#491](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/491), "feat(debug-ux): simplify standalone recorder experience", merged into protected `main` at exact SHA `88fdf89ab435c17f9df407f340e7da3b914f50c7`. It closes Issue #490, now closed.
+- The merged change limits the simple home experience to the standalone debug build: one Automatic recording switch, a newest-first recordings list, Play/Delete actions, confirmation before deletion, and advanced tools under More. Existing consent acknowledgements, permission gates, Shizuku checks, integrity-gated playback, foreground-service behavior and non-debug navigation remain intact.
+- Exact PR-head Agent System Contracts run [#51320531697](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51320531697) and Android CI run [#51320531638](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51320531638) both passed on `c9bd67b9521b77ee0241f4d562589ce689374d46`. Android CI passed SDK/app tests, lint, AAR build, and Compose UI tests on emulator API 24, 26 and 35. The Android 16 Shell call-audio permission probe was skipped, not passed.
+- Post-merge Agent System Contracts run [#51330512684](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51330512684) failed only at the source-bound foundation freshness gate: it reported changes to `README.md`, `app/src/androidTest/java/com/mojtaba/simcallrecorder/RecorderScreensInstrumentedTest.kt`, `app/src/main/java/com/mojtaba/simcallrecorder/MainActivity.kt`, `app/src/main/java/com/mojtaba/simcallrecorder/ui/RecorderScreens.kt`, and `docs/DEBUG_APP_UX.md` since the previous snapshot source SHA. This follow-up refreshes only the approved context and benchmark provenance files; it must not weaken the validator.
+- Post-merge Android CI run [#51330512798](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51330512798) was in progress at capture. Its SDK/app tests, lint, AAR and debug APK job had started; do not report this run as passed until a completed successful result is observed.
+- The public standalone Debug/Test APK Release is still the previously published beta.3 artifact; it does not contain PR #491's UX change. The new merged code has produced CI artifacts, but a new public Release asset has not yet been published.
+- The UX PR's successful emulator tests establish software/UI behavior only. Physical-device near-end/far-end cellular intelligibility and OEM/carrier/two-way compatibility remain unverified. No such claim is authorized.
+- The merged UX change does not alter capture selection, Shizuku privilege checks, participant-consent requirements, foreground-service notification, app-private storage, process-death behavior or physical-device compatibility claims.
+
+## Current task state
+
+- Issue #492 owns this snapshot/benchmark provenance refresh. It changes no benchmark tasks, rubrics, weights, hard-fail conditions, or evaluation policy.
+- Issue #490 is closed by merged PR #491.
+- PR #491 branch `feat/issue-490-simplify-debug-ux` is absent after merge.
+- Keep production signing and public APK publication as separate release gates; emulator CI artifacts alone are not a public release.
+- Capture privacy boundary: do not upload call audio, phone numbers, ICCIDs, subscription IDs, tokens, pairing secrets or unnecessary device identifiers.
+
+---
+
 # Live context refresh — 2026-12-23 (post SDK publication documentation merge)
 
 Captured at: `2026-12-23T09:35:14.411Z`
