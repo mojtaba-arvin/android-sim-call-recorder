@@ -84,7 +84,10 @@ class SimCallRecorderSdk @Inject internal constructor(
     suspend fun startCapture(providerId: String, request: CaptureRequest): CaptureSession =
         providerRegistry.start(providerId, request)
 
-    /** Typed state only; notification text and exception/provider strings remain internal. */
+    /**
+     * Typed state only; notification text and exception/provider strings remain internal.
+     * Terminal ERROR is retained after service teardown until a subsequent service start.
+     */
     val recordingStatus: StateFlow<SdkRecordingServiceState> = CallRecordingForegroundService.serviceStatus
         .map { it.toSdkRecordingServiceState() }
         .stateIn(scope, SharingStarted.Eagerly, SdkRecordingServiceState.IDLE)

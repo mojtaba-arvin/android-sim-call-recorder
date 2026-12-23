@@ -87,6 +87,10 @@ class SdkPublicModelsTest {
             "Automatic recording not armed · notification permission is required.".toSdkRecordingServiceState(),
         )
         assertEquals(
+            SdkRecordingServiceState.ERROR,
+            "Recording service could not start · notification permission denied.".toSdkRecordingServiceState(),
+        )
+        assertEquals(
             SdkRecordingServiceState.RECORDING,
             "Recording active".toSdkRecordingServiceState(),
         )

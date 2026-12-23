@@ -177,6 +177,8 @@ For public API compatibility and release-tag semantics, see [SDK API and version
 
 For call-associated capture, collect `observeCallEvents()` and pass the event's opaque handle while it is still OFFHOOK. SIM-slot indexes are never accepted by the public facade. Manual acoustic microphone capture may omit a call handle; privileged call-audio modes reject a missing or expired handle. The SDK exposes only typed `SdkRecordingServiceState` values; notification text and raw service diagnostics remain private.
 
+A terminal `SdkRecordingServiceState.ERROR` caused by permission denial or foreground-service startup failure remains observable after the service self-stops. The state is replaced by the next service start, so hosts can collect `recordingStatus` immediately after dispatching a start intent without losing a fast failure.
+
 ## External consumer smoke test
 
 The `:sdk-consumer-smoke` application is a separate host-app module that consumes the generated Release AAR through a file dependency; it does not use `project(":callrecorder-sdk")` or import implementation packages. It compiles Hilt injection of `SimCallRecorderSdk`, SDK-owned StateFlow/Flow streams, permission helpers, typed recording modes/status/audio sources, opaque recording handles, verified stream access, and service-intent factories without importing legacy domain recording models. Android CI builds the AAR first and then assembles this consumer app.
