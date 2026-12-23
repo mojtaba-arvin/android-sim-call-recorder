@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -30,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,14 +108,28 @@ internal fun RecorderRootScreen(
     onShizukuConsentChanged: (Boolean) -> Unit = {},
     onArmAutomaticRecording: () -> Unit = {},
     onDisarmAutomaticRecording: () -> Unit = {},
+    simpleDebugExperience: Boolean = false,
 ) {
     var destination by remember { mutableStateOf(RecorderDestination.RECORDINGS) }
     BackHandler(enabled = destination == RecorderDestination.IMPORTED_PLAYER) {
         destination = RecorderDestination.IMPORTED_AUDIO
     }
+    BackHandler(enabled = simpleDebugExperience && destination in setOf(RecorderDestination.DIAGNOSTICS, RecorderDestination.SETTINGS, RecorderDestination.GHIF_ACCOUNT, RecorderDestination.IMPORTED_AUDIO)) {
+        destination = RecorderDestination.RECORDINGS
+    }
+    BackHandler(enabled = simpleDebugExperience && destination == RecorderDestination.PLAYER) {
+        destination = RecorderDestination.RECORDINGS
+    }
     Scaffold(
+        topBar = {
+            if (simpleDebugExperience && destination != RecorderDestination.RECORDINGS && destination != RecorderDestination.PLAYER && destination != RecorderDestination.IMPORTED_PLAYER) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { destination = RecorderDestination.RECORDINGS }) { Text("← Back") }
+                }
+            }
+        },
         bottomBar = {
-            if (destination != RecorderDestination.PLAYER && destination != RecorderDestination.IMPORTED_PLAYER) {
+            if (!simpleDebugExperience && destination != RecorderDestination.PLAYER && destination != RecorderDestination.IMPORTED_PLAYER) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = destination == RecorderDestination.RECORDINGS,
@@ -170,6 +189,10 @@ internal fun RecorderRootScreen(
                     onArmAutomaticRecording = onArmAutomaticRecording,
                     onDisarmAutomaticRecording = onDisarmAutomaticRecording,
                     onOpenDiagnostics = { destination = RecorderDestination.DIAGNOSTICS },
+                    onOpenSettings = { destination = RecorderDestination.SETTINGS },
+                    onOpenImportedAudio = { destination = RecorderDestination.IMPORTED_AUDIO },
+                    onDeleteRecord = onDeleteRecord,
+                    simpleDebugExperience = simpleDebugExperience,
                 )
                 RecorderDestination.IMPORTED_AUDIO -> ImportedAudioLibraryScreen(
                     items = importedAudioItems,
@@ -240,6 +263,8 @@ internal fun RecorderRootScreen(
                             onBack = { destination = RecorderDestination.RECORDINGS },
                             onExport = { onExportRecord(record) },
                             exportStatus = importedAudioStatus,
+                            showExport = !simpleDebugExperience,
+                            simpleDebugExperience = simpleDebugExperience,
                             onDelete = {
                                 onDeleteRecord(record)
                                 destination = RecorderDestination.RECORDINGS
@@ -270,10 +295,16 @@ internal fun RecordingsListScreen(
     onArmAutomaticRecording: () -> Unit = {},
     onDisarmAutomaticRecording: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
+    simpleDebugExperience: Boolean = false,
+    onDeleteRecord: (HostRecording) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenImportedAudio: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
     var oldestFirst by remember { mutableStateOf(false) }
+    var toolsExpanded by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<HostRecording?>(null) }
 
     fun updateFilter(newQuery: String = query, newDate: String = dateText) {
         val parsedDate = runCatching { LocalDate.parse(newDate, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
@@ -292,6 +323,73 @@ internal fun RecordingsListScreen(
         records.sortedBy { it.startedAtEpochMillis }
     } else {
         records.sortedByDescending { it.startedAtEpochMillis }
+    }
+
+    if (simpleDebugExperience) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Recordings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Box {
+                    TextButton(onClick = { toolsExpanded = true }, modifier = Modifier.testTag("debug-tools-menu")) { Text("More") }
+                    DropdownMenu(expanded = toolsExpanded, onDismissRequest = { toolsExpanded = false }) {
+                        DropdownMenuItem(text = { Text("Diagnostics") }, onClick = { toolsExpanded = false; onOpenDiagnostics() })
+                        DropdownMenuItem(text = { Text("Settings") }, onClick = { toolsExpanded = false; onOpenSettings() })
+                        DropdownMenuItem(text = { Text("Imported audio") }, onClick = { toolsExpanded = false; onOpenImportedAudio() })
+                    }
+                }
+            }
+            AutomaticRecordingSetupCard(
+                captureStrategySnapshot = captureStrategySnapshot,
+                automaticRecordingArmed = automaticRecordingArmed,
+                recorderActive = recorderActive,
+                status = automaticRecordingStatus,
+                speakerphoneConsentConfirmed = speakerphoneConsentConfirmed,
+                shizukuConsentConfirmed = shizukuConsentConfirmed,
+                onSpeakerphoneConsentChanged = onSpeakerphoneConsentChanged,
+                onShizukuConsentChanged = onShizukuConsentChanged,
+                onArm = onArmAutomaticRecording,
+                onDisarm = onDisarmAutomaticRecording,
+                onOpenDiagnostics = onOpenDiagnostics,
+                simpleDebugExperience = true,
+            )
+            Text("Your recordings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            if (records.isEmpty()) {
+                Column(Modifier.fillMaxWidth().weight(1f).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("No recordings yet", style = MaterialTheme.typography.titleMedium)
+                    Text("When a supported call is recorded, it will appear here.", style = MaterialTheme.typography.bodyMedium)
+                }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxWidth().weight(1f).testTag("recordings-list"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(records.sortedByDescending { it.startedAtEpochMillis }, key = { it.id }) { record ->
+                        SimpleRecordingListItem(record, onPlay = { onOpenRecord(record) }, onDelete = { pendingDelete = record })
+                    }
+                }
+            }
+        }
+        pendingDelete?.let { record ->
+            AlertDialog(
+                onDismissRequest = { pendingDelete = null },
+                title = { Text("Delete recording?") },
+                text = { Text("This recording will be permanently deleted from this device.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = { pendingDelete = null; onDeleteRecord(record) },
+                        modifier = Modifier.testTag("confirm-record-delete"),
+                    ) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingDelete = null }, modifier = Modifier.testTag("cancel-record-delete")) { Text("Cancel") }
+                },
+            )
+        }
+        return
     }
 
     Column(
@@ -371,7 +469,24 @@ private fun AutomaticRecordingSetupCard(
     onArm: () -> Unit,
     onDisarm: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    simpleDebugExperience: Boolean = false,
 ) {
+    if (simpleDebugExperience) {
+        SimpleAutomaticRecordingCard(
+            captureStrategySnapshot = captureStrategySnapshot,
+            automaticRecordingArmed = automaticRecordingArmed,
+            recorderActive = recorderActive,
+            status = status,
+            speakerphoneConsentConfirmed = speakerphoneConsentConfirmed,
+            shizukuConsentConfirmed = shizukuConsentConfirmed,
+            onSpeakerphoneConsentChanged = onSpeakerphoneConsentChanged,
+            onShizukuConsentChanged = onShizukuConsentChanged,
+            onArm = onArm,
+            onDisarm = onDisarm,
+            onOpenDiagnostics = onOpenDiagnostics,
+        )
+        return
+    }
     var expanded by remember { mutableStateOf(false) }
     val recommendedOption = captureStrategySnapshot.options.firstOrNull { option ->
         option.available && option.recommended &&
@@ -523,6 +638,126 @@ private fun AutomaticRecordingSetupCard(
     }
 }
 
+
+@Composable
+private fun SimpleAutomaticRecordingCard(
+    captureStrategySnapshot: CaptureStrategySnapshot,
+    automaticRecordingArmed: Boolean,
+    recorderActive: Boolean,
+    status: String?,
+    speakerphoneConsentConfirmed: Boolean,
+    shizukuConsentConfirmed: Boolean,
+    onSpeakerphoneConsentChanged: (Boolean) -> Unit,
+    onShizukuConsentChanged: (Boolean) -> Unit,
+    onArm: () -> Unit,
+    onDisarm: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+) {
+    val recommendedMode = captureStrategySnapshot.options.firstOrNull { option ->
+        option.available && option.recommended &&
+            (option.mode == SdkRecordingMode.PRIVILEGED_CALL_AUDIO || option.mode == SdkRecordingMode.SPEAKERPHONE_MIC)
+    }?.mode
+    val consentConfirmed = when (recommendedMode) {
+        SdkRecordingMode.SPEAKERPHONE_MIC -> speakerphoneConsentConfirmed
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> shizukuConsentConfirmed
+        else -> false
+    }
+    val consentLabel = when (recommendedMode) {
+        SdkRecordingMode.SPEAKERPHONE_MIC -> "I am authorized to use Speakerphone + MIC acoustic recording and have obtained all required participant consent."
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> "I am authorized to use privileged Shizuku call-audio capture and have obtained all required participant consent."
+        else -> null
+    }
+    val methodLabel = when (recommendedMode) {
+        SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> "Shizuku call audio"
+        SdkRecordingMode.SPEAKERPHONE_MIC -> "Speakerphone + microphone"
+        else -> null
+    }
+    val statusLine = when {
+        recorderActive -> "Recording in progress"
+        automaticRecordingArmed -> "On · waiting for a call"
+        recommendedMode == null -> "Needs setup"
+        else -> "Off"
+    }
+    val statusNeedsAttention = status?.let {
+        val normalized = it.lowercase(Locale.ROOT)
+        listOf("error", "denied", "required", "failed", "unavailable", "interrupted").any { marker -> normalized.contains(marker) }
+    } == true
+    Card(modifier = Modifier.fillMaxWidth().testTag("automatic-recording-card")) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Automatic recording", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(statusLine, style = MaterialTheme.typography.bodyMedium)
+                }
+                Switch(
+                    checked = automaticRecordingArmed,
+                    onCheckedChange = { enabled -> if (enabled) onArm() else onDisarm() },
+                    enabled = if (automaticRecordingArmed) true else !recorderActive && (recommendedMode == null || consentConfirmed),
+                    modifier = Modifier.testTag("automatic-recording-switch"),
+                )
+            }
+            if (methodLabel != null) Text("Method: " + methodLabel, style = MaterialTheme.typography.bodySmall)
+            if (!automaticRecordingArmed && consentLabel != null && !consentConfirmed) {
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Checkbox(
+                        checked = false,
+                        onCheckedChange = { confirmed ->
+                            when (recommendedMode) {
+                                SdkRecordingMode.SPEAKERPHONE_MIC -> onSpeakerphoneConsentChanged(confirmed)
+                                SdkRecordingMode.PRIVILEGED_CALL_AUDIO -> onShizukuConsentChanged(confirmed)
+                                else -> Unit
+                            }
+                        },
+                        modifier = Modifier.testTag("automatic-recording-consent"),
+                    )
+                    Text(consentLabel, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (recommendedMode == SdkRecordingMode.SPEAKERPHONE_MIC) {
+                Text("Speakerphone capture is acoustic and may miss or distort the other participant.", style = MaterialTheme.typography.bodySmall)
+            } else if (recommendedMode == SdkRecordingMode.PRIVILEGED_CALL_AUDIO) {
+                Text("Call-audio access depends on Shizuku and device support; two-way audio is not guaranteed.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (recommendedMode == null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Enable to check the required permissions and device setup.", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = onOpenDiagnostics, modifier = Modifier.testTag("automatic-recording-advanced")) { Text("Fix") }
+                }
+            }
+            if (statusNeedsAttention) {
+                Text(status.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SimpleRecordingListItem(record: HostRecording, onPlay: () -> Unit, onDelete: () -> Unit) {
+    val playable = record.status == "COMPLETED" || (record.status == "RECOVERED" && !record.fileSha256.isNullOrBlank())
+    val deletable = record.status !in setOf("RECORDING", "FINALIZING")
+    Card(modifier = Modifier.fillMaxWidth().testTag("record-list-item-" + record.id)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Call recording", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(formatRecordDate(record.startedAtEpochMillis) + " · " + formatDuration(record.durationMillis ?: 0L), style = MaterialTheme.typography.bodySmall)
+            if (!playable) {
+                Text(
+                    if (record.status == "RECORDING" || record.status == "FINALIZING") "Recording in progress" else "This recording is unavailable",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = onPlay, enabled = playable, modifier = Modifier.testTag("simple-record-play-" + record.id)) { Text("Play") }
+                TextButton(onClick = onDelete, enabled = deletable, modifier = Modifier.testTag("simple-record-delete-" + record.id)) { Text("Delete") }
+            }
+        }
+    }
+}
+
 @Composable
 private fun RecordingListItem(record: HostRecording, onClick: () -> Unit, onExport: () -> Unit) {
     Card(
@@ -567,6 +802,8 @@ internal fun RecordingPlayerScreen(
     onDelete: () -> Unit,
     onExport: () -> Unit = {},
     exportStatus: String? = null,
+    showExport: Boolean = true,
+    simpleDebugExperience: Boolean = false,
 ) {
     val file = remember(record.filePath) { File(record.filePath) }
     val unavailable = record.status !in setOf("COMPLETED", "RECOVERED") ||
@@ -574,9 +811,9 @@ internal fun RecordingPlayerScreen(
         (record.status == "RECOVERED" && record.fileSha256.isNullOrBlank())
 
     if (unavailable) {
-        RecordingUnavailableContent(record, onBack, onDelete)
+        RecordingUnavailableContent(record, onBack, onDelete, simpleDebugExperience)
     } else {
-        RecordingIntegrityGate(record, file, onBack, onDelete, onExport, exportStatus)
+        RecordingIntegrityGate(record, file, onBack, onDelete, onExport, exportStatus, showExport, simpleDebugExperience)
     }
 }
 
@@ -591,6 +828,7 @@ private fun RecordingUnavailableContent(
     record: HostRecording,
     onBack: () -> Unit,
     onDelete: () -> Unit,
+    simpleDebugExperience: Boolean = false,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -632,10 +870,12 @@ private fun RecordingUnavailableContent(
         }
         RecordingQualityDetails(record)
         Button(onClick = onBack) { Text("Back") }
-        OutlinedButton(
-            onClick = onDelete,
-            enabled = record.status != "RECORDING",
-        ) { Text("Remove record") }
+        if (!simpleDebugExperience) {
+            OutlinedButton(
+                onClick = onDelete,
+                enabled = record.status != "RECORDING",
+            ) { Text("Remove record") }
+        }
     }
 }
 
@@ -648,6 +888,8 @@ private fun RecordingIntegrityGate(
     onDelete: () -> Unit,
     onExport: () -> Unit,
     exportStatus: String?,
+    showExport: Boolean,
+    simpleDebugExperience: Boolean,
 ) {
     val expectedSha256 = record.fileSha256
     var integrityState by remember(file.absolutePath, expectedSha256) {
@@ -678,6 +920,8 @@ private fun RecordingIntegrityGate(
             onDelete = onDelete,
             onExport = onExport,
             exportStatus = exportStatus,
+            showExport = showExport,
+            simpleDebugExperience = simpleDebugExperience,
         )
     }
 }
@@ -725,6 +969,8 @@ private fun RecordingPlayerContent(
     onDelete: () -> Unit,
     onExport: () -> Unit,
     exportStatus: String?,
+    showExport: Boolean,
+    simpleDebugExperience: Boolean,
 ) {
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
@@ -781,24 +1027,30 @@ private fun RecordingPlayerContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TextButton(onClick = onBack) { Text("← Back to recordings") }
-        Text("Recording details", style = MaterialTheme.typography.headlineMedium)
-        Text(file.name, style = MaterialTheme.typography.titleMedium)
-        Text(
-            (if (record.recordingMode == "EXTERNAL_PROVIDER") "External provider" else "Call recording") +
-                " · ${formatRecordDate(record.startedAtEpochMillis)}",
-        )
-        Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
-        Text("Duration: ${formatDuration(record.durationMillis ?: 0L)}")
-        if (record.status == "RECOVERED") {
+        if (simpleDebugExperience) {
+            Text("Call recording", style = MaterialTheme.typography.headlineMedium)
+            Text(formatRecordDate(record.startedAtEpochMillis))
+            Text(formatDuration(record.durationMillis ?: 0L))
+        } else {
+            Text("Recording details", style = MaterialTheme.typography.headlineMedium)
+            Text(file.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                (if (record.recordingMode == "EXTERNAL_PROVIDER") "External provider" else "Call recording") +
+                    " · ${formatRecordDate(record.startedAtEpochMillis)}",
+            )
+            Text("${record.recordingMode} · ${record.audioSource} · ${record.channelCount} channel(s)")
+            Text("Duration: ${formatDuration(record.durationMillis ?: 0L)}")
+        }
+        if (!simpleDebugExperience && record.status == "RECOVERED") {
             Text(
                 "Recovered after interruption · WAV integrity verified",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        if (record.isSilent == true) Text("Digital silence detected", color = MaterialTheme.colorScheme.error)
-        RecordingQualityDetails(record)
-        if (record.captureProfile != null || record.captureDiagnostics != null || record.fallbackReason != null) {
+        if (!simpleDebugExperience && record.isSilent == true) Text("Digital silence detected", color = MaterialTheme.colorScheme.error)
+        if (!simpleDebugExperience) RecordingQualityDetails(record)
+        if (!simpleDebugExperience && (record.captureProfile != null || record.captureDiagnostics != null || record.fallbackReason != null)) {
             HorizontalDivider()
             Text("Capture evidence", style = MaterialTheme.typography.titleLarge)
             record.captureProfile?.let {
@@ -821,8 +1073,10 @@ private fun RecordingPlayerContent(
         }
         HorizontalDivider()
         Text("Playback", style = MaterialTheme.typography.titleLarge)
-        exportStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        OutlinedButton(onClick = onExport) { Text("Export WAV") }
+        if (showExport) {
+            exportStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            OutlinedButton(onClick = onExport) { Text("Export WAV") }
+        }
         Button(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
             Text(if (playing) "Pause" else "Play")
         }
@@ -835,7 +1089,7 @@ private fun RecordingPlayerContent(
         )
         Text("${formatDuration(position.toLong())} / ${formatDuration(duration.toLong())}")
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        OutlinedButton(onClick = onDelete) { Text("Delete recording") }
+        if (!simpleDebugExperience) OutlinedButton(onClick = onDelete) { Text("Delete recording") }
     }
 }
 

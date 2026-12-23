@@ -3,10 +3,13 @@ package com.mojtaba.simcallrecorder
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -174,6 +177,182 @@ class RecorderScreensInstrumentedTest {
         composeRule.runOnIdle {
             assertEquals(1, armCalls)
             assertEquals(1, diagnosticsCalls)
+        }
+    }
+
+
+    @Test
+    fun standaloneDebugScreenUsesOneSwitchAndHidesAdvancedFilters() {
+        val armed = mutableStateOf(false)
+        var armCalls = 0
+        var disarmCalls = 0
+        val snapshot = CaptureStrategySnapshot(
+            options = listOf(
+                CaptureStrategyOption(
+                    mode = SdkRecordingMode.SPEAKERPHONE_MIC,
+                    displayName = "Speakerphone + MIC",
+                    available = true,
+                    recommended = true,
+                    capability = "MICROPHONE",
+                    reason = "Acoustic capture is available.",
+                ),
+            ),
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = records,
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    captureStrategySnapshot = snapshot,
+                    automaticRecordingArmed = armed.value,
+                    speakerphoneConsentConfirmed = true,
+                    onArmAutomaticRecording = { armCalls += 1; armed.value = true },
+                    onDisarmAutomaticRecording = { disarmCalls += 1; armed.value = false },
+                    simpleDebugExperience = true,
+                )
+            }
+        }
+        composeRule.onNodeWithText("Recordings").assertIsDisplayed()
+        composeRule.onNodeWithText("Your recordings").assertIsDisplayed()
+        composeRule.onNodeWithTag("debug-tools-menu").assertIsDisplayed()
+        composeRule.onAllNodesWithTag("recordings-search").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("recordings-date-filter").assertCountEquals(0)
+        composeRule.onAllNodesWithTag("recordings-sort").assertCountEquals(0)
+        composeRule.onNodeWithTag("automatic-recording-switch").performClick()
+        composeRule.runOnIdle { assertTrue(armed.value); assertEquals(1, armCalls) }
+        composeRule.onNodeWithTag("automatic-recording-switch").performClick()
+        composeRule.runOnIdle { assertTrue(!armed.value); assertEquals(1, disarmCalls) }
+    }
+
+    @Test
+    fun standaloneDebugSwitchRequiresTheSelectedMethodsConsent() {
+        val consent = mutableStateOf(false)
+        var armCalls = 0
+        val snapshot = CaptureStrategySnapshot(
+            options = listOf(
+                CaptureStrategyOption(
+                    mode = SdkRecordingMode.SPEAKERPHONE_MIC,
+                    displayName = "Speakerphone + MIC",
+                    available = true,
+                    recommended = true,
+                    capability = "MICROPHONE",
+                    reason = "Acoustic capture is available.",
+                ),
+            ),
+        )
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = emptyList(),
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    captureStrategySnapshot = snapshot,
+                    speakerphoneConsentConfirmed = consent.value,
+                    onSpeakerphoneConsentChanged = { consent.value = it },
+                    onArmAutomaticRecording = { armCalls += 1 },
+                    simpleDebugExperience = true,
+                )
+            }
+        }
+        composeRule.onNodeWithText(
+            "I am authorized to use Speakerphone + MIC acoustic recording and have obtained all required participant consent.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("automatic-recording-switch").assertIsNotEnabled()
+        composeRule.onNodeWithTag("automatic-recording-consent").performClick()
+        composeRule.onNodeWithTag("automatic-recording-switch").assertIsEnabled().performClick()
+        composeRule.runOnIdle { assertTrue(consent.value); assertEquals(1, armCalls) }
+    }
+
+    @Test
+    fun standaloneDebugDeleteRequiresConfirmationAndCanBeCancelled() {
+        var deleteCalls = 0
+        composeRule.setContent {
+            MaterialTheme {
+                RecordingsListScreen(
+                    records = records,
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    onDeleteRecord = { deleteCalls += 1 },
+                    simpleDebugExperience = true,
+                )
+            }
+        }
+        composeRule.onNodeWithTag("simple-record-delete-1").performScrollTo().performClick()
+        composeRule.onNodeWithText("Delete recording?").assertIsDisplayed()
+        composeRule.onNodeWithTag("cancel-record-delete").performClick()
+        composeRule.runOnIdle { assertEquals(0, deleteCalls) }
+        composeRule.onNodeWithTag("simple-record-delete-1").performScrollTo().performClick()
+        composeRule.onNodeWithTag("confirm-record-delete").performClick()
+        composeRule.runOnIdle { assertEquals(1, deleteCalls) }
+    }
+
+    @Test
+    fun standaloneDebugRootHidesBottomNavigationAndKeepsAdvancedToolsSecondary() {
+        composeRule.setContent {
+            MaterialTheme {
+                RecorderRootScreen(
+                    records = emptyList(),
+                    settings = SdkRecorderSettings(512, SdkRecordingMode.PRIVILEGED_CALL_AUDIO, SdkRecordingTrigger.MANUAL),
+                    selectedRecord = null,
+                    captureStrategySnapshot = CaptureStrategySnapshot(),
+                    diagnosticsContent = { androidx.compose.material3.Text("Advanced diagnostics") },
+                    onFilterChanged = {},
+                    onOpenRecord = {},
+                    onDeleteRecord = {},
+                    onStorageLimitChanged = {},
+                    onRecordingModeChanged = {},
+                    onRequestMicrophonePermission = {},
+                    importedAudioItems = emptyList(),
+                    selectedImportedAudio = null,
+                    selectedImportedAudioFile = null,
+                    importedAudioStatus = null,
+                    onImportAudio = {},
+                    onOpenImportedAudio = {},
+                    onDeleteImportedAudio = {},
+                    simpleDebugExperience = true,
+                )
+            }
+        }
+        composeRule.onAllNodesWithText("Imported").assertCountEquals(0)
+        composeRule.onAllNodesWithText("Settings").assertCountEquals(0)
+        composeRule.onNodeWithTag("debug-tools-menu").performClick()
+        composeRule.onNodeWithText("Diagnostics").performClick()
+        composeRule.onNodeWithText("Advanced diagnostics").assertIsDisplayed()
+    }
+
+
+    @Test
+    fun standaloneDebugPlayerKeepsOnlyPlaybackControls() {
+        val audioFile = File(composeRule.activity.cacheDir, "standalone-debug-player.wav")
+            .apply { writeBytes(pcmWavForPlayback()) }
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(audioFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        val playable = record(99L, audioFile.name, 0, 99_000L).copy(
+            cachedFile = audioFile,
+            fileSha256 = digest,
+        )
+        try {
+            composeRule.setContent {
+                MaterialTheme {
+                    RecordingPlayerScreen(
+                        record = playable,
+                        onBack = {},
+                        onDelete = {},
+                        showExport = false,
+                        simpleDebugExperience = true,
+                    )
+                }
+            }
+            composeRule.waitUntil(5_000L) {
+                composeRule.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Play").assertIsDisplayed()
+            composeRule.onAllNodesWithText("Export WAV").assertCountEquals(0)
+            composeRule.onAllNodesWithText("Delete recording").assertCountEquals(0)
+        } finally {
+            audioFile.delete()
         }
     }
 

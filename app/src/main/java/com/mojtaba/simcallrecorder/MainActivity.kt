@@ -350,6 +350,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onArmAutomaticRecording = ::requestArmAutomaticRecording,
                         onDisarmAutomaticRecording = ::disarmAutomaticRecording,
+                        simpleDebugExperience = BuildConfig.FLAVOR == "standalone" && BuildConfig.BUILD_TYPE == "debug",
                         importedAudioItems = importedAudioItems,
                         selectedImportedAudio = selectedImportedAudio,
                         selectedImportedAudioFile = selectedImportedAudioFile,
