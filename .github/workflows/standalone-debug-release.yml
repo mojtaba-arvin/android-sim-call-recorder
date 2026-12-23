@@ -188,10 +188,12 @@ jobs:
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
 
       # GitHub-hosted ubuntu-24.04 runners may not expose /dev/kvm.
-      # Keep the API 24 exact-artifact install/launch smoke test mandatory by
-      # using the emulator action's software CPU acceleration mode instead.
+      # Android Emulator 37+ requires explicit TCG opt-in whenever -accel off
+      # is used; keep this exact-artifact API 24 smoke mandatory without KVM.
       - name: Install and launch the exact packaged candidate APK on API 24
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 24
           target: google_apis
@@ -201,6 +203,7 @@ jobs:
           disable-linux-hw-accel: true
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
+          emulator-boot-timeout: 900
           script: bash scripts/ci/install_standalone_release_candidate.sh standalone-debug-release/app-standalone-debug.apk
 
       - name: Upload verified standalone debug release candidate
