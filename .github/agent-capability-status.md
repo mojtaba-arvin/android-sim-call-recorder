@@ -1,6 +1,6 @@
 # Gateway capability status
 
-Last reviewed: 2026-12-22
+Last reviewed: 2026-12-23
 
 ## Current consumer pin and qualification state
 
@@ -40,9 +40,10 @@ Both obsolete issue branches were retired through Gateway GH-005 under the Gatew
 ### GH-008 — owner-authorized SDK publication
 
 - The owner-authorized first candidate remains `sdk-v0.1.0-beta.1`; authorization is recorded in Android Issue #373.
-- No SDK tag or GitHub Release exists yet.
-- The canonical one-request route is `rest.releases.publish_from_workflow`, using workflow `.github/workflows/release.yml`, artifact `android-sdk-release-assets`, version marker `callrecorder-sdk/VERSION`, changelog `callrecorder-sdk/CHANGELOG.md`, and tag prefix `sdk-v`.
-- Publication must target the final reviewed main SHA after the final post-merge context refresh in Issue #477. The operation must verify the annotated tag, workflow run, artifact bundle, release assets, checksums, and exact read-back. Do not separately create the SDK tag or dispatch the release workflow outside this Gateway operation.
+- Public prerelease [`sdk-v0.1.0-beta.1`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/sdk-v0.1.0-beta.1) was published on 2026-12-22. Its annotated tag object `e9c02df2d873c58c6b0e85be5c16b3077b567bc3` points to exact source commit `fe9d61d2ec09180180220420f8def049c49d72b6`.
+- The corrected SDK workflow was dispatched from protected `main` and completed successfully in run [#51176660951](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51176660951), on main SHA `bba5c7d753eee968272a7c64017a471c6e90da17`. Both `Test and assemble SDK AAR` and `Publish SDK AAR` jobs succeeded; the build job ran unit tests, lint, API checks, AAR assembly and the independent external consumer verification.
+- The published Release contains `callrecorder-sdk-0.1.0-beta.1.aar` (SHA-256 `e6099080928168554b132782ad4266c324038a9aed92d0dc8c55f9b648008ee1`), `callrecorder-sdk-shizuku-0.1.0-beta.1.aar` (SHA-256 `f7b61278b970b890133cf86b7339cbbf60389d395d7ca4797b9bda3278bfe62b`), `SDK-ARTIFACTS.json`, `release-manifest.json`, and `SHA256SUMS.txt`; GitHub asset digests were independently read back.
+- The earlier GH-008 request #12552 was not retried after its typed `RESULT_UNCONFIRMED`; the immutable tag was preserved and the corrected main-ref workflow was dispatched through the qualified Gateway path. No Maven repository or coordinates are published.
 
 ### Other operation boundaries
 
