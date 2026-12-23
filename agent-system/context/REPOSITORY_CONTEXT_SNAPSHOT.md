@@ -1,48 +1,49 @@
-# Live context refresh — 2026-12-23 (post SDK beta.1 publication; documentation reconciliation active)
+# Live context refresh — 2026-12-23 (post SDK publication documentation merge)
 
-Captured at: `2026-12-23T09:25:08.437Z`
-**Source HEAD:** `bba5c7d753eee968272a7c64017a471c6e90da17`
-**Integrated main HEAD:** `bba5c7d753eee968272a7c64017a471c6e90da17`
+Captured at: `2026-12-23T09:35:14.411Z`
+**Source HEAD:** `bf064434484b3cbf10e222c39240169be3c356a2`
+**Integrated main HEAD:** `bf064434484b3cbf10e222c39240169be3c356a2`
 Source branch: `main`
 Repository: `mojtaba-arvin/android-sim-call-recorder`
-Freshness: captured against protected main; revalidate after any main merge or after 30 minutes.
+Freshness: captured against protected main; revalidate after any main merge, relevant PR/issue/branch/workflow state change, or after 30 minutes.
 
 ## Current authoritative state
 
-- Protected `main` is at exact SHA `bba5c7d753eee968272a7c64017a471c6e90da17`. Main Android CI run [#51176426425](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51176426425) passed on this exact SHA. No Agent System Contracts push run has yet passed on this main SHA; the latest PR validation failure below is caused by this stale source-bound snapshot.
-- The owner-authorized SDK prerelease [`sdk-v0.1.0-beta.1`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/sdk-v0.1.0-beta.1) was published on 2026-12-22. Annotated tag object `e9c02df2d873c58c6b0e85be5c16b3077b567bc3` peels to exact source commit `fe9d61d2ec09180180220420f8def049c49d72b6`. Workflow run [#51176660951](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51176660951) completed both SDK build/consumer-verification and publish jobs successfully on the corrected main-ref dispatch. The public Release contains Core AAR (SHA-256 `e6099080928168554b132782ad4266c324038a9aed92d0dc8c55f9b648008ee1`), optional Shizuku AAR (SHA-256 `f7b61278b970b890133cf86b7339cbbf60389d395d7ca4797b9bda3278bfe62b`), `SDK-ARTIFACTS.json`, `release-manifest.json`, and `SHA256SUMS.txt`. No Maven repository or coordinates are published.
-- The standalone public Debug/Test APK beta.3 is also published and verified. It is debug-signed and explicitly not for production. No production-signed APK or Play Store distribution is claimed.
+- Protected `main` is at exact SHA `bf064434484b3cbf10e222c39240169be3c356a2`, the squash merge commit for PR #485. Main Android CI [#51299063945](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51299063945) passed on this exact SHA. Main Agent System Contracts [#51299063970](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51299063970) failed only in the source-bound foundation freshness validator because four documentation/status files were merged after the prior snapshot source SHA `bba5c7d753eee968272a7c64017a471c6e90da17`. The validator named exactly `.github/agent-capability-status.md`, `README.md`, `docs/ROADMAP.md`, and `docs/SDK_API_VERSIONING.md`. This issue/PR refreshes only the two approved context/benchmark files; do not weaken the validator.
+- The owner-authorized SDK prerelease [`sdk-v0.1.0-beta.1`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/sdk-v0.1.0-beta.1) was published on 2026-12-22. Annotated tag object `e9c02df2d873c58c6b0e85be5c16b3077b567bc3` peels to source commit `fe9d61d2ec09180180220420f8def049c49d72b6`. Workflow run [#51176660951](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51176660951) completed both SDK build/consumer-verification and publish jobs successfully. The public Release contains Core AAR (SHA-256 `e6099080928168554b132782ad4266c324038a9aed92d0dc8c55f9b648008ee1`), optional Shizuku AAR (SHA-256 `f7b61278b970b890133cf86b7339cbbf60389d395d7ca4797b9bda3278bfe62b`), `SDK-ARTIFACTS.json`, `release-manifest.json`, and `SHA256SUMS.txt`. No Maven repository or coordinates are published.
+- The standalone public Debug/Test APK beta.3 is published separately and debug-signed; it is not for production. No production-signed APK or Play Store distribution is claimed.
 - The provider-neutral SDK, standalone host app, and Ghif profile-driven build implementation are complete. Emulator CI and SDK consumer fixtures prove software/build behavior only; physical-device near-end/far-end cellular intelligibility remains unverified. No OEM/carrier/two-way compatibility claim is made.
 - The Android consumer remains pinned to Gateway v0.2.1 at immutable source `ae2c2dc23f7056016981f232f52e8bf6d718bd50`. Exact-source GH-022 qualifications remain Gateway #12468 (GH-005) and #12471 (GH-008).
-- Release documentation reconciliation is in open PR [#485](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/485), head `60593de1a693b83af7e129cf27003fb56575a741`, base `bba5c7d753eee968272a7c64017a471c6e90da17`. Its Android CI run [#51296681957](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51296681957) passed. Agent System Contracts run [#51296681876](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51296681876) correctly failed because `.github/workflows/release.yml` changed after the old snapshot source SHA `65937431e09a80701d149af2c0a31d6aff6646b1`. The failing job log identifies the exact changed path; validators and policy are not to be weakened. PR #485 has no review threads or submitted reviews and is mergeable, but it must be refreshed and revalidated after this snapshot PR merges.
-- Release Issues #373 and #423 are closed as completed after the exact tag, workflow, assets, and checksum read-back. Parent #372 remains open until the release documentation reconciliation PR #485 is merged. Standalone app #374 and Ghif track #375 are closed.
-- Issue #486 owns this source-bound context refresh. Issue #481 is closed, but its completed-task branch remains present pending guarded Gateway deletion. Issue #454 is the machine-maintained `bootstrap:state` index; read it for recovery, but never edit its title, body, labels, assignees, or state.
-- Gateway GH-005 request [#13150](https://github.com/mojtaba-arvin/github-agent-gateway/issues/13150) is the corrected `DELETE` request for the fully merged issue-481 branch. At capture its Issue is open, preview workflow [#51296777640](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51296777640) is queued, and the exact branch ref still resolves at `fe9d61d2ec09180180220420f8def049c49d72b6`; deletion is NOT yet verified. Earlier requests #13144 and #13146 ended without mutation (missing DISCARD attestation; then `DISCARD_WITHOUT_UNIQUE_CONTENT`), so #13150 is the only live request.
+- PR [#487](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/487) merged at `013a66adb00033665d2471c37967fa5d787d7ace`; exact-head Agent System Contracts #51297716969 and Android CI #51298190612 passed, and post-merge main Agent System Contracts #51298441148 plus Android CI #51298441019 passed. Issue #486 is closed.
+- PR [#485](https://github.com/mojtaba-arvin/android-sim-call-recorder/pull/485) merged at current main `bf064434484b3cbf10e222c39240169be3c356a2`; exact-head Agent System Contracts #51298667557 and Android CI #51298745321 passed. Issue #372 is closed. Its post-merge main Android CI #51299063945 passed, while post-merge Agent System Contracts #51299063970 exposed the four-file freshness gap recorded above.
+- Issue #488 owns this follow-up source-bound context refresh. Issue #454 is the machine-maintained `bootstrap:state` index; read it for recovery, but never edit its title, body, labels, assignees, or state. At capture the index reports complete branch/issue/PR coverage, six open Dependabot PRs, no unlinked branches, and no active claimed issue entries.
+- Gateway GH-005 request [#13150](https://github.com/mojtaba-arvin/github-agent-gateway/issues/13150) completed with terminal `Status: ok` in run [#51297629864](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51297629864). It deleted `heads/fix/issue-481-release-workflow-tag-dispatch` with HTTP 204 and read it back as HTTP 404. Gateway verified expected branch SHA `fe9d61d2ec09180180220420f8def049c49d72b6`, default SHA `bba5c7d753eee968272a7c64017a471c6e90da17`, `ahead_by=0`, `behind_by=3`, `changed_path_count=0`, `unique_content_discarded=false`, and `preserved_on_default_branch=true`. The Gateway request is closed. The issue-481 branch is absent.
 
 ## Live work inventory
 
-- Open Issues returned by the exact open-issue query: #372 (release parent), #454 (machine-maintained `bootstrap:state` index), and #486 (source-bound context refresh). The index reports coverage for branches, issues, and PRs and no unlinked branches. Do not edit #454.
-- Open PR inventory: seven PRs total. PR #485 is the maintainer-authored release documentation reconciliation described above. Dependabot PRs #466–#471 remain open; their base SHAs are stale relative to current main and their previous successful checks must be rerun after native Dependabot rebase. Do not merge or auto-merge these third-party PRs without explicit authorization.
+- Open Issues returned by the exact open-issue query: #488 (source-bound context refresh) and #454 (machine-maintained `bootstrap:state` index). Do not edit #454.
+- Open PR inventory: six Dependabot PRs, #466–#471. No maintainer-authored PR remains open; PRs #485 and #487 are merged.
 - Dependabot PR/head/base inventory at capture:
-  - #466 `dependabot/github_actions/softprops/action-gh-release-3.0.6` head `019374ba27188366f93509042db5ae85616649fc`, base `d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43`; Android CI #51095158122 passed on its exact head.
-  - #467 `dependabot/github_actions/actions/setup-python-7.1.0` head `28813a8bcb349b4d3273f6a6bed150cd7d39773d`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`; Android CI #51112092782 and GHif local E2E #51112092786 passed on its exact head.
-  - #468 `dependabot/github_actions/actions/github-script-9.0.0` head `b45cedd2d071d0ed0d831aeb90203e5cdb214d14`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`; Android CI #51110257791 passed on its exact head.
-  - #469 `dependabot/github_actions/gradle/actions/setup-gradle-6.5.0` head `da9e457ae3f57d36a5dc97df52db8df0acc61d11`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`; Android CI #51110278975 and GHif local E2E #51110279012 passed on its exact head.
-  - #470 `dependabot/gradle/androidx-89f48550c9` head `b75c2da1f4b7c18b89afbc043dca24d70f0dffbf`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`; latest Android CI #51131116853 passed on its exact head; earlier failure #51110675322 was superseded by this success.
-  - #471 `dependabot/gradle/kotlin-tooling-7ff9383c1c` head `faa1e1972ab7a64e64a69015ce471d7c7bf08a67`, base `a4d240e575567ce0e98da15524b74024cc1f510e`; latest Android CI #51156176545 was cancelled, so no successful current-head result is recorded.
-  - Previous native `@dependabot rebase` requests were recorded for all six; their refs/bases have not yet advanced to current main at capture.
-- Complete branch inventory (10 refs; the API returned fewer than 100, so one page was sufficient):
-  - Protected `main`: `bba5c7d753eee968272a7c64017a471c6e90da17`.
-  - `chore/issue-486-refresh-context-after-sdk-publication`: `bba5c7d753eee968272a7c64017a471c6e90da17` at capture, before this refresh commit.
-  - `docs/issue-372-reconcile-sdk-release-status`: `60593de1a693b83af7e129cf27003fb56575a741` (PR #485).
-  - `fix/issue-481-release-workflow-tag-dispatch`: `fe9d61d2ec09180180220420f8def049c49d72b6` (closed Issue #481, no open PR, strictly an ancestor of main; pending Gateway #13150 deletion).
-  - Six Dependabot refs and exact SHAs are listed above. No other branch refs were returned.
+  - #466 `dependabot/github_actions/softprops/action-gh-release-3.0.6` head `019374ba27188366f93509042db5ae85616649fc`, base `d915f9ee9433fe52b902c8b5b33d2c8c58ff3f43`.
+  - #467 `dependabot/github_actions/actions/setup-python-7.1.0` head `28813a8bcb349b4d3273f6a6bed150cd7d39773d`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`.
+  - #468 `dependabot/github_actions/actions/github-script-9.0.0` head `b45cedd2d071d0ed0d831aeb90203e5cdb214d14`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`.
+  - #469 `dependabot/github_actions/gradle/actions/setup-gradle-6.5.0` head `da9e457ae3f57d36a5dc97df52db8df0acc61d11`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`.
+  - #470 `dependabot/gradle/androidx-89f48550c9` head `b75c2da1f4b7c18b89afbc043dca24d70f0dffbf`, base `8618ea932ae5a4d5fc16480ed1643bf0d2c05954`.
+  - #471 `dependabot/gradle/kotlin-tooling-7ff9383c1c` head `faa1e1972ab7a64e64a69015ce471d7c7bf08a67`, base `a4d240e575567ce0e98da15524b74024cc1f510e`.
+  - All six refs still point to their pre-rebase heads at capture. A fresh `@dependabot rebase` request was posted on each PR for main `013a66adb00033665d2471c37967fa5d787d7ace`; those requests had not yet advanced the PR refs at capture. They must be rebased to current main `bf064434484b3cbf10e222c39240169be3c356a2` after this follow-up merge. Do not merge or auto-merge these third-party PRs without explicit authorization.
+- Complete branch inventory (8 refs; the API returned fewer than 100, so one page was sufficient):
+  - Protected `main`: `bf064434484b3cbf10e222c39240169be3c356a2`.
+  - `chore/issue-488-refresh-context-after-release-docs-merge`: `bf064434484b3cbf10e222c39240169be3c356a2` at capture, before this refresh commit.
+  - Six Dependabot refs and exact SHAs are listed above.
+  - The completed PR #485 and #487 branches were automatically removed after merge. The obsolete issue-481 branch was deleted by Gateway #13150. No other branch refs were returned.
 - Relevant workflow state at capture:
-  - Main Android CI #51176426425: success on `bba5c7d753eee968272a7c64017a471c6e90da17`.
+  - Main Android CI #51299063945: success on `bf064434484b3cbf10e222c39240169be3c356a2`.
+  - Main Agent System Contracts #51299063970: failure only because the source-bound snapshot predates the four documented foundation files changed in PR #485; all 113 orchestrator/planner/regression/task-evaluator tests, nine branch-name tests, capture-support validation, and other contract tests shown before the freshness gate passed.
+  - PR #485 exact-head Agent System Contracts #51298667557 and Android CI #51298745321: both success on `dba9c93f36429b4f67b7c67cc477ef1b34744160`.
+  - PR #487 exact-head Agent System Contracts #51297716969 and Android CI #51298190612: both success on `7d2347ac1b2e5039c739e6e40d9bec8b0404267f`.
+  - PR #487 post-merge main Agent System Contracts #51298441148 and Android CI #51298441019: both success on `013a66adb00033665d2471c37967fa5d787d7ace`.
   - SDK release workflow #51176660951: success; both build/consumer-verification and publish jobs completed.
-  - PR #485 Android CI #51296681957: success on exact PR head `60593de1a693b83af7e129cf27003fb56575a741`.
-  - PR #485 Agent System Contracts #51296681876: failure on that exact head, caused only by stale snapshot source binding to the release workflow change. Refresh this snapshot and rerun; do not alter the validator or benchmark rubric.
-  - Gateway GH-005 #13150 preview #51296777640: queued; no terminal mutation result and branch still exists.
+  - Gateway GH-005 #13150: terminal success; exact ref absence independently verified.
 
 ## Capture and device-evidence boundaries
 
