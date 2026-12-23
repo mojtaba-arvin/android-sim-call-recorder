@@ -97,7 +97,7 @@ Read the detailed research and safety constraints:
 - **Standalone debug app:** one home screen with one automatic-recording switch and a newest-first list of call recordings. Each row exposes only Play and Delete; diagnostics, settings, and imported audio are secondary tools under **More**. Search and advanced list filters remain available in non-debug experiences.
 - **Imported audio:** explicit Storage Access Framework import for validated PCM WAV files, private offline copies, SHA-256 verification, playback and delete. Imported files are not call recordings; see [local imported-audio library](docs/LOCAL_AUDIO_LIBRARY.md).
 - **Player:** Media3 ExoPlayer with play/pause, seek/progress controls; only completed readable private WAVs are playable.
-- **Settings:** capture strategy candidates, Shizuku status, microphone permission, and local storage quota. The default Recordings screen exposes a compact consent-gated automatic-recording setup card; advanced troubleshooting remains in Diagnostics. Two-way audio performance remains unverified.
+- **Settings and Diagnostics:** capture strategy, Shizuku status, microphone permission, storage quota, SIM state, and audio-route troubleshooting. In the standalone debug app these are under **More**; other variants retain their dedicated navigation. Two-way audio performance remains unverified.
 - **Diagnostics:** the SIM-state, audio-route, and Shizuku connection panel remains available as a dedicated tab.
 
 ## First-run automatic recording setup

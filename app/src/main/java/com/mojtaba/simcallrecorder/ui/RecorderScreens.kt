@@ -680,7 +680,7 @@ private fun SimpleAutomaticRecordingCard(
     }
     val statusNeedsAttention = status?.let {
         val normalized = it.lowercase(Locale.ROOT)
-        listOf("error", "denied", "required", "failed", "unavailable", "interrupted").any(normalized::contains)
+        listOf("error", "denied", "required", "failed", "unavailable", "interrupted").any { marker -> normalized.contains(marker) }
     } == true
     Card(modifier = Modifier.fillMaxWidth().testTag("automatic-recording-card")) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
