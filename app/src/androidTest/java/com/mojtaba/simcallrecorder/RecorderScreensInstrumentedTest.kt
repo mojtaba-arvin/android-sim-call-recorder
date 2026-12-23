@@ -320,6 +320,41 @@ class RecorderScreensInstrumentedTest {
         composeRule.onNodeWithText("Advanced diagnostics").assertIsDisplayed()
     }
 
+
+    @Test
+    fun standaloneDebugPlayerKeepsOnlyPlaybackControls() {
+        val audioFile = File(composeRule.activity.cacheDir, "standalone-debug-player.wav")
+            .apply { writeBytes(pcmWavForPlayback()) }
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(audioFile.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        val playable = record(99L, audioFile.name, 0, 99_000L).copy(
+            cachedFile = audioFile,
+            fileSha256 = digest,
+        )
+        try {
+            composeRule.setContent {
+                MaterialTheme {
+                    RecordingPlayerScreen(
+                        record = playable,
+                        onBack = {},
+                        onDelete = {},
+                        showExport = false,
+                        simpleDebugExperience = true,
+                    )
+                }
+            }
+            composeRule.waitUntil(5_000L) {
+                composeRule.onAllNodesWithText("Play").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Play").assertIsDisplayed()
+            composeRule.onAllNodesWithText("Export WAV").assertCountEquals(0)
+            composeRule.onAllNodesWithText("Delete recording").assertCountEquals(0)
+        } finally {
+            audioFile.delete()
+        }
+    }
+
     @Test
     fun failedRecordingShowsStructuredFallbackReasonSeparately() {
         val failedRecord = record(3L, "fallback.wav", 0, 3_000L).copy(status = "FAILED")

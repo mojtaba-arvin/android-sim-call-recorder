@@ -356,9 +356,6 @@ internal fun RecordingsListScreen(
                 onOpenDiagnostics = onOpenDiagnostics,
                 simpleDebugExperience = true,
             )
-            status?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            }
             Text("Your recordings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             if (records.isEmpty()) {
                 Column(Modifier.fillMaxWidth().weight(1f).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -814,7 +811,7 @@ internal fun RecordingPlayerScreen(
         (record.status == "RECOVERED" && record.fileSha256.isNullOrBlank())
 
     if (unavailable) {
-        RecordingUnavailableContent(record, onBack, onDelete)
+        RecordingUnavailableContent(record, onBack, onDelete, simpleDebugExperience)
     } else {
         RecordingIntegrityGate(record, file, onBack, onDelete, onExport, exportStatus, showExport, simpleDebugExperience)
     }
@@ -831,6 +828,7 @@ private fun RecordingUnavailableContent(
     record: HostRecording,
     onBack: () -> Unit,
     onDelete: () -> Unit,
+    simpleDebugExperience: Boolean = false,
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -872,10 +870,12 @@ private fun RecordingUnavailableContent(
         }
         RecordingQualityDetails(record)
         Button(onClick = onBack) { Text("Back") }
-        OutlinedButton(
-            onClick = onDelete,
-            enabled = record.status != "RECORDING",
-        ) { Text("Remove record") }
+        if (!simpleDebugExperience) {
+            OutlinedButton(
+                onClick = onDelete,
+                enabled = record.status != "RECORDING",
+            ) { Text("Remove record") }
+        }
     }
 }
 
@@ -1089,7 +1089,7 @@ private fun RecordingPlayerContent(
         )
         Text("${formatDuration(position.toLong())} / ${formatDuration(duration.toLong())}")
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        OutlinedButton(onClick = onDelete) { Text("Delete recording") }
+        if (!simpleDebugExperience) OutlinedButton(onClick = onDelete) { Text("Delete recording") }
     }
 }
 
