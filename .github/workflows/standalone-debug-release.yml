@@ -16,7 +16,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: standalone-debug-candidate-${{ inputs.release_tag }}
+  # Isolate recoveries by request so a stale runner for the same immutable tag cannot block a fresh candidate.
+  group: standalone-debug-candidate-${{ inputs.release_tag }}-${{ inputs.gateway_request_id || github.run_id }}
   cancel-in-progress: false
 
 jobs:
