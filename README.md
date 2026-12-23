@@ -80,7 +80,7 @@ The Shizuku backend works as follows:
 
 This is a device-dependent privileged capture path, not a guarantee of two-sided audio on every model/carrier. CallVault and ShizuCallRecorder were reviewed as open-source references, but their GPL code was not copied. This project remains MIT-licensed. The Shizuku API itself is MIT-licensed.
 
-To use privileged automatic capture, install/start Shizuku/Sui separately, tap **Connect / authorize Shizuku**, and grant the request. Then arm **best available automatic recording** from Diagnostics before a call. If Shizuku's UserService and shell audio attribution are ready, the service fixes the session to privileged `VOICE_CALL`; otherwise it chooses Speakerphone + MIC if `RECORD_AUDIO` is granted. A Shizuku failure never downgrades to microphone capture. The chosen mode stays fixed until disarmed. On non-root phones, starting Shizuku uses Wireless Debugging on Android 11+; Android 10 and below require a computer running USB ADB. Rooted devices can start Sui directly. The capture API itself is eligible on API 24+ once the helper is already running and authorized. Re-arm after reboot or force-stop.
+To use privileged automatic capture, install/start Shizuku/Sui separately, tap **Connect / authorize Shizuku**, and grant the request. In the standalone debug app, use the home-screen **Automatic recording** switch; advanced Shizuku connection and authorization remain in **More → Diagnostics**. If Shizuku's UserService and shell audio attribution are ready, the service fixes the session to privileged `VOICE_CALL`; otherwise it chooses Speakerphone + MIC if `RECORD_AUDIO` is granted. A Shizuku failure never downgrades to microphone capture. The chosen mode stays fixed until disarmed. On non-root phones, starting Shizuku uses Wireless Debugging on Android 11+; Android 10 and below require a computer running USB ADB. Rooted devices can start Sui directly. The capture API itself is eligible on API 24+ once the helper is already running and authorized. Re-arm after reboot or force-stop.
 
 Read the detailed research and safety constraints:
 
@@ -94,7 +94,7 @@ Read the detailed research and safety constraints:
 
 ## Application screens
 
-- **Recordings:** search, SIM-slot filter, date filter, and newest/oldest sorting.
+- **Standalone debug app:** one home screen with one automatic-recording switch and a newest-first list of call recordings. Each row exposes only Play and Delete; diagnostics, settings, and imported audio are secondary tools under **More**. Search and advanced list filters remain available in non-debug experiences.
 - **Imported audio:** explicit Storage Access Framework import for validated PCM WAV files, private offline copies, SHA-256 verification, playback and delete. Imported files are not call recordings; see [local imported-audio library](docs/LOCAL_AUDIO_LIBRARY.md).
 - **Player:** Media3 ExoPlayer with play/pause, seek/progress controls; only completed readable private WAVs are playable.
 - **Settings:** capture strategy candidates, Shizuku status, microphone permission, and local storage quota. The default Recordings screen exposes a compact consent-gated automatic-recording setup card; advanced troubleshooting remains in Diagnostics. Two-way audio performance remains unverified.
@@ -102,11 +102,11 @@ Read the detailed research and safety constraints:
 
 ## First-run automatic recording setup
 
-1. Open the default **Recordings** screen and find the **Automatic recording** card.
-2. The card shows the recommended method and current status. Tap **Review** or **Details** to expand the method explanation and its limitations. Shizuku privileged call audio is device-dependent; Speakerphone + microphone is acoustic capture and may miss or distort the other participant.
-3. Confirm the exact consent acknowledgement for the displayed method. Speakerphone and Shizuku consent are stored separately and are never shared or inferred from one another.
-4. Choose **Enable**. The app requests call-state, microphone, and notification permissions only after that explicit action and only when the existing setup flow needs them. If no capture method is ready, **Continue** checks required permissions; **Advanced** opens Diagnostics.
-5. The card shows whether monitoring is armed and offers **Disable automatic recording**. Arming waits for a supported call; it does not prove that both participants will be recorded intelligibly.
+1. Open the standalone debug app. The home screen contains one **Automatic recording** switch and the recordings list.
+2. On first use, acknowledge the consent shown for the selected capture method. The app keeps Speakerphone and Shizuku consent separate.
+3. Turn on **Automatic recording**. Android permission prompts appear only after this explicit action and only when required. Once enabled, the service monitors supported calls and starts/stops capture through the existing safe lifecycle.
+4. The switch shows whether monitoring is armed; a separate status indicates when a recording is active. A device-dependent capture method is not a guarantee of intelligible two-way audio. Speakerphone + microphone is acoustic and may miss or distort the other participant; Shizuku privileged call audio depends on device/build support.
+5. Completed recordings appear below. Tap **Play** to listen or **Delete** to remove a recording after confirmation. Diagnostics and settings remain under **More** for troubleshooting.
 
 ## Diagnostics implementation
 
