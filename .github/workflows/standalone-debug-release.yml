@@ -187,14 +187,9 @@ jobs:
           (cd standalone-debug-release && sha256sum app-standalone-debug.apk provenance.json release-manifest.json RELEASE-NOTES.md > SHA256SUMS.txt)
           (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
 
-      - name: Enable KVM hardware acceleration for candidate smoke test
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -e /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-
+      # GitHub-hosted ubuntu-24.04 runners may not expose /dev/kvm.
+      # Keep the API 24 exact-artifact install/launch smoke test mandatory by
+      # using the emulator action's software CPU acceleration mode instead.
       - name: Install and launch the exact packaged candidate APK on API 24
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
@@ -203,7 +198,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           force-avd-creation: true
-          disable-linux-hw-accel: false
+          disable-linux-hw-accel: true
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
           script: bash scripts/ci/install_standalone_release_candidate.sh standalone-debug-release/app-standalone-debug.apk
