@@ -563,11 +563,12 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        # API 24 is the declared software floor and uses the lean AOSP image; the suite
-        # needs platform APIs only. API 26/35 retain Google APIs images for their lanes.
+        # API 24 remains the declared software floor. Use the same Google APIs image
+        # as the API 24 artifact smoke lane because the lean AOSP image has repeatedly
+        # lost ADB during connected-instrumentation startup (issue #347).
         include:
           - api-level: 24
-            target: default
+            target: google_apis
           - api-level: 26
             target: google_apis
           - api-level: 35
