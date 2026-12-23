@@ -166,6 +166,13 @@ jobs:
               f"{data['apk']['sha256']}  {apk.name}\n", encoding="ascii"
           )
           PY
+          ksp_version="$(python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          with Path("gradle/libs.versions.toml").open("rb") as handle:
+              print(tomllib.load(handle)["versions"]["ksp"])
+          PY
+          )"
           python3 scripts/build_standalone_release_manifest.py \
             --asset-dir standalone-debug-release \
             --release-tag "$RELEASE_TAG" \
@@ -174,7 +181,7 @@ jobs:
             --gradle 9.9.4 \
             --agp 9.5.3 \
             --kotlin 2.5.0 \
-            --ksp 2.3.15 \
+            --ksp "$ksp_version" \
             --compile-sdk 37.2 \
             --build-tools 37.0.0
           (cd standalone-debug-release && sha256sum app-standalone-debug.apk provenance.json release-manifest.json RELEASE-NOTES.md > SHA256SUMS.txt)
