@@ -293,7 +293,7 @@ jobs:
             echo "A GitHub Release already exists for $RELEASE_TAG; refusing to overwrite it." >&2
             exit 1
           fi
-          if [[ "$response" != *"HTTP 404"* ]]; then
+          if ! grep -Eq "HTTP(/[0-9.]+)? 404" <<< "$response"; then
             echo "Release existence could not be established safely; refusing publication." >&2
             printf '%s\\n' "$response" >&2
             exit 1
