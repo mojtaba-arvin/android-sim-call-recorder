@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-output_dir="\${1:-app/build/reports/emulator}"
-command_timeout="\${ADB_DIAGNOSTIC_TIMEOUT_SECONDS:-10}"
-kill_after="\${ADB_COMMAND_TIMEOUT_KILL_AFTER_SECONDS:-5}"
+output_dir="${1:-app/build/reports/emulator}"
+command_timeout="${ADB_DIAGNOSTIC_TIMEOUT_SECONDS:-10}"
+kill_after="${ADB_COMMAND_TIMEOUT_KILL_AFTER_SECONDS:-5}"
 
 if [[ ! "$command_timeout" =~ ^[1-9][0-9]*$ ]]; then
   echo "Invalid emulator diagnostic timeout; expected positive integer seconds." >&2
