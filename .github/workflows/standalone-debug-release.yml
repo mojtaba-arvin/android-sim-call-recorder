@@ -285,8 +285,17 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+          set +e
+          response="$(gh api --include "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1)"
+          status=$?
+          set -e
+          if [[ "$status" -eq 0 ]]; then
             echo "A GitHub Release already exists for $RELEASE_TAG; refusing to overwrite it." >&2
+            exit 1
+          fi
+          if [[ "$response" != *"HTTP 404"* ]]; then
+            echo "Release existence could not be established safely; refusing publication." >&2
+            printf '%s\\n' "$response" >&2
             exit 1
           fi
 
