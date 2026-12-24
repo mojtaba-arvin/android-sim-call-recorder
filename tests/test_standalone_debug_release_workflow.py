@@ -23,7 +23,7 @@ class StandaloneDebugReleaseWorkflowTests(unittest.TestCase):
         content = workflow.read_text(encoding="utf-8")
         self.assertIn("debug-only-not-production-signed", content)
         self.assertIn("prerelease: true", content)
-        self.assertIn("NOT FOR PRODUCTION", content)
+        self.assertIn("Not production-signed", content)
 
 
 if __name__ == "__main__":
