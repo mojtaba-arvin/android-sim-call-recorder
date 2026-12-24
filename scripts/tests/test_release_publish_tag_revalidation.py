@@ -35,7 +35,7 @@ class ReleasePublishTagRevalidationTests(unittest.TestCase):
         self.assertIn("confirm_publish:", workflow)
         self.assertIn("if: ${{ inputs.confirm_publish", publish)
         self.assertNotIn("contents: write", build)
-        self.assertIn("permissions:\\n      contents: write", publish)
+        self.assertIn("permissions:\n      contents: write", publish)
         self.assertIn("softprops/action-gh-release", publish)
         self.assertIn("overwrite_files: false", publish)
         self.assertIn("Verify the published Release and exact asset inventory", publish)
