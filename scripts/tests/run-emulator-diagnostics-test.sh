@@ -24,6 +24,10 @@ case "$*" in
     echo "INSTRUMENTATION_STATE"
     ;;
   "shell pm list instrumentation") echo "instrumentation:com.mojtaba.simcallrecorder.test/androidx.test.runner.AndroidJUnitRunner" ;;
+  "shell pm list packages -3") echo "package:com.mojtaba.simcallrecorder" ;;
+  "shell dumpsys package installer") echo "PACKAGE_INSTALLER_STATE" ;;
+  "shell dumpsys package com.mojtaba.simcallrecorder") echo "APP_PACKAGE_STATE" ;;
+  "shell dumpsys package com.mojtaba.simcallrecorder.test") echo "TEST_PACKAGE_STATE" ;;
   "shell ps")
     if [[ "${DIAG_SCENARIO:?}" == "hung-command" ]]; then
       exec python3 -c 'import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)'
@@ -52,16 +56,19 @@ ADB
   elapsed=$((SECONDS - started))
 
   [[ -s "$case_dir/reports/diagnostics-summary.txt" ]]
-  grep -Fq "instrumentation-state" "$case_dir/reports/diagnostics-summary.txt"
-  grep -Fq "installed-instrumentations" "$case_dir/reports/diagnostics-summary.txt"
-  grep -Fq "process-inventory" "$case_dir/reports/diagnostics-summary.txt"
-  grep -Fq "logcat-tail" "$case_dir/reports/diagnostics-summary.txt"
-  grep -Fq "shell dumpsys activity" "$case_dir/adb-calls.log"
+  for diagnostic in instrumentation-state installed-instrumentations third-party-packages package-installer-state app-package-state test-package-state process-inventory logcat-tail; do
+    grep -Fq "$diagnostic" "$case_dir/reports/diagnostics-summary.txt"
+  done
+  grep -Fq "shell pm list packages -3" "$case_dir/adb-calls.log"
+  grep -Fq "shell dumpsys package installer" "$case_dir/adb-calls.log"
+  grep -Fq "shell dumpsys package com.mojtaba.simcallrecorder.test" "$case_dir/adb-calls.log"
 
   case "$scenario" in
     success)
       grep -Fq "instrumentation-state exit_status=0" "$case_dir/reports/diagnostics-summary.txt"
       grep -Fq "INSTRUMENTATION_STATE" "$case_dir/reports/instrumentation-state.txt"
+      grep -Fq "PACKAGE_INSTALLER_STATE" "$case_dir/reports/package-installer-state.txt"
+      grep -Fq "TEST_PACKAGE_STATE" "$case_dir/reports/test-package-state.txt"
       ;;
     command-failure)
       grep -Fq "instrumentation-state exit_status=42" "$case_dir/reports/diagnostics-summary.txt"
