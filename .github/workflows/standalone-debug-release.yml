@@ -12,6 +12,11 @@ on:
         description: Existing immutable candidate tag app-debug-v<semver>-code.<versionCode> reachable from main
         required: true
         type: string
+      confirm_publish:
+        description: Explicitly publish the verified standalone debug candidate as a GitHub Release
+        required: false
+        default: false
+        type: boolean
 
 permissions: {}
 
@@ -215,3 +220,125 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  publish:
+    name: Publish standalone debug/test release
+    needs: build
+    if: ${{ inputs.confirm_publish && (github.ref == 'refs/heads/main' || github.ref == format('refs/tags/{0}', inputs.release_tag)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the exact immutable release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download verified standalone debug candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: standalone-debug-candidate-${{ inputs.release_tag }}
+          path: standalone-debug-release
+
+      - name: Verify tag identity, provenance, and all release assets
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "refs/tags/$RELEASE_TAG"
+          TAG_COMMIT="$(git rev-parse "FETCH_HEAD^{commit}")"
+          CHECKED_OUT_COMMIT="$(git rev-parse HEAD)"
+          [[ "$TAG_COMMIT" == "$CHECKED_OUT_COMMIT" ]] || {
+            echo "Immutable release tag changed after checkout; refusing publication." >&2
+            exit 1
+          }
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path("standalone-debug-release")
+          provenance = json.loads((root / "provenance.json").read_text(encoding="utf-8"))
+          if provenance.get("releaseTag") != os.environ["RELEASE_TAG"]:
+              raise SystemExit("Candidate provenance tag does not match the requested release tag.")
+          if provenance.get("sourceCommit") != os.popen("git rev-parse HEAD").read().strip():
+              raise SystemExit("Candidate provenance source commit does not match the immutable tag.")
+          if provenance.get("signing") != "debug-only-not-production-signed":
+              raise SystemExit("Candidate is not explicitly identified as debug-only.")
+          required = {
+              "app-standalone-debug.apk",
+              "provenance.json",
+              "release-manifest.json",
+              "RELEASE-NOTES.md",
+              "SHA256SUMS.txt",
+          }
+          actual = {item.name for item in root.iterdir() if item.is_file()}
+          if actual != required:
+              raise SystemExit(f"Unexpected release asset set: {sorted(actual)}")
+          PY
+          (cd standalone-debug-release && sha256sum --check --strict SHA256SUMS.txt)
+
+      - name: Refuse to overwrite an existing Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          set +e
+          response="$(gh api --include "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1)"
+          status=$?
+          set -e
+          if [[ "$status" -eq 0 ]]; then
+            echo "A GitHub Release already exists for $RELEASE_TAG; refusing to overwrite it." >&2
+            exit 1
+          fi
+          if ! grep -Eq "HTTP(/[0-9.]+)? 404" <<< "$response"; then
+            echo "Release existence could not be established safely; refusing publication." >&2
+            printf '%s\\n' "$response" >&2
+            exit 1
+          fi
+
+      - name: Publish debug/test Release and immutable candidate assets
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
+        with:
+          name: Standalone Android Debug/Test ${{ inputs.release_tag }}
+          tag_name: ${{ inputs.release_tag }}
+          draft: false
+          prerelease: true
+          overwrite_files: false
+          fail_on_unmatched_files: true
+          body_path: standalone-debug-release/RELEASE-NOTES.md
+          files: |
+            standalone-debug-release/app-standalone-debug.apk
+            standalone-debug-release/provenance.json
+            standalone-debug-release/release-manifest.json
+            standalone-debug-release/RELEASE-NOTES.md
+            standalone-debug-release/SHA256SUMS.txt
+
+      - name: Verify the published Release and exact asset inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPOSITORY/releases/tags/$RELEASE_TAG" > /tmp/release.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          release = json.loads(Path("/tmp/release.json").read_text(encoding="utf-8"))
+          expected = {
+              "app-standalone-debug.apk",
+              "provenance.json",
+              "release-manifest.json",
+              "RELEASE-NOTES.md",
+              "SHA256SUMS.txt",
+          }
+          actual = {asset["name"] for asset in release.get("assets", [])}
+          if release.get("tag_name") != os.environ["RELEASE_TAG"] or release.get("draft") is not False or release.get("prerelease") is not True:
+              raise SystemExit("Published Release metadata does not match the requested debug/test prerelease.")
+          if actual != expected:
+              raise SystemExit(f"Published Release assets differ from the verified candidate: {sorted(actual)}")
+          print(release["html_url"])
+          PY

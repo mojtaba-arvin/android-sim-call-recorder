@@ -30,9 +30,15 @@ class ReleasePublishTagRevalidationTests(unittest.TestCase):
 
     def test_standalone_candidate_uses_independent_public_debug_channel(self):
         workflow = self.workflow("standalone-debug-release.yml")
-        self.assertNotIn("  publish:", workflow)
-        self.assertNotIn("softprops/action-gh-release", workflow)
-        self.assertNotIn("contents: write", workflow)
+        build = workflow.split("  build:", 1)[1].split("  publish:", 1)[0]
+        publish = workflow.split("  publish:", 1)[1]
+        self.assertIn("confirm_publish:", workflow)
+        self.assertIn("if: ${{ inputs.confirm_publish", publish)
+        self.assertNotIn("contents: write", build)
+        self.assertIn("permissions:\n      contents: write", publish)
+        self.assertIn("softprops/action-gh-release", publish)
+        self.assertIn("overwrite_files: false", publish)
+        self.assertIn("Verify the published Release and exact asset inventory", publish)
         self.assertIn("permissions: {}", workflow)
         self.assertIn("workflow_dispatch:", workflow)
         self.assertIn("actions/upload-artifact", workflow)
