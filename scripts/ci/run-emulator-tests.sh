@@ -1,9 +1,17 @@
 #!/usr/bin/env bash
 set -uo pipefail
 source scripts/ci/bounded-timeout.sh
-mkdir -p app/build/reports/emulator
-test_log="app/build/reports/emulator/connected-tests.log"
-ghif_test_log="app/build/reports/emulator/ghif-local-connected-tests.log"
+suite="${EMULATOR_TEST_SUITE:-standalone}"
+case "$suite" in
+  standalone|ghif-local) ;;
+  *)
+    echo "Unsupported EMULATOR_TEST_SUITE '$suite'; expected standalone or ghif-local." >&2
+    exit 2
+    ;;
+esac
+suite_reports_dir="app/build/reports/emulator/$suite"
+mkdir -p "$suite_reports_dir"
+test_log="$suite_reports_dir/connected-tests.log"
 adb_timeout_seconds="${ADB_PREFLIGHT_TIMEOUT_SECONDS:-10}"
 adb_start_server_timeout_seconds="${ADB_START_SERVER_TIMEOUT_SECONDS:-30}"
 adb_wait_for_device_timeout_seconds="${ADB_WAIT_FOR_DEVICE_TIMEOUT_SECONDS:-120}"
@@ -11,9 +19,9 @@ adb_boot_wait_timeout_seconds="${ADB_BOOT_WAIT_TIMEOUT_SECONDS:-120}"
 process_death_timeout_seconds="${PROCESS_DEATH_SUITE_TIMEOUT_SECONDS:-600}"
 run_marker=""
 if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
-  run_marker="app/build/reports/emulator/connected-suite-complete-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
+  run_marker="$suite_reports_dir/connected-suite-complete-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-1}"
   if [[ -f "$run_marker" ]]; then
-    echo "Connected emulator suite already completed for this workflow attempt; skipping duplicate runner invocation."
+    echo "Connected $suite emulator suite already completed for this workflow attempt; skipping duplicate runner invocation."
     exit 0
   fi
 fi
@@ -120,20 +128,17 @@ else
 fi
 echo "==> Logcat diagnostic boundary established"
 source scripts/ci/gradle-maven-retry.sh
-echo "==> Starting Gradle connected instrumentation (timeout ${GRADLE_COMMAND_TIMEOUT_SECONDS:-1200}s)"
-if run_gradle_with_maven_rate_limit_retry "$test_log" :app:connectedStandaloneDebugAndroidTest; then test_exit_code=0; else test_exit_code=$?; fi
+case "$suite" in
+  standalone) gradle_task=":app:connectedStandaloneDebugAndroidTest" ;;
+  ghif-local) gradle_task=":app:connectedGhifLocalDebugAndroidTest" ;;
+esac
+echo "==> Running emulator test suite '$suite' with $gradle_task (timeout ${GRADLE_COMMAND_TIMEOUT_SECONDS:-1200}s)"
+if run_gradle_with_maven_rate_limit_retry "$test_log" "$gradle_task"; then test_exit_code=0; else test_exit_code=$?; fi
 echo "==> Gradle connected instrumentation exited with status $test_exit_code"
-if [[ "$test_exit_code" -eq 0 ]]; then
+if [[ "$test_exit_code" -eq 0 && "$suite" == "standalone" ]]; then
   if recover_adb_after_instrumentation "standalone"; then :; else test_exit_code=$?; fi
 fi
-if [[ "$test_exit_code" -eq 0 ]]; then
-  echo "==> Starting Ghif Local connected instrumentation"
-  if run_gradle_with_maven_rate_limit_retry "$ghif_test_log" :app:connectedGhifLocalDebugAndroidTest; then test_exit_code=0; else test_exit_code=$?; fi
-fi
-if [[ "$test_exit_code" -eq 0 ]]; then
-  if recover_adb_after_instrumentation "Ghif Local"; then :; else test_exit_code=$?; fi
-fi
-if [[ "$test_exit_code" -eq 0 ]]; then
+if [[ "$test_exit_code" -eq 0 && "$suite" == "standalone" ]]; then
   apk="app/build/outputs/apk/standalone/debug/app-standalone-debug.apk"
   if [[ ! -s "$apk" ]]; then
     echo "Debug APK is missing after connected instrumentation tests." >> "$test_log"
@@ -160,8 +165,7 @@ if [[ "$test_exit_code" -eq 0 ]]; then
   fi
 fi
 cat "$test_log"
-if [[ -f "$ghif_test_log" ]]; then cat "$ghif_test_log"; fi
 if [[ "$test_exit_code" -eq 0 && -n "$run_marker" ]]; then touch "$run_marker"; fi
 ADB_DIAGNOSTIC_TIMEOUT_SECONDS="${ADB_DIAGNOSTIC_TIMEOUT_SECONDS:-10}" \
-  bash scripts/ci/capture-emulator-diagnostics.sh app/build/reports/emulator || true
+  bash scripts/ci/capture-emulator-diagnostics.sh "$suite_reports_dir" || true
 exit "$test_exit_code"
