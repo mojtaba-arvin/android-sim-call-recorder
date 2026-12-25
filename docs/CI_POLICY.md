@@ -56,9 +56,10 @@ The configured toolchain is Ubuntu 24.04, JDK 21, and Gradle 9.6.0. The workflow
 ## Concurrency and permissions
 
 - One concurrency group per PR, or per branch for pushes/manual runs.
-- `cancel-in-progress: false`: an active emulator run is allowed to finish; GitHub retains the newest pending run for that group. This avoids killing expensive in-progress emulator jobs merely because another commit arrived.
-- A cancelled/superseded historical run is not retried when a newer head exists. Only the latest PR head is authoritative; retry a cancelled job only if it belongs to the current head and no newer run supersedes it.
-- Do not include the commit SHA in the concurrency group; doing so would allow overlapping runs for every commit.
+- Pull-request runs use `cancel-in-progress: true`: a new commit supersedes the older PR validation run for the same PR concurrency group. This prevents stale emulator/ABI runs from consuming capacity after the head changes.
+- Protected-main push runs use `cancel-in-progress: false`: an active main validation run is never cancelled by a newer main push.
+- A cancelled/superseded historical run is neither a pass nor a product failure. Only the latest PR head is authoritative; retry a cancelled job only if it belongs to the current head and no newer run supersedes it.
+- Do not include the commit SHA in the concurrency group; doing so would allow overlapping runs for every commit. Release, deploy, migration, and publication workflows must use separate non-cancelling concurrency controls.
 - Repository token permission is read-only (`contents: read`).
 - Keep PR checks independent of secrets and safe for forked contributions.
 
