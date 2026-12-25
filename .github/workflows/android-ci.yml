@@ -646,10 +646,8 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
-          script: EMULATOR_TEST_SUITE=ghif-local bash scripts/ci/run-emulator-tests.sh
-
-      - name: Verify standalone install, upgrade, and downgrade
-        run: python3 scripts/ci/install_standalone_upgrade.py --artifact-dir standalone-upgrade-test
+          # Keep the upgrade verifier inside the live emulator session; the runner tears it down after this action.
+          script: bash -c 'set -euo pipefail; EMULATOR_TEST_SUITE=ghif-local bash scripts/ci/run-emulator-tests.sh; python3 scripts/ci/install_standalone_upgrade.py --artifact-dir standalone-upgrade-test'
 
       - name: Upload instrumented test reports
         if: always()
