@@ -92,8 +92,8 @@ GRADLE
   }
   grep -Fq "BUILD SUCCESSFUL" "$case_dir/output.log"
   grep -Eq "exit status (124|137)" "$case_dir/output.log"
-  grep -Fq "instrumentation-state exit_status=0" "$case_dir/app/build/reports/emulator/diagnostics-summary.txt"
-  grep -Fq "process-inventory exit_status=0" "$case_dir/app/build/reports/emulator/diagnostics-summary.txt"
+  grep -Fq "instrumentation-state exit_status=0" "$case_dir/app/build/reports/emulator/standalone/diagnostics-summary.txt"
+  grep -Fq "process-inventory exit_status=0" "$case_dir/app/build/reports/emulator/standalone/diagnostics-summary.txt"
   [[ "$(wc -l < "$case_dir/gradle-calls.log" | tr -d ' ')" == "1" ]] || {
     cat "$case_dir/gradle-calls.log" >&2
     echo "FAIL: the harness continued to another instrumentation phase after ADB recovery failed." >&2
