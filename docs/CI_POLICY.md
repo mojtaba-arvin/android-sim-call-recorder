@@ -33,7 +33,7 @@ The workflow `.github/workflows/android-ci.yml` currently performs. Its `pull_re
 6. Compose UI instrumentation on Android emulator API 24, API 26 and API 35. Each API lane runs Standalone and Ghif Local through separate fresh emulator-runner invocations; the runner tears down the first AVD before creating the second, preventing installed-package and UTP state from leaking between flavors. Standalone retains its process-death suite and bounded post-instrumentation ADB recovery. The Ghif Local session emits its own suite-scoped reports and runs the standalone install/upgrade/downgrade fixture verifier before that emulator is torn down. Logcat, service, and audio diagnostics are collected even after test failure.
 7. A final `Required checks` aggregator that fails unless change detection, verification, and all three emulator API lanes have the required result.
 
-The configured toolchain is Ubuntu 24.04, JDK 21, and Gradle 9.6.0. The workflow installs Android SDK Platform 37.2 and Build Tools 37.0.0. Emulator Quick Boot is enabled; do not force cold boots without a reproducible reason.
+The configured toolchain is Ubuntu 24.04, JDK 21, and Gradle 9.9.4 (from the checked-in Wrapper). The workflow installs Android SDK Platform 37.2 and Build Tools 37.0.0. Emulator Quick Boot is enabled; do not force cold boots without a reproducible reason.
 
 ## Performance controls
 
