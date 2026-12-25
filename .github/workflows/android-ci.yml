@@ -206,6 +206,8 @@ jobs:
         run: bash scripts/tests/run-adb-logcat-restart-test.sh
       - name: Test hard-bounded post-test ADB recovery
         run: bash scripts/tests/run-emulator-post-test-adb-recovery-test.sh
+      - name: Test isolated emulator suite selection
+        run: bash scripts/tests/run-emulator-suite-selection-test.sh
       - name: Test bounded emulator instrumentation diagnostics
         run: bash scripts/tests/run-emulator-diagnostics-test.sh
 
@@ -620,7 +622,7 @@ jobs:
           name: standalone-upgrade-test-${{ github.sha }}
           path: standalone-upgrade-test
 
-      - name: Run Compose UI tests on Android emulator
+      - name: Run Standalone instrumentation on a fresh emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: ${{ matrix.api-level }}
@@ -631,8 +633,23 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
-          # Keep this as one physical command: the emulator runner invokes script lines separately.
-          script: bash -c 'set -euo pipefail; bash scripts/ci/run-emulator-tests.sh; python3 scripts/ci/install_standalone_upgrade.py --artifact-dir standalone-upgrade-test'
+          script: EMULATOR_TEST_SUITE=standalone bash scripts/ci/run-emulator-tests.sh
+
+      - name: Run Ghif Local instrumentation on a fresh emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          disable-animations: true
+          script: EMULATOR_TEST_SUITE=ghif-local bash scripts/ci/run-emulator-tests.sh
+
+      - name: Verify standalone install, upgrade, and downgrade
+        run: python3 scripts/ci/install_standalone_upgrade.py --artifact-dir standalone-upgrade-test
 
       - name: Upload instrumented test reports
         if: always()
