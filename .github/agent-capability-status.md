@@ -1,6 +1,48 @@
 # Gateway capability status
 
-Last reviewed: 2026-12-23
+Last reviewed: 2026-12-25
+
+## Current consumer pin and qualification state
+
+**GATEWAY_INSTANCE_QUALIFIED — Gateway v0.3.7 at immutable source `10e7da0acfaeb97cfb211df63517dc7183ba522a` is qualified for this public target's GH-005 branch lifecycle and GH-008 release publication permission sets.**
+
+- Consumer config and Skill lock are upgraded together to the exact Gateway repository, immutable source SHA, and Skill version `0.3.7`.
+- Target repository ID: `1461659929` (public); GitHub App ID: `6081322`; installation ID: `189590100`.
+- Gateway repository ID: `1485549376` (public). The qualified deployed executor SHA observed in both requests is the same immutable `10e7da0acfaeb97cfb211df63517dc7183ba522a`.
+- GH-022 qualification is permission-set-specific. Do not combine the two attestations into one broader grant.
+
+### GH-022 — GH-005 branch deletion qualification
+
+Gateway Inbox Issue [#14299](https://github.com/mojtaba-arvin/github-agent-gateway/issues/14299), request `android-beta4-gh022-gh005-20261224-01`, completed with terminal `status=ok` / `GATEWAY_INSTANCE_QUALIFIED` in run [#51444623189](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51444623189).
+
+- Attestation SHA-256: `54ead333e125a531718b228f5aa411069f293f7b8db10896998fea3d233a868d`.
+- Exact Gateway source: `10e7da0acfaeb97cfb211df63517dc7183ba522a`, Skill `0.3.7`.
+- Verified permission subset: `actions:read`, `administration:read`, `contents:write`, `issues:read`, `metadata:read`, `pull_requests:read`.
+
+### GH-022 — GH-008 standalone release publication qualification
+
+Gateway Inbox Issue [#14296](https://github.com/mojtaba-arvin/github-agent-gateway/issues/14296), request `android-beta4-gh022-gh008-20261224-01`, completed with terminal `status=ok` / `GATEWAY_INSTANCE_QUALIFIED` in run [#51444304324](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51444304324).
+
+- Attestation SHA-256: `d94d26f01926a52f048cacb519e4c778da56f7101577b9dc6b8866fa1ed23caf`.
+- Exact Gateway source: `10e7da0acfaeb97cfb211df63517dc7183ba522a`, Skill `0.3.7`.
+- Verified permission subset: `actions:read`, `contents:write`, `metadata:read`.
+
+### GH-008 — beta.4 publication readiness
+
+- The Gateway v0.3.7 registry exposes `rest.releases.publish_bundle` with `actions:read` and `contents:write`, matching the GH-022 permission qualification above. It supports the optional `workflow_binding` needed to bind the workflow source SHA separately from the immutable release-tag source SHA.
+- Android candidate run [#51433651298](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51433651298) completed successfully from main workflow SHA `4c2c5ba24afba92f34a066ae79b1637099eeb789`, building immutable tag `app-debug-v0.1.0-beta.4-code.6` at source SHA `9cd680e3bfd71de09c70b60523bd69e6a319b6af`.
+- Candidate artifact [#17705974180](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51433651298) is present and unexpired: `standalone-debug-candidate-app-debug-v0.1.0-beta.4-code.6`.
+- The annotated tag object is `78ffaea7f4f994b508fb03fce3c6628ded2247e9`; it targets the immutable source SHA above.
+- **No beta.4 GitHub Release exists yet** (read-back by tag returned 404 on 2026-12-25). Publication must use one new, uniquely identified GH-008 `rest.releases.publish_bundle` request after this consumer-pin PR is merged and the exact main revision is re-read. Do not replay old GH-008 requests.
+- Owner authorization for public standalone `0.1.0-beta.4` / versionCode `6` as DEBUG / TEST prerelease only is recorded in Android Issue #494. Production signing, Play Store distribution, and physical-device/two-way compatibility claims remain excluded.
+
+### Branch lifecycle
+
+The live target inventory on 2026-12-25 contains only protected default branch `main`; no non-default branch or open PR requires GH-005 deletion. GH-005 remains available for any later terminal branch after exact lifecycle evidence and Gateway read-back.
+
+---
+
+## Historical qualification snapshot — Gateway v0.2.1 (2026-12-23)
 
 ## Current consumer pin and qualification state
 
