@@ -132,7 +132,7 @@ case "$suite" in
   standalone) gradle_task=":app:connectedStandaloneDebugAndroidTest" ;;
   ghif-local) gradle_task=":app:connectedGhifLocalDebugAndroidTest" ;;
 esac
-echo "==> Running emulator test suite '$suite' with $gradle_task (timeout ${GRADLE_COMMAND_TIMEOUT_SECONDS:-1200}s)"
+echo "==> Running emulator test suite '$suite' with $gradle_task (timeout \${GRADLE_COMMAND_TIMEOUT_SECONDS:-1200}s)"
 if run_gradle_with_maven_rate_limit_retry "$test_log" "$gradle_task"; then test_exit_code=0; else test_exit_code=$?; fi
 echo "==> Gradle connected instrumentation exited with status $test_exit_code"
 if [[ "$test_exit_code" -eq 0 && "$suite" == "standalone" ]]; then
@@ -144,13 +144,13 @@ if [[ "$test_exit_code" -eq 0 && "$suite" == "standalone" ]]; then
     echo "Debug APK is missing after connected instrumentation tests." >> "$test_log"
     test_exit_code=1
   elif install_output="$(run_bounded_timeout 60 adb install --no-streaming -r "$apk" 2>&1)"; then
-    printf '%s\\n' "$install_output" >> "$test_log"
+    printf '%s\n' "$install_output" >> "$test_log"
     if run_bounded_timeout 10 adb shell pm path com.mojtaba.simcallrecorder >/dev/null 2>&1; then
       if run_bounded_timeout "$process_death_timeout_seconds" bash -x scripts/run-process-death-emulator-tests.sh >> "$test_log" 2>&1; then
         test_exit_code=0
       else
         test_exit_code=$?
-        echo "Process-death emulator suite failed or exceeded ${process_death_timeout_seconds}s (+${ADB_COMMAND_TIMEOUT_KILL_AFTER_SECONDS:-5}s hard-kill grace; exit status $test_exit_code)." >> "$test_log"
+        echo "Process-death emulator suite failed or exceeded \${process_death_timeout_seconds}s (+\${ADB_COMMAND_TIMEOUT_KILL_AFTER_SECONDS:-5}s hard-kill grace; exit status $test_exit_code)." >> "$test_log"
       fi
     else
       adb_status=$?
@@ -159,13 +159,13 @@ if [[ "$test_exit_code" -eq 0 && "$suite" == "standalone" ]]; then
     fi
   else
     adb_status=$?
-    printf '%s\\n' "$install_output" >> "$test_log"
+    printf '%s\n' "$install_output" >> "$test_log"
     echo "Unable to reinstall the debug APK before process-death tests (exit status $adb_status)." >> "$test_log"
     test_exit_code="$adb_status"
   fi
 fi
 cat "$test_log"
 if [[ "$test_exit_code" -eq 0 && -n "$run_marker" ]]; then touch "$run_marker"; fi
-ADB_DIAGNOSTIC_TIMEOUT_SECONDS="${ADB_DIAGNOSTIC_TIMEOUT_SECONDS:-10}" \\
+ADB_DIAGNOSTIC_TIMEOUT_SECONDS="\${ADB_DIAGNOSTIC_TIMEOUT_SECONDS:-10}" \
   bash scripts/ci/capture-emulator-diagnostics.sh "$suite_reports_dir" || true
 exit "$test_exit_code"
