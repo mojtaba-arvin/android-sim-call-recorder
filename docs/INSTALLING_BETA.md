@@ -90,7 +90,7 @@ This is emulator evidence for Package Manager and app-data lifecycle behavior on
 
 ## Public standalone debug/test release channel
 
-The current public release is [`app-debug-v0.1.0-beta.4-code.6`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.4-code.6). Download `app-standalone-debug.apk`, `provenance.json`, `release-manifest.json`, `RELEASE-NOTES.md`, and `SHA256SUMS.txt` from that page. The checksum list covers the four payload files; after downloading all five assets, run `sha256sum --check SHA256SUMS.txt` before installing. The manifest records versionCode 6, minSdk 24 and the `standaloneDebug` variant. The release is debug-signed and not for production.
+The current public release is [`app-debug-v0.1.0-beta.4-code.6`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.4-code.6). Download `app-standalone-debug.apk`, `provenance.json`, `release-manifest.json`, `RELEASE-NOTES.md`, and `SHA256SUMS.txt` from that page. The checksum list covers the four payload files; after downloading all five assets, verify them with `sha256sum --check SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS before installing. The manifest records versionCode 6, minSdk 24 and the `standaloneDebug` variant. The release is debug-signed and not for production.
 
 The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The `versionCode` must increase monotonically across public debug release tags and remains independent of the SDK SemVer and Ghif APK sequence.
 
