@@ -11,7 +11,11 @@
 Download all five assets from the Release page. Verify the four payload files against the included checksum list before installation:
 
 ```bash
+# Linux
 sha256sum --check SHA256SUMS.txt
+# macOS
+shasum -a 256 -c SHA256SUMS.txt
+# Install after all checksum entries pass
 adb install -r app-standalone-debug.apk
 ```
 
@@ -44,7 +48,10 @@ Verify the checksum before installation:
 ```bash
 unzip standalone-debug-apk-<commit-sha>-attempt-<run-attempt>.zip -d standalone-debug-apk
 cd standalone-debug-apk
+# Linux
 sha256sum --check SHA256SUMS.txt
+# macOS
+shasum -a 256 -c SHA256SUMS.txt
 adb install -r app-standalone-debug.apk
 ```
 
