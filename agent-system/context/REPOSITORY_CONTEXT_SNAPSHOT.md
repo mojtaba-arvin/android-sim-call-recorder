@@ -1,11 +1,11 @@
 # Live context refresh — 2026-12-26 (after Gateway GH-005 branch deletion)
 
-Captured at: `2026-12-26T15:18:56Z`
+Captured at: `2026-12-26T15:20:39Z`
 **Source HEAD:** `b3080f6118b2893f06b8a492ff5639d009c41555`
 **Integrated main HEAD:** `b3080f6118b2893f06b8a492ff5639d009c41555`
 Source branch: `main`
 Repository: `mojtaba-arvin/android-sim-call-recorder`
-Freshness: captured against protected main after beta.4 documentation merge and Gateway GH-005 deletion; revalidate after any main merge, relevant PR/issue/branch/workflow/release state change, or after 30 minutes. More than 30 minutes have elapsed since capture invalidates this snapshot.
+Freshness: captured against protected main after beta.4 documentation merge and Gateway GH-005 deletion; revalidate after any main merge, product-branch/issue/workflow/release state change, or after 30 minutes. More than 30 minutes have elapsed since capture invalidates this snapshot.
 
 ## Current authoritative state
 
@@ -22,7 +22,7 @@ Freshness: captured against protected main after beta.4 documentation merge and 
 - Post-merge Android CI run [#51965943089](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51965943089) succeeded on main SHA `b3080f6118b2893f06b8a492ff5639d009c41555`. Post-merge Agent System Contracts run [#51965943057](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51965943057) failed only at the source-bound foundation freshness gate because the previous context snapshot predates PR #511's documentation changes. PR #512 is the context refresh and branch-lifecycle evidence PR; its exact-head Android CI [#51966555771](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51966555771) and Agent System Contracts [#51966555742](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51966555742) both passed before this final deletion-evidence update. They will rerun on the new exact head.
 - Gateway GH-005 request [#17426](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17426), request ID `androidsim-gh005-delete-issue494-beta4-old-branch-20261226-01`, completed with terminal `status=ok` in Gateway Apply run [#51966952479](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51966952479). It deleted `heads/chore/issue-494-gateway-pin-beta4-release` at expected SHA `ab0fcf47e1cf70375d4e90140f857b07a188a7d7` with HTTP 204 and read back the exact ref as HTTP 404. Gateway evidence records `unique_content_discarded=false`, `merged_pr_content_preserved=true`, and replacement PR #510.
 - The deleted branch was superseded by PR #510. All three changed paths (`.github/agent-capability-status.md`, `.github/agent-gateway-skill.json`, `.github/agent-gateway.json`) had exact matching blobs on PR #510 head `fc555a17934eb34bebaeb1365c4ea33f1f901d8c`; its merge commit is `e97084aec21dafbb68e27c4fb19ef742db0573fa`. No unique branch content was discarded.
-- Current branch inventory at capture: protected `main` at `b3080f6118b2893f06b8a492ff5639d009c41555` and temporary documentation PR #512 branch `docs/issue-511-refresh-context-after-beta4-merge` at `b101de8a7077b0c109e1d6d39a4e3469d228702b`. No stale product branches remain. PR #512's branch will be deleted after merge; then only protected `main` should remain.
+- Persistent product branch inventory at capture: protected `main` at `b3080f6118b2893f06b8a492ff5639d009c41555`; the superseded product branch has been deleted and no stale product branches remain. The only other ref is the ephemeral documentation PR #512 branch `docs/issue-511-refresh-context-after-beta4-merge`, excluded from product branch lifecycle inventory and scheduled for deletion after merge. No other non-default branches remain.
 - PR #512 is the only open PR at capture. Its changes refresh the source-bound context snapshot/benchmark metadata and record the final GH-005 outcome. After it merges, main advances and the Agent System Contracts validator will require one final context-only follow-up refresh against the resulting exact main SHA; do not weaken the validator.
 - Keep physical-device near-end/far-end cellular support unknown until exact device/build/carrier/SIM/route records meet the repository protocol. Do not upload call audio, phone numbers, ICCIDs, subscription IDs, tokens, pairing secrets, or unnecessary device identifiers.
 
