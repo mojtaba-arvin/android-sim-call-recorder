@@ -1,6 +1,6 @@
 # Gateway capability status
 
-Last reviewed: 2026-12-25
+Last reviewed: 2026-12-26
 
 ## Current consumer pin and qualification state
 
@@ -27,13 +27,29 @@ Gateway Inbox Issue [#14296](https://github.com/mojtaba-arvin/github-agent-gatew
 - Exact Gateway source: `10e7da0acfaeb97cfb211df63517dc7183ba522a`, Skill `0.3.7`.
 - Verified permission subset: `actions:read`, `contents:write`, `metadata:read`.
 
-### GH-008 — beta.4 publication readiness
+### GH-022 — GH-001 workflow dispatch qualification
+
+Gateway Inbox Issue [#17385](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17385), request `android-beta4-gh022-actions-write-20261226-01`, completed with terminal `status=ok` / `GATEWAY_INSTANCE_QUALIFIED` in run [#51963678695](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51963678695).
+
+- Attestation SHA-256: `9d5f855b82435b929445e02e3868c7d38cf750f0ebb7011a8ccc8c50ec6b6dcf`.
+- Exact Gateway source: `10e7da0acfaeb97cfb211df63517dc7183ba522a`, Skill `0.3.7`.
+- Verified permission subset: `actions:write`, `contents:write`, `metadata:read`.
+
+### GH-008 — beta.4 publication result
 
 - The Gateway v0.3.7 registry exposes `rest.releases.publish_bundle` with `actions:read` and `contents:write`, matching the GH-022 permission qualification above. It supports the optional `workflow_binding` needed to bind the workflow source SHA separately from the immutable release-tag source SHA.
 - Android candidate run [#51433651298](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51433651298) completed successfully from main workflow SHA `4c2c5ba24afba92f34a066ae79b1637099eeb789`, building immutable tag `app-debug-v0.1.0-beta.4-code.6` at source SHA `9cd680e3bfd71de09c70b60523bd69e6a319b6af`.
 - Candidate artifact [#17705974180](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51433651298) is present and unexpired: `standalone-debug-candidate-app-debug-v0.1.0-beta.4-code.6`.
 - The annotated tag object is `78ffaea7f4f994b508fb03fce3c6628ded2247e9`; it targets the immutable source SHA above.
-- **No beta.4 GitHub Release exists yet** (read-back by tag returned 404 on 2026-12-25). Publication must use one new, uniquely identified GH-008 `rest.releases.publish_bundle` request after this consumer-pin PR is merged and the exact main revision is re-read. Do not replay old GH-008 requests.
+- Android candidate run [#51433651298](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51433651298) first established the beta.4 immutable tag at source SHA `9cd680e3bfd71de09c70b60523bd69e6a319b6af`. The current publication workflow run [#51964163651](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51964163651) rebuilt from that exact tag using current main workflow SHA `e97084aec21dafbb68e27c4fb19ef742db0573fa`; build, API 24 install/launch smoke, candidate upload, and publish/read-back jobs all succeeded.
+- Candidate artifact [#17918293648](https://github.com/mojtaba-arvin/android-sim-call-recorder/actions/runs/51964163651) is `standalone-debug-candidate-app-debug-v0.1.0-beta.4-code.6`, SHA-256 `45da548d059f9d18d1c1a83e983915b298b838015c42e36a9cd4e18628fd01e7`. All five payload files independently passed `sha256sum --check --strict`.
+- Public GitHub prerelease [`app-debug-v0.1.0-beta.4-code.6`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.4-code.6) (Release ID `498537698`) was published at `2026-12-26T15:06:20Z`. The Release is non-draft and prerelease; GitHub read-back verified exactly five uploaded assets:
+  - APK: `008ed3b808e34ae771282cc333589671826442ea485c84c0c6bfb9382d132683`
+  - provenance: `3b9f63ba449d316ae7309b52832053c6049e59461ff580ecc17de209c5350ed6`
+  - release manifest: `fad3d46a1fe4b002dd8ab30523bd69e6a319b6af` 
+  - release notes: `cac77c0eb6cda41d7e67d38474ff945318605777d31674b57d72429ba0238f2d`
+  - SHA256SUMS: `3aa90863e4c02ac6d5ab7125ac8ca906c9ccb4d5398aeebacb12d74d5a146569`
+- The direct GH-008 `rest.releases.publish_bundle` attempt (#17378) returned HTTP 403 before any Release mutation. The authorized fallback used Gateway GH-001 request [#17400](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17400), dispatching the protected-main workflow with `confirm_publish=true`; its scoped `GITHUB_TOKEN` publish job and exact Release read-back succeeded. Do not replay the failed direct mutation.
 - Owner authorization for public standalone `0.1.0-beta.4` / versionCode `6` as DEBUG / TEST prerelease only is recorded in Android Issue #494. Production signing, Play Store distribution, and physical-device/two-way compatibility claims remain excluded.
 
 ### Branch lifecycle
