@@ -1,6 +1,25 @@
 # Beta installation status
 
-**No public beta APK is currently available.** The project has not published a GitHub Release. Physical-device call-audio acceptance, independent review, and production APK signing are still incomplete.
+**Public Debug/Test prerelease available:** [SIM Call Recorder 0.1.0-beta.4 (versionCode 6)](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.4-code.6).
+
+- Release tag: `app-debug-v0.1.0-beta.4-code.6` (immutable; source commit `9cd680e3bfd71de09c70b60523bd69e6a319b6af`).
+- APK asset: `app-standalone-debug.apk`; variant `standaloneDebug`; application ID `com.mojtaba.simcallrecorder`; minSdk 24.
+- Release assets: APK, `provenance.json`, `release-manifest.json`, `RELEASE-NOTES.md`, and `SHA256SUMS.txt`.
+- The APK is signed with the Android debug certificate. It is a public test prerelease, not production-signed, not Play Store-ready, and not suitable for production distribution.
+- The exact packaged APK passed the repository's Emulator API 24 install/launch smoke test. This does not establish physical-device cellular uplink/downlink intelligibility or universal OEM/carrier compatibility.
+
+Download all five assets from the Release page. Verify the four payload files against the included checksum list before installation:
+
+```bash
+# Linux
+sha256sum --check SHA256SUMS.txt
+# macOS
+shasum -a 256 -c SHA256SUMS.txt
+# Install after all checksum entries pass
+adb install -r app-standalone-debug.apk
+```
+
+Physical-device call-audio acceptance and production APK signing remain separate workstreams; neither is claimed by this Debug/Test release.
 
 For internal development only, build a debug APK locally:
 
@@ -14,9 +33,9 @@ The output is `app/build/outputs/apk/standalone/debug/app-standalone-debug.apk`.
 adb install -r app/build/outputs/apk/standalone/debug/app-standalone-debug.apk
 ```
 
-This debug build is for development and controlled testing only. It is not a signed public beta, does not establish device compatibility, and must not be redistributed as a production release. CI APK artifacts are likewise test outputs, not published releases.
+This local debug build is for development and controlled testing only. It is not the immutable public Release artifact, does not establish device compatibility, and must not be redistributed as a production release. CI APK artifacts are ephemeral test outputs and are distinct from the published beta.4 Release.
 
-## Download the latest eligible debug tester artifact
+## Download an ephemeral CI candidate (internal verification)
 
 After a successful push to `main`, open the repository's **Actions** tab, select the successful **Android CI** run for the current main commit, and download the artifact named `standalone-debug-apk-<commit-sha>-attempt-<run-attempt>`. The ZIP contains:
 
@@ -29,11 +48,14 @@ Verify the checksum before installation:
 ```bash
 unzip standalone-debug-apk-<commit-sha>-attempt-<run-attempt>.zip -d standalone-debug-apk
 cd standalone-debug-apk
+# Linux
 sha256sum --check SHA256SUMS.txt
+# macOS
+shasum -a 256 -c SHA256SUMS.txt
 adb install -r app-standalone-debug.apk
 ```
 
-The artifact is retained for 30 days and is available according to the repository's GitHub Actions artifact access permissions. It is generated only after the complete main-branch Android CI workflow succeeds. Pull-request builds do not publish tester artifacts. The APK is debug-signed, is not a production or public beta release, and must not be used to claim cellular call-audio compatibility.
+The CI artifact is retained for 30 days and is available according to the repository's GitHub Actions artifact access permissions. It is generated only after the complete main-branch Android CI workflow succeeds. Pull-request builds do not publish tester artifacts. This ephemeral CI artifact is debug-signed and is not a production release; use the immutable beta.4 GitHub Release above for the public Debug/Test prerelease. Neither artifact proves physical-device cellular call-audio compatibility.
 
 The app and SDK currently declare `minSdk 24` (Android 7.0) as an experimental software-installation floor. Shizuku `VOICE_CALL` selection is separately gated to API 26+ and requires an already-running, authorized UserService; Wireless Debugging startup is available on Android 11+, while Android 8–10 require root or computer-based ADB setup. The API 24 floor is not yet a full compatibility sign-off. Shizuku capture remains device/OEM/carrier dependent and is not a universal two-way recording guarantee. Speakerphone + MIC is acoustic capture and requires speakerphone; remote-party audibility is not guaranteed.
 
@@ -67,6 +89,8 @@ The Android CI matrix exercises these transitions on emulator API 24, 26 and 35.
 This is emulator evidence for Package Manager and app-data lifecycle behavior only. It is not physical-device acceptance or cellular audio compatibility evidence, and it does not replace the exact-source public debug release workflow.
 
 ## Public standalone debug/test release channel
+
+The current public release is [`app-debug-v0.1.0-beta.4-code.6`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.4-code.6). Download `app-standalone-debug.apk`, `provenance.json`, `release-manifest.json`, `RELEASE-NOTES.md`, and `SHA256SUMS.txt` from that page. The checksum list covers the four payload files; after downloading all five assets, verify them with `sha256sum --check SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS before installing. The manifest records versionCode 6, minSdk 24 and the `standaloneDebug` variant. The release is debug-signed and not for production.
 
 The standalone tester channel uses `app-debug-v<semver>-code.<versionCode>` tags. The `versionCode` must increase monotonically across public debug release tags and remains independent of the SDK SemVer and Ghif APK sequence.
 
