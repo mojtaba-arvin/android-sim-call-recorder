@@ -46,7 +46,7 @@ Gateway Inbox Issue [#17385](https://github.com/mojtaba-arvin/github-agent-gatew
 - Public GitHub prerelease [`app-debug-v0.1.0-beta.4-code.6`](https://github.com/mojtaba-arvin/android-sim-call-recorder/releases/tag/app-debug-v0.1.0-beta.4-code.6) (Release ID `498537698`) was published at `2026-12-26T15:06:20Z`. The Release is non-draft and prerelease; GitHub read-back verified exactly five uploaded assets:
   - APK: `008ed3b808e34ae771282cc333589671826442ea485c84c0c6bfb9382d132683`
   - provenance: `3b9f63ba449d316ae7309b52832053c6049e59461ff580ecc17de209c5350ed6`
-  - release manifest: `fad3d46a1fe4b002dd8ab30523bd69e6a319b6af` 
+  - release manifest: `fad3d46a1fe4b002dd8ab3057dae5c3ccacf3728c7aeca19052d6eeb18ec9874` 
   - release notes: `cac77c0eb6cda41d7e67d38474ff945318605777d31674b57d72429ba0238f2d`
   - SHA256SUMS: `3aa90863e4c02ac6d5ab7125ac8ca906c9ccb4d5398aeebacb12d74d5a146569`
 - The direct GH-008 `rest.releases.publish_bundle` attempt (#17378) returned HTTP 403 before any Release mutation. The authorized fallback used Gateway GH-001 request [#17400](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17400), dispatching the protected-main workflow with `confirm_publish=true`; its scoped `GITHUB_TOKEN` publish job and exact Release read-back succeeded. Do not replay the failed direct mutation.
