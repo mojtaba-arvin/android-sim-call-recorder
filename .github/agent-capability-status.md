@@ -52,9 +52,12 @@ Gateway Inbox Issue [#17385](https://github.com/mojtaba-arvin/github-agent-gatew
 - The direct GH-008 `rest.releases.publish_bundle` attempt (#17378) returned HTTP 403 before any Release mutation. The authorized fallback used Gateway GH-001 request [#17400](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17400), dispatching the protected-main workflow with `confirm_publish=true`; its scoped `GITHUB_TOKEN` publish job and exact Release read-back succeeded. Do not replay the failed direct mutation.
 - Owner authorization for public standalone `0.1.0-beta.4` / versionCode `6` as DEBUG / TEST prerelease only is recorded in Android Issue #494. Production signing, Play Store distribution, and physical-device/two-way compatibility claims remain excluded.
 
-### Branch lifecycle
+### Branch lifecycle — 2026-12-26
 
-The live target inventory on 2026-12-25 contains only protected default branch `main`; no non-default branch or open PR requires GH-005 deletion. GH-005 remains available for any later terminal branch after exact lifecycle evidence and Gateway read-back.
+- Gateway GH-005 request [#17426](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17426) completed with terminal `status=ok` in Apply run [#51966952479](https://github.com/mojtaba-arvin/github-agent-gateway/actions/runs/51966952479). It deleted `heads/chore/issue-494-gateway-pin-beta4-release` at expected SHA `ab0fcf47e1cf70375d4e90140f857b07a188a7d7` with HTTP 204 and exact-ref read-back HTTP 404.
+- Gateway recorded `unique_content_discarded=false` and `merged_pr_content_preserved=true`. The three changed files were preserved by merged replacement PR #510 at head `fc555a17934eb34bebaeb1365c4ea33f1f901d8c` / merge commit `e97084aec21dafbb68e27c4fb19ef742db0573fa`.
+- PR #507 is closed/superseded; PR #510 and PR #511 are merged. PR #512 is the only open PR and its documentation branch will be removed after merge. No stale product branches remain; only protected `main` and the temporary PR #512 branch exist at capture.
+- Issue #494 is closed. Issue #454 remains the machine-maintained `bootstrap:state` index and is excluded from product issue cleanup.
 
 ---
 
