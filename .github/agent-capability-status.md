@@ -52,9 +52,12 @@ Gateway Inbox Issue [#17385](https://github.com/mojtaba-arvin/github-agent-gatew
 - The direct GH-008 `rest.releases.publish_bundle` attempt (#17378) returned HTTP 403 before any Release mutation. The authorized fallback used Gateway GH-001 request [#17400](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17400), dispatching the protected-main workflow with `confirm_publish=true`; its scoped `GITHUB_TOKEN` publish job and exact Release read-back succeeded. Do not replay the failed direct mutation.
 - Owner authorization for public standalone `0.1.0-beta.4` / versionCode `6` as DEBUG / TEST prerelease only is recorded in Android Issue #494. Production signing, Play Store distribution, and physical-device/two-way compatibility claims remain excluded.
 
-### Branch lifecycle
+### Branch lifecycle — 2026-12-26
 
-The live target inventory on 2026-12-25 contains only protected default branch `main`; no non-default branch or open PR requires GH-005 deletion. GH-005 remains available for any later terminal branch after exact lifecycle evidence and Gateway read-back.
+- PR #511 merged at `b3080f6118b2893f06b8a492ff5639d009c41555`; its documentation branch was automatically deleted. Issue #494 is closed; there are no open PRs.
+- The superseded `chore/issue-494-gateway-pin-beta4-release` branch at SHA `ab0fcf47e1cf70375d4e90140f857b07a188a7d7` is the only remaining non-default branch at capture. Its three changed files are exactly preserved in PR #510 head `fc555a17934eb34bebaeb1365c4ea33f1f901d8c`; no unique content is being discarded.
+- Gateway GH-005 request [#17426](https://github.com/mojtaba-arvin/github-agent-gateway/issues/17426) is pending terminal execution and exact-ref read-back. Mark the branch removed only after HTTP 204 and subsequent HTTP 404.
+- Issue #454 remains the machine-maintained `bootstrap:state` index and is excluded from product issue cleanup.
 
 ---
 
